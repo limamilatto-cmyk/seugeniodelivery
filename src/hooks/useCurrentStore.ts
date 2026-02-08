@@ -18,11 +18,14 @@ export interface CurrentStore {
   is_active: boolean;
 }
 
+const OVERRIDE_KEY = "admin_store_override";
+
 export function useCurrentStore() {
   const { user } = useAuth();
   const [store, setStore] = useState<CurrentStore | null>(null);
   const [loading, setLoading] = useState(true);
   const [hasStore, setHasStore] = useState<boolean | null>(null);
+  const [isOverride, setIsOverride] = useState(false);
 
   useEffect(() => {
     if (!user) {
@@ -34,6 +37,29 @@ export function useCurrentStore() {
 
     const fetchStore = async () => {
       setLoading(true);
+
+      // Check if there's an admin override
+      const overrideId = localStorage.getItem(OVERRIDE_KEY);
+
+      if (overrideId) {
+        const { data, error } = await supabase
+          .from("stores")
+          .select("*")
+          .eq("id", overrideId)
+          .maybeSingle();
+
+        if (data && !error) {
+          setStore(data as CurrentStore);
+          setHasStore(true);
+          setIsOverride(true);
+          setLoading(false);
+          return;
+        }
+        // If override store not found, clear it and fall through
+        localStorage.removeItem(OVERRIDE_KEY);
+      }
+
+      setIsOverride(false);
       const { data, error } = await supabase
         .from("stores")
         .select("*")
@@ -57,16 +83,25 @@ export function useCurrentStore() {
 
   const refetch = async () => {
     if (!user) return;
-    const { data } = await supabase
-      .from("stores")
-      .select("*")
-      .eq("owner_id", user.id)
-      .maybeSingle();
+    const overrideId = localStorage.getItem(OVERRIDE_KEY);
+    const query = overrideId
+      ? supabase.from("stores").select("*").eq("id", overrideId).maybeSingle()
+      : supabase.from("stores").select("*").eq("owner_id", user.id).maybeSingle();
+
+    const { data } = await query;
     if (data) {
       setStore(data as CurrentStore);
       setHasStore(true);
+      setIsOverride(!!overrideId);
     }
   };
 
-  return { store, loading, hasStore, refetch };
+  const clearOverride = () => {
+    localStorage.removeItem(OVERRIDE_KEY);
+    setIsOverride(false);
+    // Reload to pick up the user's own store
+    window.location.reload();
+  };
+
+  return { store, loading, hasStore, refetch, isOverride, clearOverride };
 }

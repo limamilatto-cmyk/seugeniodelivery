@@ -8,6 +8,7 @@ import { StoreProvider } from "@/contexts/StoreContext";
 import { Phase4Provider } from "@/contexts/Phase4Context";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { AdminLayout } from "@/components/admin/AdminLayout";
+import { SuperAdminLayout } from "@/components/superadmin/SuperAdminLayout";
 import AuthPage from "@/pages/AuthPage";
 import CreateStorePage from "@/pages/CreateStorePage";
 import StorePage from "@/pages/StorePage";
@@ -32,6 +33,7 @@ import RelatoriosPage from "@/pages/admin/RelatoriosPage";
 import AvaliacoesPage from "@/pages/admin/AvaliacoesPage";
 import IntegracoesPage from "@/pages/admin/IntegracoesPage";
 import ConfiguracoesPage from "@/pages/admin/ConfiguracoesPage";
+import SuperAdminPage from "@/pages/superadmin/SuperAdminPage";
 import NotFound from "@/pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -58,6 +60,11 @@ const App = () => (
                     </ProtectedRoute>
                   }
                 />
+
+                {/* Super Admin Panel (admin role required) */}
+                <Route path="/superadmin" element={<SuperAdminLayout />}>
+                  <Route index element={<SuperAdminPage />} />
+                </Route>
 
                 {/* Admin Panel (protected) */}
                 <Route

@@ -2,9 +2,11 @@ import { Navigate, Outlet } from "react-router-dom";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AdminSidebar } from "./AdminSidebar";
 import { useCurrentStore } from "@/hooks/useCurrentStore";
+import { Button } from "@/components/ui/button";
+import { Shield, X } from "lucide-react";
 
 export function AdminLayout() {
-  const { store, loading, hasStore } = useCurrentStore();
+  const { store, loading, hasStore, isOverride, clearOverride } = useCurrentStore();
 
   if (loading) {
     return (
@@ -26,6 +28,25 @@ export function AdminLayout() {
       <div className="flex min-h-screen w-full">
         <AdminSidebar storeName={store?.name} />
         <main className="flex-1 overflow-auto">
+          {isOverride && (
+            <div className="flex items-center justify-between bg-primary px-4 py-2 text-primary-foreground">
+              <div className="flex items-center gap-2 text-sm">
+                <Shield className="h-4 w-4" />
+                <span>
+                  Modo Super Admin — Gerenciando: <strong>{store?.name}</strong>
+                </span>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={clearOverride}
+                className="h-7 text-primary-foreground hover:bg-primary-foreground/20"
+              >
+                <X className="mr-1 h-3 w-3" />
+                Sair
+              </Button>
+            </div>
+          )}
           <header className="sticky top-0 z-10 flex h-14 items-center gap-4 border-b bg-background/80 px-6 backdrop-blur-sm">
             <SidebarTrigger />
             {store && (
