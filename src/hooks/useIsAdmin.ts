@@ -3,16 +3,18 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 
 export function useIsAdmin() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [isAdmin, setIsAdmin] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [checkedUserId, setCheckedUserId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) {
       setIsAdmin(false);
-      setLoading(false);
+      setCheckedUserId(null);
       return;
     }
+
+    let cancelled = false;
 
     const checkAdmin = async () => {
       const { data, error } = await supabase
@@ -22,12 +24,21 @@ export function useIsAdmin() {
         .eq("role", "admin")
         .maybeSingle();
 
-      setIsAdmin(!!data && !error);
-      setLoading(false);
+      if (!cancelled) {
+        setIsAdmin(!!data && !error);
+        setCheckedUserId(user.id);
+      }
     };
 
     checkAdmin();
+
+    return () => {
+      cancelled = true;
+    };
   }, [user]);
+
+  // Derive loading synchronously: loading if auth is loading OR user exists but admin check hasn't completed for this user
+  const loading = authLoading || (!!user && checkedUserId !== user.id);
 
   return { isAdmin, loading };
 }
