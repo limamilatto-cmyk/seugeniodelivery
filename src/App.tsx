@@ -3,6 +3,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { StoreProvider } from "@/contexts/StoreContext";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import StorePage from "@/pages/StorePage";
 import DashboardPage from "@/pages/admin/DashboardPage";
@@ -30,38 +31,40 @@ const queryClient = new QueryClient();
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <Routes>
-          {/* Loja do cliente */}
-          <Route path="/" element={<StorePage />} />
+      <StoreProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <Routes>
+            {/* Loja do cliente */}
+            <Route path="/" element={<StorePage />} />
 
-          {/* Painel Admin */}
-          <Route path="/admin" element={<AdminLayout />}>
-            <Route index element={<DashboardPage />} />
-            <Route path="pdv" element={<PDVPage />} />
-            <Route path="pedidos" element={<PedidosPage />} />
-            <Route path="produtos" element={<ProdutosPage />} />
-            <Route path="estoque" element={<EstoquePage />} />
-            <Route path="ingredientes" element={<IngredientesPage />} />
-            <Route path="financeiro" element={<FinanceiroPage />} />
-            <Route path="caixa" element={<CaixaPage />} />
-            <Route path="pagamentos" element={<PagamentosPage />} />
-            <Route path="taxas" element={<TaxasPage />} />
-            <Route path="motoboys" element={<MotoboysPage />} />
-            <Route path="cupons" element={<CuponsPage />} />
-            <Route path="fidelidade" element={<FidelidadePage />} />
-            <Route path="marketing" element={<MarketingPage />} />
-            <Route path="relatorios" element={<RelatoriosPage />} />
-            <Route path="avaliacoes" element={<AvaliacoesPage />} />
-            <Route path="integracoes" element={<IntegracoesPage />} />
-            <Route path="configuracoes" element={<ConfiguracoesPage />} />
-          </Route>
+            {/* Painel Admin */}
+            <Route path="/admin" element={<AdminLayout />}>
+              <Route index element={<DashboardPage />} />
+              <Route path="pdv" element={<PDVPage />} />
+              <Route path="pedidos" element={<PedidosPage />} />
+              <Route path="produtos" element={<ProdutosPage />} />
+              <Route path="estoque" element={<EstoquePage />} />
+              <Route path="ingredientes" element={<IngredientesPage />} />
+              <Route path="financeiro" element={<FinanceiroPage />} />
+              <Route path="caixa" element={<CaixaPage />} />
+              <Route path="pagamentos" element={<PagamentosPage />} />
+              <Route path="taxas" element={<TaxasPage />} />
+              <Route path="motoboys" element={<MotoboysPage />} />
+              <Route path="cupons" element={<CuponsPage />} />
+              <Route path="fidelidade" element={<FidelidadePage />} />
+              <Route path="marketing" element={<MarketingPage />} />
+              <Route path="relatorios" element={<RelatoriosPage />} />
+              <Route path="avaliacoes" element={<AvaliacoesPage />} />
+              <Route path="integracoes" element={<IntegracoesPage />} />
+              <Route path="configuracoes" element={<ConfiguracoesPage />} />
+            </Route>
 
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </BrowserRouter>
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </BrowserRouter>
+      </StoreProvider>
     </TooltipProvider>
   </QueryClientProvider>
 );
