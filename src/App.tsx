@@ -3,9 +3,13 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { AuthProvider } from "@/contexts/AuthContext";
 import { StoreProvider } from "@/contexts/StoreContext";
 import { Phase4Provider } from "@/contexts/Phase4Context";
+import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { AdminLayout } from "@/components/admin/AdminLayout";
+import AuthPage from "@/pages/AuthPage";
+import CreateStorePage from "@/pages/CreateStorePage";
 import StorePage from "@/pages/StorePage";
 import CheckoutPage from "@/pages/CheckoutPage";
 import OrderTrackingPage from "@/pages/OrderTrackingPage";
@@ -35,45 +39,69 @@ const queryClient = new QueryClient();
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
-      <StoreProvider>
-      <Phase4Provider>
-        <Toaster />
-        <Sonner />
-        <BrowserRouter>
-          <Routes>
-            {/* Loja do cliente */}
-            <Route path="/" element={<StorePage />} />
-            <Route path="/checkout" element={<CheckoutPage />} />
-            <Route path="/acompanhar/:orderId" element={<OrderTrackingPage />} />
-            <Route path="/meus-pedidos" element={<MyOrdersPage />} />
+      <AuthProvider>
+        <StoreProvider>
+          <Phase4Provider>
+            <Toaster />
+            <Sonner />
+            <BrowserRouter>
+              <Routes>
+                {/* Auth */}
+                <Route path="/auth" element={<AuthPage />} />
 
-            {/* Painel Admin */}
-            <Route path="/admin" element={<AdminLayout />}>
-              <Route index element={<DashboardPage />} />
-              <Route path="pdv" element={<PDVPage />} />
-              <Route path="pedidos" element={<PedidosPage />} />
-              <Route path="produtos" element={<ProdutosPage />} />
-              <Route path="estoque" element={<EstoquePage />} />
-              <Route path="ingredientes" element={<IngredientesPage />} />
-              <Route path="financeiro" element={<FinanceiroPage />} />
-              <Route path="caixa" element={<CaixaPage />} />
-              <Route path="pagamentos" element={<PagamentosPage />} />
-              <Route path="taxas" element={<TaxasPage />} />
-              <Route path="motoboys" element={<MotoboysPage />} />
-              <Route path="cupons" element={<CuponsPage />} />
-              <Route path="fidelidade" element={<FidelidadePage />} />
-              <Route path="marketing" element={<MarketingPage />} />
-              <Route path="relatorios" element={<RelatoriosPage />} />
-              <Route path="avaliacoes" element={<AvaliacoesPage />} />
-              <Route path="integracoes" element={<IntegracoesPage />} />
-              <Route path="configuracoes" element={<ConfiguracoesPage />} />
-            </Route>
+                {/* Create Store (protected) */}
+                <Route
+                  path="/criar-loja"
+                  element={
+                    <ProtectedRoute>
+                      <CreateStorePage />
+                    </ProtectedRoute>
+                  }
+                />
 
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </BrowserRouter>
-      </Phase4Provider>
-      </StoreProvider>
+                {/* Admin Panel (protected) */}
+                <Route
+                  path="/admin"
+                  element={
+                    <ProtectedRoute>
+                      <AdminLayout />
+                    </ProtectedRoute>
+                  }
+                >
+                  <Route index element={<DashboardPage />} />
+                  <Route path="pdv" element={<PDVPage />} />
+                  <Route path="pedidos" element={<PedidosPage />} />
+                  <Route path="produtos" element={<ProdutosPage />} />
+                  <Route path="estoque" element={<EstoquePage />} />
+                  <Route path="ingredientes" element={<IngredientesPage />} />
+                  <Route path="financeiro" element={<FinanceiroPage />} />
+                  <Route path="caixa" element={<CaixaPage />} />
+                  <Route path="pagamentos" element={<PagamentosPage />} />
+                  <Route path="taxas" element={<TaxasPage />} />
+                  <Route path="motoboys" element={<MotoboysPage />} />
+                  <Route path="cupons" element={<CuponsPage />} />
+                  <Route path="fidelidade" element={<FidelidadePage />} />
+                  <Route path="marketing" element={<MarketingPage />} />
+                  <Route path="relatorios" element={<RelatoriosPage />} />
+                  <Route path="avaliacoes" element={<AvaliacoesPage />} />
+                  <Route path="integracoes" element={<IntegracoesPage />} />
+                  <Route path="configuracoes" element={<ConfiguracoesPage />} />
+                </Route>
+
+                {/* Public Store by slug */}
+                <Route path="/:slug" element={<StorePage />} />
+                <Route path="/:slug/checkout" element={<CheckoutPage />} />
+                <Route path="/:slug/acompanhar/:orderId" element={<OrderTrackingPage />} />
+                <Route path="/:slug/meus-pedidos" element={<MyOrdersPage />} />
+
+                {/* Fallback */}
+                <Route path="/" element={<AuthPage />} />
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </BrowserRouter>
+          </Phase4Provider>
+        </StoreProvider>
+      </AuthProvider>
     </TooltipProvider>
   </QueryClientProvider>
 );

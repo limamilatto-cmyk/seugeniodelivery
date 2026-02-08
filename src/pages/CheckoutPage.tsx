@@ -1,11 +1,10 @@
 import { useState, useMemo } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import {
   ArrowLeft,
@@ -17,31 +16,38 @@ import {
   Truck,
   ShoppingBag,
 } from "lucide-react";
-import { useStore } from "@/contexts/StoreContext";
-import { usePhase4 } from "@/contexts/Phase4Context";
-import type { PaymentMethod, CartItem } from "@/types/delivery";
-import { MOCK_PRODUCTS } from "@/types/delivery";
+import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
 type CheckoutStep = "address" | "payment" | "review";
 
 interface CheckoutCartItem {
-  id: number;
+  id: string;
   name: string;
   price: number;
   qty: number;
   emoji: string;
 }
 
+const PAYMENT_OPTIONS = [
+  { id: "pix", name: "PIX", icon: "📱" },
+  { id: "dinheiro", name: "Dinheiro", icon: "💵" },
+  { id: "credito", name: "Cartão de Crédito", icon: "💳" },
+  { id: "debito", name: "Cartão de Débito", icon: "💳" },
+];
+
 export default function CheckoutPage() {
+  const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const location = useLocation();
-  const { addOrder, deliveryZones, paymentMethods } = useStore();
-  const { coupons } = usePhase4();
   const { toast } = useToast();
 
   const cartFromState = (location.state?.cart ?? []) as CheckoutCartItem[];
+  const storeId = location.state?.storeId as string | undefined;
+  const storeName = location.state?.storeName as string | undefined;
+
   const [step, setStep] = useState<CheckoutStep>("address");
+  const [submitting, setSubmitting] = useState(false);
 
   // Address
   const [deliveryType, setDeliveryType] = useState<"delivery" | "pickup">("delivery");
@@ -51,107 +57,70 @@ export default function CheckoutPage() {
   const [number, setNumber] = useState("");
   const [complement, setComplement] = useState("");
   const [neighborhood, setNeighborhood] = useState("");
-  const [selectedZone, setSelectedZone] = useState(deliveryZones.find((z) => z.active)?.id ?? "");
 
   // Payment
-  const [selectedPayment, setSelectedPayment] = useState<PaymentMethod>("pix");
+  const [selectedPayment, setSelectedPayment] = useState("pix");
   const [changeFor, setChangeFor] = useState("");
 
-  // Coupon
+  // Coupon (simplified - no mock dependency)
   const [couponCode, setCouponCode] = useState("");
-  const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
-  const [couponError, setCouponError] = useState("");
 
   const subtotal = cartFromState.reduce((s, i) => s + i.price * i.qty, 0);
-  const zone = deliveryZones.find((z) => z.id === selectedZone);
-  const deliveryFee = deliveryType === "pickup" ? 0 : (zone?.fee ?? 5);
-  const isFreeDelivery = zone?.minOrderForFree && subtotal >= zone.minOrderForFree;
-
-  const couponDiscount = useMemo(() => {
-    if (!appliedCoupon) return 0;
-    const c = coupons.find((cp) => cp.id === appliedCoupon);
-    if (!c) return 0;
-    if (c.type === "percentual") return subtotal * (c.value / 100);
-    if (c.type === "valor_fixo") return c.value;
-    if (c.type === "frete_gratis") return isFreeDelivery ? 0 : deliveryFee;
-    return 0;
-  }, [appliedCoupon, subtotal, deliveryFee, coupons, isFreeDelivery]);
-
-  const actualDeliveryFee = (() => {
-    if (deliveryType === "pickup") return 0;
-    if (isFreeDelivery) return 0;
-    const c = appliedCoupon ? coupons.find((cp) => cp.id === appliedCoupon) : null;
-    if (c?.type === "frete_gratis") return 0;
-    return deliveryFee;
-  })();
-
-  const discount = appliedCoupon
-    ? coupons.find((c) => c.id === appliedCoupon)?.type === "frete_gratis"
-      ? 0
-      : couponDiscount
-    : 0;
-
-  const total = subtotal + actualDeliveryFee - discount;
-
-  const applyCoupon = () => {
-    setCouponError("");
-    const code = couponCode.trim().toUpperCase();
-    if (!code) return;
-    const found = coupons.find((c) => c.code.toUpperCase() === code && c.active);
-    if (!found) {
-      setCouponError("Cupom inválido ou expirado");
-      return;
-    }
-    if (found.usedCount >= found.maxUses) {
-      setCouponError("Cupom esgotado");
-      return;
-    }
-    if (found.minOrder && subtotal < found.minOrder) {
-      setCouponError(`Pedido mínimo de R$ ${found.minOrder.toFixed(2)}`);
-      return;
-    }
-    setAppliedCoupon(found.id);
-    toast({ title: "Cupom aplicado!", description: `${found.description || found.code}` });
-  };
-
-  const removeCoupon = () => {
-    setAppliedCoupon(null);
-    setCouponCode("");
-    setCouponError("");
-  };
-
-  const enabledPayments = paymentMethods.filter((p) => p.enabled);
+  const deliveryFee = deliveryType === "pickup" ? 0 : 5;
+  const total = subtotal + deliveryFee;
 
   const canProceedAddress = name.trim() && phone.trim() && (deliveryType === "pickup" || (street.trim() && number.trim() && neighborhood.trim()));
   const canProceedPayment = !!selectedPayment;
 
-  const handleFinalize = () => {
-    const cartItems: CartItem[] = cartFromState.map((ci) => {
-      const product = MOCK_PRODUCTS.find((p) => p.id === ci.id)!;
-      return { product, qty: ci.qty };
-    });
+  const handleFinalize = async () => {
+    if (!storeId) {
+      toast({ title: "Erro", description: "Loja não identificada.", variant: "destructive" });
+      return;
+    }
+
+    setSubmitting(true);
 
     const fullAddress =
       deliveryType === "pickup"
         ? "Retirada no local"
         : `${street}, ${number}${complement ? ` - ${complement}` : ""} - ${neighborhood}`;
 
-    const order = addOrder({
-      items: cartItems,
-      status: "novo",
-      origin: "loja",
-      customer: name,
-      phone,
-      address: fullAddress,
-      paymentMethod: selectedPayment,
-      subtotal,
-      deliveryFee: actualDeliveryFee,
-      discount,
-      total,
-      notes: changeFor && selectedPayment === "dinheiro" ? `Troco para R$ ${changeFor}` : undefined,
-    });
+    const items = cartFromState.map((ci) => ({
+      id: ci.id,
+      name: ci.name,
+      price: ci.price,
+      qty: ci.qty,
+      emoji: ci.emoji,
+    }));
 
-    navigate(`/acompanhar/${order.id}`, { replace: true });
+    const { data, error } = await supabase
+      .from("store_orders")
+      .insert({
+        store_id: storeId,
+        customer_name: name,
+        customer_phone: phone,
+        customer_address: fullAddress,
+        items: items as any,
+        status: "novo",
+        origin: "loja",
+        payment_method: selectedPayment,
+        subtotal,
+        delivery_fee: deliveryFee,
+        discount: 0,
+        total,
+        notes: changeFor && selectedPayment === "dinheiro" ? `Troco para R$ ${changeFor}` : null,
+      })
+      .select("id")
+      .single();
+
+    setSubmitting(false);
+
+    if (error) {
+      toast({ title: "Erro ao criar pedido", description: error.message, variant: "destructive" });
+      return;
+    }
+
+    navigate(`/${slug}/acompanhar/${data.id}`, { replace: true });
   };
 
   if (cartFromState.length === 0) {
@@ -162,7 +131,7 @@ export default function CheckoutPage() {
             <ShoppingBag className="mx-auto h-12 w-12 text-muted-foreground" />
             <h2 className="font-display text-xl font-bold">Carrinho vazio</h2>
             <p className="text-muted-foreground">Adicione itens ao carrinho antes de finalizar.</p>
-            <Button onClick={() => navigate("/")}>Voltar ao Cardápio</Button>
+            <Button onClick={() => navigate(`/${slug}`)}>Voltar ao Cardápio</Button>
           </CardContent>
         </Card>
       </div>
@@ -182,10 +151,11 @@ export default function CheckoutPage() {
       {/* Header */}
       <header className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur-sm">
         <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3">
-          <Button variant="ghost" size="icon" onClick={() => step === "address" ? navigate("/") : setStep(steps[stepIndex - 1].key)}>
+          <Button variant="ghost" size="icon" onClick={() => step === "address" ? navigate(`/${slug}`) : setStep(steps[stepIndex - 1].key)}>
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <span className="font-display text-lg font-bold">Finalizar Pedido</span>
+          {storeName && <span className="text-sm text-muted-foreground ml-auto">{storeName}</span>}
         </div>
       </header>
 
@@ -218,29 +188,18 @@ export default function CheckoutPage() {
         {/* Step 1: Address */}
         {step === "address" && (
           <div className="space-y-4">
-            {/* Delivery type */}
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-base">Tipo de Entrega</CardTitle>
               </CardHeader>
               <CardContent>
                 <RadioGroup value={deliveryType} onValueChange={(v) => setDeliveryType(v as "delivery" | "pickup")} className="grid grid-cols-2 gap-3">
-                  <Label
-                    htmlFor="delivery"
-                    className={`flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 p-4 transition-colors ${
-                      deliveryType === "delivery" ? "border-primary bg-primary/5" : "border-border"
-                    }`}
-                  >
+                  <Label htmlFor="delivery" className={`flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 p-4 transition-colors ${deliveryType === "delivery" ? "border-primary bg-primary/5" : "border-border"}`}>
                     <RadioGroupItem value="delivery" id="delivery" className="sr-only" />
                     <Truck className="h-6 w-6" />
                     <span className="text-sm font-medium">Delivery</span>
                   </Label>
-                  <Label
-                    htmlFor="pickup"
-                    className={`flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 p-4 transition-colors ${
-                      deliveryType === "pickup" ? "border-primary bg-primary/5" : "border-border"
-                    }`}
-                  >
+                  <Label htmlFor="pickup" className={`flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 p-4 transition-colors ${deliveryType === "pickup" ? "border-primary bg-primary/5" : "border-border"}`}>
                     <RadioGroupItem value="pickup" id="pickup" className="sr-only" />
                     <Store className="h-6 w-6" />
                     <span className="text-sm font-medium">Retirada</span>
@@ -249,7 +208,6 @@ export default function CheckoutPage() {
               </CardContent>
             </Card>
 
-            {/* Customer info */}
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-base">Seus Dados</CardTitle>
@@ -266,7 +224,6 @@ export default function CheckoutPage() {
               </CardContent>
             </Card>
 
-            {/* Address */}
             {deliveryType === "delivery" && (
               <Card>
                 <CardHeader className="pb-3">
@@ -290,37 +247,9 @@ export default function CheckoutPage() {
                     <Input id="complement" placeholder="Apto, bloco..." value={complement} onChange={(e) => setComplement(e.target.value)} maxLength={100} />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="neighborhood">Bairro / Região</Label>
-                    <div className="grid grid-cols-1 gap-2">
-                      {deliveryZones.filter((z) => z.active).map((z) => (
-                        <Label
-                          key={z.id}
-                          htmlFor={`zone-${z.id}`}
-                          className={`flex cursor-pointer items-center justify-between rounded-lg border-2 p-3 transition-colors ${
-                            selectedZone === z.id ? "border-primary bg-primary/5" : "border-border"
-                          }`}
-                        >
-                          <div className="flex items-center gap-2">
-                            <RadioGroup value={selectedZone} onValueChange={setSelectedZone}>
-                              <RadioGroupItem value={z.id} id={`zone-${z.id}`} />
-                            </RadioGroup>
-                            <div>
-                              <span className="text-sm font-medium">{z.name}</span>
-                              <span className="ml-2 text-xs text-muted-foreground">{z.estimatedTime}</span>
-                            </div>
-                          </div>
-                          <span className="text-sm font-medium">
-                            {z.minOrderForFree && subtotal >= z.minOrderForFree ? (
-                              <span className="text-success">Grátis</span>
-                            ) : (
-                              `R$ ${z.fee.toFixed(2)}`
-                            )}
-                          </span>
-                        </Label>
-                      ))}
-                    </div>
+                    <Label htmlFor="neighborhood">Bairro</Label>
+                    <Input id="neighborhood" placeholder="Bairro" value={neighborhood} onChange={(e) => setNeighborhood(e.target.value)} maxLength={100} />
                   </div>
-                  <Input placeholder="Bairro" value={neighborhood} onChange={(e) => setNeighborhood(e.target.value)} maxLength={100} />
                 </CardContent>
               </Card>
             )}
@@ -341,7 +270,7 @@ export default function CheckoutPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
-                {enabledPayments.map((pm) => (
+                {PAYMENT_OPTIONS.map((pm) => (
                   <Label
                     key={pm.id}
                     htmlFor={`pay-${pm.id}`}
@@ -349,7 +278,7 @@ export default function CheckoutPage() {
                       selectedPayment === pm.id ? "border-primary bg-primary/5" : "border-border"
                     }`}
                   >
-                    <RadioGroup value={selectedPayment} onValueChange={(v) => setSelectedPayment(v as PaymentMethod)}>
+                    <RadioGroup value={selectedPayment} onValueChange={setSelectedPayment}>
                       <RadioGroupItem value={pm.id} id={`pay-${pm.id}`} />
                     </RadioGroup>
                     <span className="text-lg">{pm.icon}</span>
@@ -365,41 +294,6 @@ export default function CheckoutPage() {
               </CardContent>
             </Card>
 
-            {/* Coupon */}
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-base flex items-center gap-2">
-                  <Tag className="h-4 w-4" /> Cupom de Desconto
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {appliedCoupon ? (
-                  <div className="flex items-center justify-between rounded-lg bg-success/10 p-3">
-                    <div className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-success" />
-                      <span className="text-sm font-medium">{coupons.find((c) => c.id === appliedCoupon)?.code}</span>
-                    </div>
-                    <Button variant="ghost" size="sm" onClick={removeCoupon}>
-                      Remover
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="flex gap-2">
-                    <Input
-                      placeholder="Código do cupom"
-                      value={couponCode}
-                      onChange={(e) => { setCouponCode(e.target.value); setCouponError(""); }}
-                      maxLength={30}
-                    />
-                    <Button variant="outline" onClick={applyCoupon}>
-                      Aplicar
-                    </Button>
-                  </div>
-                )}
-                {couponError && <p className="mt-2 text-sm text-destructive">{couponError}</p>}
-              </CardContent>
-            </Card>
-
             <Button className="w-full h-12 rounded-xl text-base" disabled={!canProceedPayment} onClick={() => setStep("review")}>
               Revisar Pedido
             </Button>
@@ -409,7 +303,6 @@ export default function CheckoutPage() {
         {/* Step 3: Review */}
         {step === "review" && (
           <div className="space-y-4">
-            {/* Items */}
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-base">Itens do Pedido</CardTitle>
@@ -426,7 +319,6 @@ export default function CheckoutPage() {
               </CardContent>
             </Card>
 
-            {/* Delivery info */}
             <Card>
               <CardContent className="py-4 space-y-2 text-sm">
                 <div className="flex justify-between">
@@ -435,7 +327,7 @@ export default function CheckoutPage() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Pagamento</span>
-                  <span>{paymentMethods.find((p) => p.id === selectedPayment)?.name}</span>
+                  <span>{PAYMENT_OPTIONS.find((p) => p.id === selectedPayment)?.name}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Contato</span>
@@ -444,7 +336,6 @@ export default function CheckoutPage() {
               </CardContent>
             </Card>
 
-            {/* Totals */}
             <Card>
               <CardContent className="py-4 space-y-2 text-sm">
                 <div className="flex justify-between">
@@ -453,16 +344,8 @@ export default function CheckoutPage() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Taxa de entrega</span>
-                  <span className={actualDeliveryFee === 0 && deliveryType === "delivery" ? "text-success font-medium" : ""}>
-                    {actualDeliveryFee === 0 ? "Grátis" : `R$ ${actualDeliveryFee.toFixed(2)}`}
-                  </span>
+                  <span>{deliveryFee === 0 ? "Grátis" : `R$ ${deliveryFee.toFixed(2)}`}</span>
                 </div>
-                {discount > 0 && (
-                  <div className="flex justify-between text-success">
-                    <span>Desconto</span>
-                    <span>- R$ {discount.toFixed(2)}</span>
-                  </div>
-                )}
                 <Separator />
                 <div className="flex justify-between text-lg font-bold">
                   <span>Total</span>
@@ -471,8 +354,8 @@ export default function CheckoutPage() {
               </CardContent>
             </Card>
 
-            <Button className="w-full h-14 rounded-xl text-base font-bold" onClick={handleFinalize}>
-              Confirmar Pedido • R$ {total.toFixed(2)}
+            <Button className="w-full h-14 rounded-xl text-base font-bold" onClick={handleFinalize} disabled={submitting}>
+              {submitting ? "Enviando..." : `Confirmar Pedido • R$ ${total.toFixed(2)}`}
             </Button>
           </div>
         )}

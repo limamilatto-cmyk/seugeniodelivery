@@ -334,6 +334,267 @@ export type Database = {
         }
         Relationships: []
       }
+      store_categories: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          sort_order: number
+          store_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          sort_order?: number
+          store_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          sort_order?: number
+          store_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_categories_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      store_delivery_zones: {
+        Row: {
+          created_at: string
+          estimated_time: string | null
+          fee: number
+          id: string
+          is_active: boolean
+          min_order_for_free: number | null
+          name: string
+          store_id: string
+        }
+        Insert: {
+          created_at?: string
+          estimated_time?: string | null
+          fee?: number
+          id?: string
+          is_active?: boolean
+          min_order_for_free?: number | null
+          name: string
+          store_id: string
+        }
+        Update: {
+          created_at?: string
+          estimated_time?: string | null
+          fee?: number
+          id?: string
+          is_active?: boolean
+          min_order_for_free?: number | null
+          name?: string
+          store_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_delivery_zones_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      store_orders: {
+        Row: {
+          created_at: string
+          customer_address: string | null
+          customer_name: string
+          customer_phone: string | null
+          delivery_fee: number
+          discount: number
+          id: string
+          items: Json
+          notes: string | null
+          order_number: number
+          origin: string
+          payment_method: string | null
+          status: string
+          store_id: string
+          subtotal: number
+          total: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          customer_address?: string | null
+          customer_name: string
+          customer_phone?: string | null
+          delivery_fee?: number
+          discount?: number
+          id?: string
+          items?: Json
+          notes?: string | null
+          order_number?: number
+          origin?: string
+          payment_method?: string | null
+          status?: string
+          store_id: string
+          subtotal?: number
+          total?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          customer_address?: string | null
+          customer_name?: string
+          customer_phone?: string | null
+          delivery_fee?: number
+          discount?: number
+          id?: string
+          items?: Json
+          notes?: string | null
+          order_number?: number
+          origin?: string
+          payment_method?: string | null
+          status?: string
+          store_id?: string
+          subtotal?: number
+          total?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_orders_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      store_products: {
+        Row: {
+          category_id: string | null
+          created_at: string
+          description: string | null
+          emoji: string | null
+          id: string
+          image_url: string | null
+          is_active: boolean
+          name: string
+          price: number
+          sort_order: number
+          store_id: string
+          updated_at: string
+        }
+        Insert: {
+          category_id?: string | null
+          created_at?: string
+          description?: string | null
+          emoji?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          name: string
+          price?: number
+          sort_order?: number
+          store_id: string
+          updated_at?: string
+        }
+        Update: {
+          category_id?: string | null
+          created_at?: string
+          description?: string | null
+          emoji?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          name?: string
+          price?: number
+          sort_order?: number
+          store_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_products_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "store_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_products_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stores: {
+        Row: {
+          address: string | null
+          created_at: string
+          delivery_active: boolean
+          description: string | null
+          estimated_prep_time: string | null
+          id: string
+          is_active: boolean
+          logo_url: string | null
+          min_order: number
+          name: string
+          opening_hours: string | null
+          owner_id: string
+          phone: string | null
+          pickup_active: boolean
+          slug: string
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          created_at?: string
+          delivery_active?: boolean
+          description?: string | null
+          estimated_prep_time?: string | null
+          id?: string
+          is_active?: boolean
+          logo_url?: string | null
+          min_order?: number
+          name: string
+          opening_hours?: string | null
+          owner_id: string
+          phone?: string | null
+          pickup_active?: boolean
+          slug: string
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          created_at?: string
+          delivery_active?: boolean
+          description?: string | null
+          estimated_prep_time?: string | null
+          id?: string
+          is_active?: boolean
+          logo_url?: string | null
+          min_order?: number
+          name?: string
+          opening_hours?: string | null
+          owner_id?: string
+          phone?: string | null
+          pickup_active?: boolean
+          slug?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       tasks: {
         Row: {
           completed_at: string | null
@@ -503,6 +764,7 @@ export type Database = {
         Returns: boolean
       }
       is_admin: { Args: never; Returns: boolean }
+      is_store_owner: { Args: { p_store_id: string }; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "user"
