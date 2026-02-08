@@ -18,8 +18,10 @@ import {
   Plug,
   Settings,
   Store,
+  Shield,
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
+import { useIsAdmin } from "@/hooks/useIsAdmin";
 import {
   Sidebar,
   SidebarContent,
@@ -104,6 +106,8 @@ interface AdminSidebarProps {
 }
 
 export function AdminSidebar({ storeName }: AdminSidebarProps) {
+  const { isAdmin } = useIsAdmin();
+
   return (
     <Sidebar className="border-r-0">
       <SidebarHeader className="p-4">
@@ -124,6 +128,29 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
         <SidebarSection label="Entrega" items={deliveryItems} />
         <SidebarSection label="Crescimento" items={growthItems} />
         <SidebarSection label="Sistema" items={systemItems} />
+
+        {isAdmin && (
+          <SidebarGroup>
+            <SidebarGroupLabel className="text-sidebar-foreground/50 text-xs uppercase tracking-wider">
+              Super Admin
+            </SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild>
+                    <a
+                      href="/superadmin"
+                      className="flex items-center gap-3 rounded-lg px-3 py-2 text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                    >
+                      <Shield className="h-4 w-4 shrink-0" />
+                      <span>Painel Super Admin</span>
+                    </a>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
       </SidebarContent>
     </Sidebar>
   );
