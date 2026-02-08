@@ -7,6 +7,9 @@ import { StoreProvider } from "@/contexts/StoreContext";
 import { Phase4Provider } from "@/contexts/Phase4Context";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import StorePage from "@/pages/StorePage";
+import CheckoutPage from "@/pages/CheckoutPage";
+import OrderTrackingPage from "@/pages/OrderTrackingPage";
+import MyOrdersPage from "@/pages/MyOrdersPage";
 import DashboardPage from "@/pages/admin/DashboardPage";
 import PDVPage from "@/pages/admin/PDVPage";
 import PedidosPage from "@/pages/admin/PedidosPage";
@@ -40,6 +43,9 @@ const App = () => (
           <Routes>
             {/* Loja do cliente */}
             <Route path="/" element={<StorePage />} />
+            <Route path="/checkout" element={<CheckoutPage />} />
+            <Route path="/acompanhar/:orderId" element={<OrderTrackingPage />} />
+            <Route path="/meus-pedidos" element={<MyOrdersPage />} />
 
             {/* Painel Admin */}
             <Route path="/admin" element={<AdminLayout />}>
