@@ -1,0 +1,187 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Store, Mail, Lock, User, AlertCircle } from "lucide-react";
+import { z } from "zod";
+
+const loginSchema = z.object({
+  email: z.string().email("Email inválido"),
+  password: z.string().min(6, "Mínimo 6 caracteres"),
+});
+
+const signupSchema = loginSchema.extend({
+  fullName: z.string().min(2, "Nome deve ter no mínimo 2 caracteres"),
+});
+
+export default function AuthPage() {
+  const navigate = useNavigate();
+  const { signIn, signUp, user } = useAuth();
+  const [isLogin, setIsLogin] = useState(true);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState("");
+
+  // If already logged in, redirect
+  if (user) {
+    navigate("/admin", { replace: true });
+    return null;
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setSuccess("");
+
+    try {
+      if (isLogin) {
+        const parsed = loginSchema.parse({ email, password });
+        setLoading(true);
+        const { error } = await signIn(parsed.email, parsed.password);
+        if (error) {
+          if (error.message.includes("Invalid login")) {
+            setError("Email ou senha incorretos.");
+          } else {
+            setError(error.message);
+          }
+          return;
+        }
+        navigate("/admin", { replace: true });
+      } else {
+        const parsed = signupSchema.parse({ email, password, fullName });
+        setLoading(true);
+        const { error } = await signUp(parsed.email, parsed.password, parsed.fullName);
+        if (error) {
+          if (error.message.includes("already registered")) {
+            setError("Este email já está cadastrado. Tente fazer login.");
+          } else {
+            setError(error.message);
+          }
+          return;
+        }
+        setSuccess("Conta criada! Verifique seu email ou faça login.");
+        setIsLogin(true);
+      }
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        setError(err.errors[0].message);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+      <Card className="w-full max-w-md">
+        <CardHeader className="text-center space-y-2">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-primary">
+            <Store className="h-6 w-6 text-primary-foreground" />
+          </div>
+          <CardTitle className="font-display text-2xl">
+            {isLogin ? "Entrar no Painel" : "Criar Conta"}
+          </CardTitle>
+          <CardDescription>
+            {isLogin
+              ? "Acesse seu painel de gerenciamento"
+              : "Crie sua conta para montar seu cardápio"}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {!isLogin && (
+              <div className="space-y-2">
+                <Label htmlFor="fullName">Nome completo</Label>
+                <div className="relative">
+                  <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    id="fullName"
+                    placeholder="Seu nome"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    className="pl-10"
+                  />
+                </div>
+              </div>
+            )}
+            <div className="space-y-2">
+              <Label htmlFor="email">Email</Label>
+              <div className="relative">
+                <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="seu@email.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="pl-10"
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="password">Senha</Label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  id="password"
+                  type="password"
+                  placeholder="••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="pl-10"
+                />
+              </div>
+            </div>
+
+            {error && (
+              <div className="flex items-center gap-2 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                {error}
+              </div>
+            )}
+
+            {success && (
+              <div className="rounded-lg bg-success/10 p-3 text-sm text-success">
+                {success}
+              </div>
+            )}
+
+            <Button type="submit" className="w-full" disabled={loading}>
+              {loading ? "Carregando..." : isLogin ? "Entrar" : "Criar Conta"}
+            </Button>
+          </form>
+
+          <div className="mt-6 text-center text-sm">
+            {isLogin ? (
+              <p className="text-muted-foreground">
+                Não tem conta?{" "}
+                <button
+                  onClick={() => { setIsLogin(false); setError(""); setSuccess(""); }}
+                  className="font-medium text-primary hover:underline"
+                >
+                  Criar conta
+                </button>
+              </p>
+            ) : (
+              <p className="text-muted-foreground">
+                Já tem conta?{" "}
+                <button
+                  onClick={() => { setIsLogin(true); setError(""); setSuccess(""); }}
+                  className="font-medium text-primary hover:underline"
+                >
+                  Fazer login
+                </button>
+              </p>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

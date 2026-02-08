@@ -99,7 +99,11 @@ function SidebarSection({ label, items }: SidebarSectionProps) {
   );
 }
 
-export function AdminSidebar() {
+interface AdminSidebarProps {
+  storeName?: string;
+}
+
+export function AdminSidebar({ storeName }: AdminSidebarProps) {
   return (
     <Sidebar className="border-r-0">
       <SidebarHeader className="p-4">
@@ -108,7 +112,7 @@ export function AdminSidebar() {
             <Store className="h-5 w-5 text-sidebar-primary-foreground" />
           </div>
           <div>
-            <h1 className="font-display text-lg font-bold text-sidebar-foreground">DeliveryApp</h1>
+            <h1 className="font-display text-lg font-bold text-sidebar-foreground">{storeName || "DeliveryApp"}</h1>
             <p className="text-xs text-sidebar-foreground/50">Painel Admin</p>
           </div>
         </NavLink>
