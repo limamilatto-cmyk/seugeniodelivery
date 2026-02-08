@@ -182,3 +182,99 @@ export const MOCK_PRODUCTS: Product[] = [
 
 export const REVENUE_CATEGORIES = ["Vendas", "Delivery", "Outros"];
 export const EXPENSE_CATEGORIES = ["Fornecedores", "Salários", "Aluguel", "Marketing", "Utilidades", "Manutenção", "Outros"];
+
+// ===== Phase 4 Types =====
+
+export type CouponType = "percentual" | "valor_fixo" | "frete_gratis";
+
+export interface Coupon {
+  id: string;
+  code: string;
+  type: CouponType;
+  value: number;
+  minOrder?: number;
+  maxUses: number;
+  usedCount: number;
+  validFrom: Date;
+  validUntil: Date;
+  active: boolean;
+  description?: string;
+}
+
+export const COUPON_TYPE_LABELS: Record<CouponType, string> = {
+  percentual: "Percentual",
+  valor_fixo: "Valor Fixo",
+  frete_gratis: "Frete Grátis",
+};
+
+export interface LoyaltyConfig {
+  pointsPerReal: number;
+  redeemPointsMin: number;
+  redeemValue: number;
+  active: boolean;
+}
+
+export interface LoyaltyCustomer {
+  id: string;
+  name: string;
+  phone: string;
+  points: number;
+  totalSpent: number;
+  totalOrders: number;
+  lastOrder?: Date;
+}
+
+export type BannerPosition = "topo" | "cardapio" | "checkout";
+
+export interface Banner {
+  id: string;
+  title: string;
+  description?: string;
+  imageUrl?: string;
+  position: BannerPosition;
+  linkUrl?: string;
+  active: boolean;
+  startDate: Date;
+  endDate?: Date;
+}
+
+export interface Notification {
+  id: string;
+  title: string;
+  message: string;
+  sentAt: Date;
+  targetAudience: "todos" | "clientes_ativos" | "inativos";
+  channel: "push" | "whatsapp" | "email";
+  status: "rascunho" | "enviada";
+}
+
+export interface Review {
+  id: string;
+  orderId: string;
+  orderNumber: number;
+  customer: string;
+  rating: number;
+  comment?: string;
+  reply?: string;
+  createdAt: Date;
+}
+
+export interface IntegrationConfig {
+  id: string;
+  name: string;
+  type: "whatsapp" | "impressora" | "webhook";
+  enabled: boolean;
+  config: Record<string, string>;
+  description: string;
+}
+
+export interface StoreSettings {
+  name: string;
+  phone: string;
+  address: string;
+  openingHours: string;
+  deliveryActive: boolean;
+  pickupActive: boolean;
+  minOrder: number;
+  estimatedPrepTime: string;
+}
