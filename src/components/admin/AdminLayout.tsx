@@ -1,12 +1,32 @@
-import { Navigate, Outlet } from "react-router-dom";
+import { Navigate, Outlet, Link } from "react-router-dom";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AdminSidebar } from "./AdminSidebar";
 import { useCurrentStore } from "@/hooks/useCurrentStore";
 import { Button } from "@/components/ui/button";
-import { Shield, X } from "lucide-react";
+import { Shield, X, ExternalLink } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 
 export function AdminLayout() {
-  const { store, loading, hasStore, isOverride, clearOverride } = useCurrentStore();
+  const { store, loading, hasStore, isOverride, clearOverride, refetch } = useCurrentStore();
+  const { toast } = useToast();
+
+  const toggleStoreActive = async () => {
+    if (!store) return;
+    const newStatus = !store.is_active;
+    const { error } = await supabase
+      .from("stores")
+      .update({ is_active: newStatus })
+      .eq("id", store.id);
+
+    if (error) {
+      toast({ title: "Erro", description: "Não foi possível alterar o status da loja.", variant: "destructive" });
+    } else {
+      toast({ title: newStatus ? "Loja aberta!" : "Loja fechada!", description: newStatus ? "Seu cardápio está visível ao público." : "Seu cardápio não está mais visível." });
+      refetch();
+    }
+  };
 
   if (loading) {
     return (
@@ -54,6 +74,27 @@ export function AdminLayout() {
                 /{store.slug}
               </span>
             )}
+            <div className="ml-auto flex items-center gap-3">
+              {store && (
+                <>
+                  <div className="flex items-center gap-2">
+                    <Switch
+                      checked={store.is_active}
+                      onCheckedChange={toggleStoreActive}
+                    />
+                    <span className={`text-xs font-medium ${store.is_active ? "text-green-600" : "text-muted-foreground"}`}>
+                      {store.is_active ? "Aberta" : "Fechada"}
+                    </span>
+                  </div>
+                  <Button variant="outline" size="sm" asChild>
+                    <Link to={`/${store.slug}`} target="_blank">
+                      <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
+                      Ver Cardápio
+                    </Link>
+                  </Button>
+                </>
+              )}
+            </div>
           </header>
           <div className="p-6">
             <Outlet context={{ store }} />
