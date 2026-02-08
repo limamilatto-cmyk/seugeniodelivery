@@ -35,6 +35,7 @@ export interface Order {
   createdAt: Date;
   updatedAt: Date;
   notes?: string;
+  motoboyId?: string;
 }
 
 export interface CashRegister {
@@ -74,6 +75,80 @@ export interface DeliveryZone {
   active: boolean;
 }
 
+// ===== Phase 3 Types =====
+
+export interface StockItem {
+  productId: number;
+  productName: string;
+  emoji: string;
+  quantity: number;
+  minQuantity: number;
+  unit: string;
+  lastUpdated: Date;
+}
+
+export interface StockMovement {
+  id: string;
+  productId: number;
+  productName: string;
+  type: "entrada" | "saida" | "ajuste";
+  quantity: number;
+  reason: string;
+  createdAt: Date;
+}
+
+export interface Ingredient {
+  id: string;
+  name: string;
+  unit: string;
+  quantity: number;
+  minQuantity: number;
+  cost: number;
+  supplier?: string;
+  productIds: number[];
+}
+
+export type MotoboyStatus = "disponivel" | "em_entrega" | "offline";
+
+export interface Motoboy {
+  id: string;
+  name: string;
+  phone: string;
+  vehicle: string;
+  licensePlate?: string;
+  status: MotoboyStatus;
+  totalDeliveries: number;
+  commissionRate: number;
+  earnings: number;
+  activeOrderId?: string;
+}
+
+export type FinancialType = "receita" | "despesa";
+
+export interface FinancialEntry {
+  id: string;
+  type: FinancialType;
+  category: string;
+  description: string;
+  amount: number;
+  date: Date;
+  paid: boolean;
+  dueDate?: Date;
+  orderId?: string;
+}
+
+export const MOTOBOY_STATUS_LABELS: Record<MotoboyStatus, string> = {
+  disponivel: "Disponível",
+  em_entrega: "Em Entrega",
+  offline: "Offline",
+};
+
+export const MOTOBOY_STATUS_COLORS: Record<MotoboyStatus, string> = {
+  disponivel: "bg-success text-success-foreground",
+  em_entrega: "bg-warning text-warning-foreground",
+  offline: "bg-muted text-muted-foreground",
+};
+
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   novo: "Novo",
   preparando: "Preparando",
@@ -104,3 +179,6 @@ export const MOCK_PRODUCTS: Product[] = [
   { id: 11, name: "Milkshake", description: "Chocolate, morango ou baunilha", price: 14.0, category: "Bebidas", emoji: "🥛", active: true },
   { id: 12, name: "Água Mineral 500ml", description: "Com ou sem gás", price: 4.0, category: "Bebidas", emoji: "💧", active: true },
 ];
+
+export const REVENUE_CATEGORIES = ["Vendas", "Delivery", "Outros"];
+export const EXPENSE_CATEGORIES = ["Fornecedores", "Salários", "Aluguel", "Marketing", "Utilidades", "Manutenção", "Outros"];
