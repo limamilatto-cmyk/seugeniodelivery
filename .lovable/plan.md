@@ -1,138 +1,163 @@
 
 
-# 🛵 Sistema de Delivery Completo
+# Sistema Multi-Tenant: Cada Usuario com Seu Proprio Cardapio e Link
 
-Um sistema de gestão e loja online para delivery, com painel administrativo completo e loja para o cliente final.
+## Resumo
+Transformar o sistema atual em uma plataforma multi-tenant onde cada usuario registrado (dono de loja) possui seu proprio cardapio acessivel por um link unico, como `seusite.com/pizzariasaboralenha`.
 
----
+## O que muda
 
-## 🎨 Design & Estilo
-- Visual moderno e limpo, inspirado em apps como iFood/Rappi
-- Painel admin com sidebar lateral e dashboard
-- Loja do cliente responsiva (mobile-first)
-- Cores quentes (vermelho/laranja) para combinar com o tema de comida
+### Para o Dono da Loja
+- Ao se cadastrar, o usuario cria sua loja e escolhe um **slug** (ex: `pizzariasaboralenha`)
+- No painel admin (`/admin`), ele gerencia **apenas seus proprios** produtos, pedidos, configuracoes etc.
+- Cada dono ve somente os dados da sua loja
 
----
-
-## 📱 Loja Online (Cliente)
-- **Cardápio digital** com categorias, fotos, descrições e preços
-- **Carrinho de compras** com resumo do pedido
-- **Checkout** com endereço de entrega, forma de pagamento e cupons
-- **Acompanhamento do pedido** em tempo real (status)
-- **Área do cliente** com histórico de pedidos e programa de fidelidade
+### Para o Cliente Final
+- Acessa `seusite.com/pizzariasaboralenha` e ve o cardapio daquela loja especifica
+- Pode fazer pedidos normalmente pelo checkout
+- Cada loja tem visual, nome, e produtos independentes
 
 ---
 
-## 🖥️ Painel Administrativo
+## Arquitetura Tecnica
 
-### PDV (Ponto de Venda)
-- Tela de venda rápida para pedidos no balcão/telefone
-- Seleção rápida de produtos e finalização do pedido
+### 1. Banco de Dados (Supabase)
 
-### Pedidos
-- Lista de pedidos em tempo real com status (novo, preparando, saiu para entrega, entregue)
-- Quadro Kanban para gestão visual dos pedidos
-- Detalhes do pedido com itens, cliente e endereço
+Novas tabelas a serem criadas:
 
-### Produtos
-- Cadastro e edição de produtos com foto, categoria, preço e descrição
-- Organização por categorias
-- Complementos e variações (tamanhos, adicionais)
+**`stores`** - Tabela central de lojas
+- `id` (uuid, PK)
+- `owner_id` (uuid, referencia auth.users)
+- `slug` (text, unico, ex: "pizzariasaboralenha")
+- `name` (text, nome da loja)
+- `description` (text)
+- `logo_url` (text)
+- `phone` (text)
+- `address` (text)
+- `opening_hours` (text)
+- `delivery_active` (boolean)
+- `pickup_active` (boolean)
+- `min_order` (numeric)
+- `estimated_prep_time` (text)
+- `is_active` (boolean)
+- `created_at`, `updated_at`
 
-### Estoque
-- Controle de estoque dos produtos
-- Alertas de estoque baixo
-- Histórico de movimentações
+**`store_categories`** - Categorias de cada loja
+- `id` (uuid, PK)
+- `store_id` (uuid, FK -> stores)
+- `name` (text)
+- `sort_order` (integer)
+- `is_active` (boolean)
+- `created_at`
 
-### Ingredientes
-- Cadastro de ingredientes usados nos produtos
-- Vinculação de ingredientes aos produtos
-- Controle de consumo
+**`store_products`** - Produtos de cada loja
+- `id` (uuid, PK)
+- `store_id` (uuid, FK -> stores)
+- `category_id` (uuid, FK -> store_categories)
+- `name` (text)
+- `description` (text)
+- `price` (numeric)
+- `emoji` (text)
+- `image_url` (text)
+- `is_active` (boolean)
+- `sort_order` (integer)
+- `created_at`, `updated_at`
 
-### Financeiro
-- Visão geral de receitas e despesas
-- Gráficos de faturamento por período
-- Contas a pagar e receber
+**`store_orders`** - Pedidos de cada loja
+- `id` (uuid, PK)
+- `store_id` (uuid, FK -> stores)
+- `order_number` (serial por loja)
+- `customer_name` (text)
+- `customer_phone` (text)
+- `customer_address` (text)
+- `items` (jsonb - array de itens)
+- `status` (text: novo, preparando, saiu_entrega, entregue, cancelado)
+- `origin` (text: loja, pdv, whatsapp)
+- `payment_method` (text)
+- `subtotal` (numeric)
+- `delivery_fee` (numeric)
+- `discount` (numeric)
+- `total` (numeric)
+- `notes` (text)
+- `created_at`, `updated_at`
 
-### Caixa
-- Abertura e fechamento de caixa
-- Registro de entradas e saídas
-- Resumo diário
+**`store_delivery_zones`** - Zonas de entrega por loja
+- `id` (uuid, PK)
+- `store_id` (uuid, FK -> stores)
+- `name` (text)
+- `fee` (numeric)
+- `min_order_for_free` (numeric)
+- `estimated_time` (text)
+- `is_active` (boolean)
 
-### Pagamentos
-- Configuração de formas de pagamento aceitas (Pix, cartão, dinheiro)
-- Registro de pagamentos recebidos
+### 2. Seguranca (RLS)
 
-### Taxas de Entrega
-- Configuração de taxas por bairro/região ou distância
-- Frete grátis condicional
+Funcao helper:
+```text
+is_store_owner(store_id uuid) -> boolean
+  Verifica se auth.uid() e o owner_id da loja
+```
 
-### Motoboys
-- Cadastro de entregadores
-- Atribuição de pedidos aos motoboys
-- Controle de entregas e comissões
+Politicas:
+- **stores**: Donos fazem CRUD na propria loja; qualquer pessoa pode ler lojas ativas (SELECT com `is_active = true`)
+- **store_products / store_categories**: Donos fazem CRUD filtrando por `store_id`; leitura publica para produtos ativos
+- **store_orders**: Somente o dono da loja pode ver e gerenciar pedidos; INSERT permitido para anonimos (clientes fazendo pedidos)
+- **store_delivery_zones**: Dono faz CRUD; leitura publica para zonas ativas
 
-### Cupons
-- Criação de cupons de desconto (percentual ou valor fixo)
-- Validade e limite de uso
-- Ativação/desativação
+### 3. Autenticacao
 
-### Fidelidade
-- Programa de pontos para clientes recorrentes
-- Regras de acúmulo e resgate
+- Criar pagina `/auth` com login e cadastro por email/senha
+- No cadastro, apos criar conta, redirecionar para criacao da loja (escolher slug, nome)
+- Trigger `handle_new_user` ja existente cria o perfil e atribui role
+- Painel admin protegido: so acessivel se logado
 
-### Marketing
-- Envio de promoções e notificações
-- Banners promocionais na loja
+### 4. Rotas (React Router)
 
-### Relatórios
-- Relatórios de vendas, produtos mais vendidos, horários de pico
-- Relatórios financeiros e de entregas
-- Exportação em PDF/Excel
+```text
+/auth                    -> Login / Cadastro
+/admin                   -> Painel (protegido, dados da loja do usuario logado)
+/admin/produtos          -> Gerenciar produtos da SUA loja
+/admin/pedidos           -> Ver pedidos da SUA loja
+/:slug                   -> Cardapio publico da loja (ex: /pizzariasaboralenha)
+/:slug/checkout          -> Checkout do cliente
+/:slug/acompanhar/:id    -> Rastreio do pedido
+/:slug/meus-pedidos      -> Historico do cliente
+```
 
-### Avaliações
-- Visualização das avaliações dos clientes
-- Notas e comentários por pedido
+### 5. Mudancas nos Componentes
 
-### Integrações
-- Configuração de integrações externas (WhatsApp, impressora)
-- Webhooks para automações
+**StorePage** (`/:slug`)
+- Recebe o `slug` via `useParams()`
+- Busca dados da loja no Supabase: `stores`, `store_products`, `store_categories`
+- Exibe cardapio com nome/logo/cores da loja especifica
+- Se slug invalido, mostra pagina 404
 
-### Configurações
-- Dados da loja (nome, logo, horário de funcionamento)
-- Configurações de notificações
-- Gestão de usuários e permissões
+**CheckoutPage** (`/:slug/checkout`)
+- Cria pedido na tabela `store_orders` vinculado ao `store_id`
+
+**Admin Pages**
+- Ao carregar, busca a loja do usuario logado (`stores.owner_id = auth.uid()`)
+- CRUD de produtos usa `store_products` filtrado por `store_id`
+- Pedidos vem de `store_orders` filtrado por `store_id`
+
+**Novos Componentes**
+- `AuthPage` - Tela de login/cadastro
+- `CreateStorePage` - Formulario para criar loja (slug, nome, descricao)
+- `AuthProvider/Context` - Gerenciamento de sessao
+- `ProtectedRoute` - Componente wrapper para rotas protegidas
+
+### 6. Contextos Atualizados
+
+Os contextos `StoreContext` e `Phase4Context` que hoje usam dados mock serao refatorados para buscar/salvar dados no Supabase, filtrados pelo `store_id` do usuario logado.
 
 ---
 
-## 🔧 Backend (Supabase/Lovable Cloud)
-- Autenticação com login de admin e de clientes
-- Banco de dados para produtos, pedidos, clientes, financeiro
-- Segurança com políticas de acesso por perfil (admin, cliente, motoboy)
+## Ordem de Implementacao
 
----
-
-## 📋 Fases de Implementação
-
-### Fase 1 — Fundação
-- Layout do painel admin com sidebar e navegação
-- Cadastro de produtos e categorias
-- Loja online com cardápio e carrinho
-
-### Fase 2 — Operação
-- Gestão de pedidos (receber, preparar, despachar)
-- PDV para vendas presenciais
-- Caixa (abertura/fechamento)
-- Pagamentos e taxas de entrega
-
-### Fase 3 — Gestão
-- Estoque e ingredientes
-- Motoboys e atribuição de entregas
-- Financeiro (receitas, despesas, gráficos)
-
-### Fase 4 — Crescimento
-- Cupons e programa de fidelidade
-- Marketing e promoções
-- Relatórios e avaliações
-- Integrações e configurações avançadas
+1. **Migracao SQL**: Criar tabelas `stores`, `store_categories`, `store_products`, `store_orders`, `store_delivery_zones` com RLS
+2. **Autenticacao**: Pagina de login/cadastro + contexto de auth + rotas protegidas
+3. **Criacao de Loja**: Fluxo pos-cadastro para criar loja com slug
+4. **Admin com Supabase**: Refatorar paginas admin para usar dados reais (produtos, pedidos, categorias)
+5. **Loja Publica**: Refatorar `StorePage` para carregar dados via slug
+6. **Checkout e Pedidos**: Salvar pedidos no banco vinculados a loja
 
