@@ -1,48 +1,49 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ShoppingCart, Plus, Minus, Store, MapPin, Clock, Search } from "lucide-react";
+import { ShoppingCart, Plus, Minus, Store, MapPin, Clock, Search, User, ClipboardList } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { MOCK_PRODUCTS } from "@/types/delivery";
+import { usePhase4 } from "@/contexts/Phase4Context";
 
 const categories = ["Todos", "Hambúrgueres", "Pizzas", "Bebidas", "Acompanhamentos", "Sobremesas"];
-
-const mockProducts = [
-  { id: 1, name: "X-Burger Clássico", description: "Pão, hambúrguer 150g, queijo, alface, tomate", price: 25.9, category: "Hambúrgueres", emoji: "🍔" },
-  { id: 2, name: "X-Bacon Especial", description: "Pão, hambúrguer 200g, bacon crocante, queijo cheddar", price: 32.9, category: "Hambúrgueres", emoji: "🥓" },
-  { id: 3, name: "Pizza Margherita", description: "Molho de tomate, mozzarella, manjericão fresco", price: 45.0, category: "Pizzas", emoji: "🍕" },
-  { id: 4, name: "Pizza Calabresa", description: "Molho, mozzarella, calabresa fatiada, cebola", price: 42.0, category: "Pizzas", emoji: "🍕" },
-  { id: 5, name: "Coca-Cola 350ml", description: "Refrigerante gelado", price: 6.0, category: "Bebidas", emoji: "🥤" },
-  { id: 6, name: "Suco Natural 500ml", description: "Laranja, limão ou maracujá", price: 10.0, category: "Bebidas", emoji: "🧃" },
-  { id: 7, name: "Batata Frita Grande", description: "Porção generosa com molho especial", price: 18.0, category: "Acompanhamentos", emoji: "🍟" },
-  { id: 8, name: "Brownie com Sorvete", description: "Brownie quentinho com bola de sorvete", price: 16.0, category: "Sobremesas", emoji: "🍫" },
-];
 
 interface CartItem {
   id: number;
   name: string;
   price: number;
   qty: number;
+  emoji: string;
 }
 
 export default function StorePage() {
+  const navigate = useNavigate();
+  const { banners, storeSettings } = usePhase4();
   const [selectedCategory, setSelectedCategory] = useState("Todos");
   const [cart, setCart] = useState<CartItem[]>([]);
   const [showCart, setShowCart] = useState(false);
   const [search, setSearch] = useState("");
 
-  const filtered = mockProducts.filter((p) => {
+  const activeProducts = MOCK_PRODUCTS.filter((p) => p.active);
+  const filtered = activeProducts.filter((p) => {
     const matchCategory = selectedCategory === "Todos" || p.category === selectedCategory;
     const matchSearch = p.name.toLowerCase().includes(search.toLowerCase());
     return matchCategory && matchSearch;
   });
 
-  const addToCart = (product: typeof mockProducts[0]) => {
+  const addToCart = (product: typeof activeProducts[0]) => {
     setCart((prev) => {
       const exists = prev.find((i) => i.id === product.id);
       if (exists) return prev.map((i) => (i.id === product.id ? { ...i, qty: i.qty + 1 } : i));
-      return [...prev, { id: product.id, name: product.name, price: product.price, qty: 1 }];
+      return [...prev, { id: product.id, name: product.name, price: product.price, qty: 1, emoji: product.emoji }];
     });
+  };
+
+  const goToCheckout = () => {
+    setShowCart(false);
+    navigate("/checkout", { state: { cart } });
   };
 
   const updateQty = (id: number, delta: number) => {
@@ -65,29 +66,46 @@ export default function StorePage() {
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary">
               <Store className="h-5 w-5 text-primary-foreground" />
             </div>
-            <span className="font-display text-xl font-bold">DeliveryApp</span>
+            <span className="font-display text-xl font-bold">{storeSettings.name || "DeliveryApp"}</span>
           </div>
-          <Button variant="outline" className="relative" onClick={() => setShowCart(!showCart)}>
-            <ShoppingCart className="h-5 w-5" />
-            {cartCount > 0 && (
-              <Badge className="absolute -right-2 -top-2 h-5 w-5 items-center justify-center rounded-full bg-primary p-0 text-xs text-primary-foreground">
-                {cartCount}
-              </Badge>
-            )}
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="icon" onClick={() => navigate("/meus-pedidos")}>
+              <ClipboardList className="h-5 w-5" />
+            </Button>
+            <Button variant="outline" className="relative" onClick={() => setShowCart(!showCart)}>
+              <ShoppingCart className="h-5 w-5" />
+              {cartCount > 0 && (
+                <Badge className="absolute -right-2 -top-2 h-5 w-5 items-center justify-center rounded-full bg-primary p-0 text-xs text-primary-foreground">
+                  {cartCount}
+                </Badge>
+              )}
+            </Button>
+          </div>
         </div>
       </header>
 
       <div className="mx-auto max-w-5xl px-4 py-6 space-y-6">
         {/* Store info */}
         <div className="rounded-2xl bg-gradient-to-r from-primary to-accent p-6 text-primary-foreground">
-          <h1 className="font-display text-2xl font-bold">Bem-vindo! 👋</h1>
+          <h1 className="font-display text-2xl font-bold">{storeSettings.name || "Bem-vindo!"} 👋</h1>
           <p className="mt-1 opacity-90">O melhor delivery da região</p>
           <div className="mt-3 flex gap-4 text-sm opacity-80">
-            <span className="flex items-center gap-1"><Clock className="h-4 w-4" /> 30-50 min</span>
-            <span className="flex items-center gap-1"><MapPin className="h-4 w-4" /> Taxa: R$ 5,00</span>
+            <span className="flex items-center gap-1"><Clock className="h-4 w-4" /> {storeSettings.estimatedPrepTime || "30-50 min"}</span>
+            <span className="flex items-center gap-1"><MapPin className="h-4 w-4" /> {storeSettings.address || "Taxa: R$ 5,00"}</span>
           </div>
         </div>
+
+        {/* Banners */}
+        {banners.filter((b) => b.active && b.position === "topo").length > 0 && (
+          <div className="flex gap-3 overflow-x-auto pb-1">
+            {banners.filter((b) => b.active && b.position === "topo").map((banner) => (
+              <div key={banner.id} className="shrink-0 rounded-xl bg-accent/10 border border-accent/20 p-4 min-w-[260px]">
+                <h3 className="font-display font-bold text-sm">{banner.title}</h3>
+                {banner.description && <p className="text-xs text-muted-foreground mt-1">{banner.description}</p>}
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* Search */}
         <div className="relative">
@@ -171,7 +189,7 @@ export default function StorePage() {
                 ))}
                 <div className="border-t pt-4 flex items-center justify-between">
                   <span className="font-display text-lg font-bold">Total: R$ {cartTotal.toFixed(2)}</span>
-                  <Button size="lg">Fazer Pedido</Button>
+                  <Button size="lg" onClick={goToCheckout}>Finalizar Pedido</Button>
                 </div>
               </div>
             )}
