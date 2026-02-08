@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { StoreProvider } from "@/contexts/StoreContext";
+import { Phase4Provider } from "@/contexts/Phase4Context";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import StorePage from "@/pages/StorePage";
 import DashboardPage from "@/pages/admin/DashboardPage";
@@ -32,6 +33,7 @@ const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <StoreProvider>
+      <Phase4Provider>
         <Toaster />
         <Sonner />
         <BrowserRouter>
@@ -64,6 +66,7 @@ const App = () => (
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
+      </Phase4Provider>
       </StoreProvider>
     </TooltipProvider>
   </QueryClientProvider>

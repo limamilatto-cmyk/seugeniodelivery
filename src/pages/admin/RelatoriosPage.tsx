@@ -1,5 +1,289 @@
-import { AdminStubPage } from "@/components/admin/AdminStubPage";
+import { useMemo, useState } from "react";
+import { useStore } from "@/contexts/StoreContext";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from "recharts";
+import { Download, FileText, TrendingUp, ShoppingBag, Clock, Truck } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+
+const CHART_COLORS = ["hsl(12, 80%, 50%)", "hsl(25, 95%, 55%)", "hsl(38, 92%, 50%)", "hsl(142, 70%, 45%)", "hsl(210, 80%, 55%)", "hsl(0, 84%, 60%)"];
 
 export default function RelatoriosPage() {
-  return <AdminStubPage title="Relatórios" description="Vendas, entregas e análises" icon="📊" />;
+  const { orders, financialEntries } = useStore();
+  const { toast } = useToast();
+  const [period, setPeriod] = useState<"7d" | "30d" | "all">("7d");
+
+  const filteredOrders = useMemo(() => {
+    const now = new Date();
+    const days = period === "7d" ? 7 : period === "30d" ? 30 : 365;
+    const cutoff = new Date(now.getTime() - days * 86400000);
+    return orders.filter((o) => new Date(o.createdAt) >= cutoff);
+  }, [orders, period]);
+
+  const salesByDay = useMemo(() => {
+    const map: Record<string, number> = {};
+    filteredOrders.forEach((o) => {
+      const day = new Date(o.createdAt).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+      map[day] = (map[day] || 0) + o.total;
+    });
+    return Object.entries(map).map(([day, total]) => ({ day, total }));
+  }, [filteredOrders]);
+
+  const productRanking = useMemo(() => {
+    const map: Record<string, { name: string; qty: number; revenue: number }> = {};
+    filteredOrders.forEach((o) =>
+      o.items.forEach((item) => {
+        const key = item.product.name;
+        if (!map[key]) map[key] = { name: key, qty: 0, revenue: 0 };
+        map[key].qty += item.qty;
+        map[key].revenue += item.product.price * item.qty;
+      })
+    );
+    return Object.values(map).sort((a, b) => b.revenue - a.revenue);
+  }, [filteredOrders]);
+
+  const ordersByOrigin = useMemo(() => {
+    const map: Record<string, number> = {};
+    filteredOrders.forEach((o) => {
+      const label = o.origin === "loja" ? "Loja Online" : o.origin === "pdv" ? "PDV" : o.origin === "whatsapp" ? "WhatsApp" : "Telefone";
+      map[label] = (map[label] || 0) + 1;
+    });
+    return Object.entries(map).map(([name, value]) => ({ name, value }));
+  }, [filteredOrders]);
+
+  const ordersByPayment = useMemo(() => {
+    const map: Record<string, number> = {};
+    filteredOrders.forEach((o) => {
+      const labels: Record<string, string> = { dinheiro: "Dinheiro", pix: "PIX", credito: "Crédito", debito: "Débito" };
+      const label = labels[o.paymentMethod] || o.paymentMethod;
+      map[label] = (map[label] || 0) + 1;
+    });
+    return Object.entries(map).map(([name, value]) => ({ name, value }));
+  }, [filteredOrders]);
+
+  const totalRevenue = filteredOrders.reduce((sum, o) => sum + o.total, 0);
+  const avgTicket = filteredOrders.length > 0 ? totalRevenue / filteredOrders.length : 0;
+  const deliveryOrders = filteredOrders.filter((o) => o.address).length;
+
+  const exportCSV = (data: Record<string, unknown>[], filename: string) => {
+    if (!data.length) { toast({ title: "Sem dados para exportar", variant: "destructive" }); return; }
+    const headers = Object.keys(data[0]);
+    const csv = [headers.join(";"), ...data.map((row) => headers.map((h) => String(row[h] ?? "")).join(";"))].join("\n");
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `${filename}.csv`;
+    a.click(); URL.revokeObjectURL(url);
+    toast({ title: `${filename}.csv exportado!` });
+  };
+
+  const exportSalesCSV = () => {
+    const data = filteredOrders.map((o) => ({
+      Pedido: `#${o.number}`, Cliente: o.customer, Data: new Date(o.createdAt).toLocaleString("pt-BR"),
+      Subtotal: o.subtotal.toFixed(2), Taxa_Entrega: o.deliveryFee.toFixed(2), Desconto: o.discount.toFixed(2),
+      Total: o.total.toFixed(2), Pagamento: o.paymentMethod, Origem: o.origin, Status: o.status,
+    }));
+    exportCSV(data, "relatorio-vendas");
+  };
+
+  const exportProductsCSV = () => {
+    exportCSV(productRanking.map((p) => ({ Produto: p.name, Qtd_Vendida: p.qty, Faturamento: p.revenue.toFixed(2) })), "relatorio-produtos");
+  };
+
+  const exportFinancialCSV = () => {
+    const data = financialEntries.map((e) => ({
+      Tipo: e.type, Categoria: e.category, Descricao: e.description,
+      Valor: e.amount.toFixed(2), Data: new Date(e.date).toLocaleDateString("pt-BR"), Pago: e.paid ? "Sim" : "Não",
+    }));
+    exportCSV(data, "relatorio-financeiro");
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="font-display text-3xl font-bold">📊 Relatórios</h1>
+          <p className="text-muted-foreground">Vendas, entregas e análises</p>
+        </div>
+        <div className="flex gap-2">
+          {(["7d", "30d", "all"] as const).map((p) => (
+            <Button key={p} variant={period === p ? "default" : "outline"} size="sm" onClick={() => setPeriod(p)}>
+              {p === "7d" ? "7 dias" : p === "30d" ? "30 dias" : "Tudo"}
+            </Button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-4">
+        <Card>
+          <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground flex items-center gap-1"><TrendingUp className="h-4 w-4" />Faturamento</CardTitle></CardHeader>
+          <CardContent><div className="text-2xl font-bold font-display">R$ {totalRevenue.toFixed(2)}</div></CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground flex items-center gap-1"><ShoppingBag className="h-4 w-4" />Pedidos</CardTitle></CardHeader>
+          <CardContent><div className="text-2xl font-bold font-display">{filteredOrders.length}</div></CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground flex items-center gap-1"><Clock className="h-4 w-4" />Ticket Médio</CardTitle></CardHeader>
+          <CardContent><div className="text-2xl font-bold font-display">R$ {avgTicket.toFixed(2)}</div></CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground flex items-center gap-1"><Truck className="h-4 w-4" />Entregas</CardTitle></CardHeader>
+          <CardContent><div className="text-2xl font-bold font-display">{deliveryOrders}</div></CardContent>
+        </Card>
+      </div>
+
+      <Tabs defaultValue="vendas">
+        <TabsList>
+          <TabsTrigger value="vendas">Vendas</TabsTrigger>
+          <TabsTrigger value="produtos">Produtos</TabsTrigger>
+          <TabsTrigger value="financeiro">Financeiro</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="vendas" className="space-y-4 mt-4">
+          <div className="flex justify-end">
+            <Button variant="outline" size="sm" onClick={exportSalesCSV}><Download className="mr-2 h-4 w-4" />Exportar CSV</Button>
+          </div>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Card>
+              <CardHeader><CardTitle className="font-display text-base">Vendas por Dia</CardTitle></CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={250}>
+                  <BarChart data={salesByDay}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                    <XAxis dataKey="day" fontSize={12} />
+                    <YAxis fontSize={12} />
+                    <Tooltip formatter={(value: number) => [`R$ ${value.toFixed(2)}`, "Total"]} />
+                    <Bar dataKey="total" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+            <div className="grid gap-4">
+              <Card>
+                <CardHeader><CardTitle className="font-display text-base">Por Origem</CardTitle></CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={110}>
+                    <PieChart>
+                      <Pie data={ordersByOrigin} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={45} label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`} fontSize={11}>
+                        {ordersByOrigin.map((_, i) => <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />)}
+                      </Pie>
+                      <Tooltip />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader><CardTitle className="font-display text-base">Por Pagamento</CardTitle></CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={110}>
+                    <PieChart>
+                      <Pie data={ordersByPayment} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={45} label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`} fontSize={11}>
+                        {ordersByPayment.map((_, i) => <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />)}
+                      </Pie>
+                      <Tooltip />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="produtos" className="space-y-4 mt-4">
+          <div className="flex justify-end">
+            <Button variant="outline" size="sm" onClick={exportProductsCSV}><Download className="mr-2 h-4 w-4" />Exportar CSV</Button>
+          </div>
+          <Card>
+            <CardHeader><CardTitle className="font-display">Produtos Mais Vendidos</CardTitle></CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>#</TableHead>
+                    <TableHead>Produto</TableHead>
+                    <TableHead className="text-center">Qtd Vendida</TableHead>
+                    <TableHead className="text-right">Faturamento</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {productRanking.map((p, i) => (
+                    <TableRow key={p.name}>
+                      <TableCell className="font-bold text-muted-foreground">{i + 1}</TableCell>
+                      <TableCell className="font-medium">{p.name}</TableCell>
+                      <TableCell className="text-center">{p.qty}</TableCell>
+                      <TableCell className="text-right font-medium">R$ {p.revenue.toFixed(2)}</TableCell>
+                    </TableRow>
+                  ))}
+                  {productRanking.length === 0 && (
+                    <TableRow><TableCell colSpan={4} className="text-center py-8 text-muted-foreground">Sem dados no período</TableCell></TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="financeiro" className="space-y-4 mt-4">
+          <div className="flex justify-end">
+            <Button variant="outline" size="sm" onClick={exportFinancialCSV}><Download className="mr-2 h-4 w-4" />Exportar CSV</Button>
+          </div>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Card>
+              <CardHeader><CardTitle className="font-display text-base">Receitas vs Despesas</CardTitle></CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={250}>
+                  <BarChart data={[
+                    { label: "Receitas", value: financialEntries.filter((e) => e.type === "receita").reduce((s, e) => s + e.amount, 0) },
+                    { label: "Despesas", value: financialEntries.filter((e) => e.type === "despesa").reduce((s, e) => s + e.amount, 0) },
+                  ]}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                    <XAxis dataKey="label" fontSize={12} />
+                    <YAxis fontSize={12} />
+                    <Tooltip formatter={(value: number) => [`R$ ${value.toFixed(2)}`, "Valor"]} />
+                    <Bar dataKey="value" radius={[4, 4, 0, 0]}>
+                      <Cell fill="hsl(142, 70%, 45%)" />
+                      <Cell fill="hsl(0, 84%, 60%)" />
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader><CardTitle className="font-display text-base">Resumo Financeiro</CardTitle></CardHeader>
+              <CardContent className="space-y-4">
+                {(() => {
+                  const receitas = financialEntries.filter((e) => e.type === "receita").reduce((s, e) => s + e.amount, 0);
+                  const despesas = financialEntries.filter((e) => e.type === "despesa").reduce((s, e) => s + e.amount, 0);
+                  const pendentes = financialEntries.filter((e) => !e.paid).reduce((s, e) => s + e.amount, 0);
+                  return (
+                    <>
+                      <div className="flex justify-between items-center p-3 rounded-lg bg-success/10">
+                        <span className="text-sm font-medium">Total Receitas</span>
+                        <span className="font-bold text-success">R$ {receitas.toFixed(2)}</span>
+                      </div>
+                      <div className="flex justify-between items-center p-3 rounded-lg bg-destructive/10">
+                        <span className="text-sm font-medium">Total Despesas</span>
+                        <span className="font-bold text-destructive">R$ {despesas.toFixed(2)}</span>
+                      </div>
+                      <div className="flex justify-between items-center p-3 rounded-lg bg-primary/10">
+                        <span className="text-sm font-medium">Lucro Líquido</span>
+                        <span className="font-bold text-primary">R$ {(receitas - despesas).toFixed(2)}</span>
+                      </div>
+                      <div className="flex justify-between items-center p-3 rounded-lg bg-warning/10">
+                        <span className="text-sm font-medium">A Pagar</span>
+                        <span className="font-bold text-warning">R$ {pendentes.toFixed(2)}</span>
+                      </div>
+                    </>
+                  );
+                })()}
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
 }
