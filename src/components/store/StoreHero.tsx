@@ -1,4 +1,4 @@
-import { MapPin, Clock } from "lucide-react";
+import { MapPin, Clock, Truck, Package, CreditCard, Info } from "lucide-react";
 import defaultBanner from "@/assets/store-banner-default.jpg";
 
 interface StoreHeroProps {
@@ -7,55 +7,116 @@ interface StoreHeroProps {
   address: string | null;
   estimatedPrepTime: string | null;
   logoUrl?: string | null;
+  openingHours?: string | null;
+  deliveryActive?: boolean;
+  pickupActive?: boolean;
 }
 
-export function StoreHero({ name, description, address, estimatedPrepTime, logoUrl }: StoreHeroProps) {
+export function StoreHero({
+  name,
+  description,
+  address,
+  estimatedPrepTime,
+  logoUrl,
+  openingHours,
+  deliveryActive = true,
+  pickupActive = true,
+}: StoreHeroProps) {
+  // Simple open check based on current time vs opening_hours (e.g. "08:00 - 22:00")
+  const isOpen = (() => {
+    if (!openingHours) return null;
+    const match = openingHours.match(/(\d{2}):(\d{2})\s*-\s*(\d{2}):(\d{2})/);
+    if (!match) return null;
+    const now = new Date();
+    const currentMinutes = now.getHours() * 60 + now.getMinutes();
+    const openMinutes = parseInt(match[1]) * 60 + parseInt(match[2]);
+    const closeMinutes = parseInt(match[3]) * 60 + parseInt(match[4]);
+    return currentMinutes >= openMinutes && currentMinutes <= closeMinutes;
+  })();
+
   return (
     <div className="relative w-full">
       {/* Banner image */}
-      <div className="h-44 w-full overflow-hidden sm:h-56">
+      <div className="h-40 w-full overflow-hidden sm:h-52">
         <img
           src={defaultBanner}
           alt={`Banner de ${name}`}
           className="h-full w-full object-cover"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent" />
       </div>
 
-      {/* Store info overlay */}
+      {/* Centered logo overlapping banner */}
       <div className="relative mx-auto max-w-5xl px-4">
-        <div className="-mt-12 flex items-end gap-4">
+        <div className="flex flex-col items-center -mt-14 sm:-mt-16">
           {/* Logo */}
-          <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border-4 border-background bg-card shadow-lg sm:h-24 sm:w-24">
+          <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border-4 border-background bg-card shadow-xl sm:h-28 sm:w-28">
             {logoUrl ? (
               <img src={logoUrl} alt={name} className="h-full w-full rounded-xl object-cover" />
             ) : (
-              <span className="text-3xl font-bold text-primary sm:text-4xl">
+              <span className="text-4xl font-bold text-primary sm:text-5xl">
                 {name.charAt(0).toUpperCase()}
               </span>
             )}
           </div>
 
-          {/* Text info */}
-          <div className="pb-1">
-            <h1 className="font-display text-xl font-bold text-foreground sm:text-2xl">{name}</h1>
-            <p className="mt-0.5 text-sm text-muted-foreground line-clamp-1">
-              {description || "O melhor delivery da região"}
+          {/* Store name & description */}
+          <h1 className="mt-3 font-display text-xl font-bold text-foreground text-center sm:text-2xl">
+            {name}
+          </h1>
+          {(description || address) && (
+            <p className="mt-1 text-sm text-primary text-center">
+              {address || description}
             </p>
-          </div>
-        </div>
+          )}
 
-        {/* Meta info */}
-        <div className="mt-3 flex flex-wrap gap-4 text-xs text-muted-foreground">
-          <span className="flex items-center gap-1.5">
-            <Clock className="h-3.5 w-3.5" />
-            {estimatedPrepTime || "30-50 min"}
-          </span>
-          {address && (
-            <span className="flex items-center gap-1.5">
-              <MapPin className="h-3.5 w-3.5" />
-              {address}
-            </span>
+          {/* Delivery & pickup badges */}
+          <div className="mt-3 flex items-center gap-4">
+            {deliveryActive && (
+              <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                <Truck className="h-4 w-4" />
+                <span>Entrega</span>
+                <span className="font-semibold text-foreground">{estimatedPrepTime || "30-45min"}</span>
+              </div>
+            )}
+            {pickupActive && (
+              <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                <Package className="h-4 w-4" />
+                <span>Retirada</span>
+                <span className="font-semibold text-foreground">15min</span>
+              </div>
+            )}
+          </div>
+
+          {/* Quick action buttons */}
+          <div className="mt-4 flex items-center gap-6">
+            <button className="flex flex-col items-center gap-1 text-muted-foreground hover:text-foreground transition-colors">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted">
+                <CreditCard className="h-4 w-4" />
+              </div>
+              <span className="text-[11px]">Pagamentos</span>
+            </button>
+            <button className="flex flex-col items-center gap-1 text-muted-foreground hover:text-foreground transition-colors">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted">
+                <Clock className="h-4 w-4" />
+              </div>
+              <span className="text-[11px]">Horários</span>
+            </button>
+            <button className="flex flex-col items-center gap-1 text-muted-foreground hover:text-foreground transition-colors">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted">
+                <Info className="h-4 w-4" />
+              </div>
+              <span className="text-[11px]">Informações</span>
+            </button>
+          </div>
+
+          {/* Open/Closed status */}
+          {isOpen !== null && (
+            <div className="mt-3 flex items-center gap-1.5">
+              <div className={`h-2 w-2 rounded-full ${isOpen ? "bg-green-500" : "bg-destructive"}`} />
+              <span className={`text-sm font-medium ${isOpen ? "text-green-600" : "text-destructive"}`}>
+                {isOpen ? "Aberto agora" : "Fechado"}
+              </span>
+            </div>
           )}
         </div>
       </div>

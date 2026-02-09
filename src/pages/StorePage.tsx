@@ -192,10 +192,13 @@ export default function StorePage() {
         address={storeData?.address}
         estimatedPrepTime={storeData?.estimated_prep_time}
         logoUrl={storeData?.logo_url}
+        openingHours={storeData?.opening_hours}
+        deliveryActive={storeData?.delivery_active}
+        pickupActive={storeData?.pickup_active}
       />
 
       {/* Categories */}
-      <div className="mt-6">
+      <div className="mt-4">
         <StoreCategories
           categories={categories}
           selectedCategory={selectedCategory}
