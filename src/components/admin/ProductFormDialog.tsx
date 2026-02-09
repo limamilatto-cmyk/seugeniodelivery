@@ -1,10 +1,10 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
-import { Upload, X, Image as ImageIcon } from "lucide-react";
+import { Upload, X, Plus, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -37,6 +37,16 @@ interface Product {
 interface Category {
   id: string;
   name: string;
+}
+
+interface Addon {
+  id?: string;
+  name: string;
+  price: number;
+  is_charged: boolean;
+  is_active: boolean;
+  _isNew?: boolean;
+  _deleted?: boolean;
 }
 
 interface ProductFormDialogProps {
@@ -79,6 +89,10 @@ export default function ProductFormDialog({
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  // Addons state
+  const [addons, setAddons] = useState<Addon[]>([]);
+  const [loadingAddons, setLoadingAddons] = useState(false);
+
   // Reset form when dialog opens
   const handleOpenChange = (isOpen: boolean) => {
     if (isOpen) {
@@ -91,6 +105,7 @@ export default function ProductFormDialog({
         setFormCategoryId(editing.category_id || "none");
         setFormTag(editing.promotional_tag || "");
         setFormImageUrl(editing.image_url || null);
+        fetchAddons(editing.id);
       } else {
         setFormName("");
         setFormDesc("");
@@ -100,9 +115,57 @@ export default function ProductFormDialog({
         setFormCategoryId("none");
         setFormTag("");
         setFormImageUrl(null);
+        setAddons([]);
       }
     }
     onOpenChange(isOpen);
+  };
+
+  const fetchAddons = async (productId: string) => {
+    setLoadingAddons(true);
+    const { data, error } = await supabase
+      .from("store_product_addons")
+      .select("*")
+      .eq("product_id", productId)
+      .order("created_at");
+
+    if (data) {
+      setAddons(
+        data.map((a: any) => ({
+          id: a.id,
+          name: a.name,
+          price: a.price,
+          is_charged: a.is_charged,
+          is_active: a.is_active,
+        }))
+      );
+    }
+    setLoadingAddons(false);
+  };
+
+  const addNewAddon = () => {
+    setAddons((prev) => [
+      ...prev,
+      { name: "", price: 0, is_charged: true, is_active: true, _isNew: true },
+    ]);
+  };
+
+  const updateAddon = (index: number, field: keyof Addon, value: any) => {
+    setAddons((prev) =>
+      prev.map((a, i) => (i === index ? { ...a, [field]: value } : a))
+    );
+  };
+
+  const removeAddon = (index: number) => {
+    setAddons((prev) => {
+      const addon = prev[index];
+      if (addon.id) {
+        // Mark existing addon as deleted
+        return prev.map((a, i) => (i === index ? { ...a, _deleted: true } : a));
+      }
+      // Remove new addon entirely
+      return prev.filter((_, i) => i !== index);
+    });
   };
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -140,6 +203,45 @@ export default function ProductFormDialog({
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
+  const saveAddons = async (productId: string) => {
+    const visibleAddons = addons.filter((a) => a.name.trim());
+
+    // Delete removed addons
+    const toDelete = visibleAddons.filter((a) => a._deleted && a.id);
+    for (const addon of toDelete) {
+      await supabase.from("store_product_addons").delete().eq("id", addon.id!);
+    }
+
+    // Insert new addons
+    const toInsert = visibleAddons.filter((a) => a._isNew && !a._deleted);
+    if (toInsert.length > 0) {
+      await supabase.from("store_product_addons").insert(
+        toInsert.map((a) => ({
+          product_id: productId,
+          store_id: storeId,
+          name: a.name.trim(),
+          price: a.is_charged ? a.price : 0,
+          is_charged: a.is_charged,
+          is_active: a.is_active,
+        }))
+      );
+    }
+
+    // Update existing addons
+    const toUpdate = visibleAddons.filter((a) => a.id && !a._isNew && !a._deleted);
+    for (const addon of toUpdate) {
+      await supabase
+        .from("store_product_addons")
+        .update({
+          name: addon.name.trim(),
+          price: addon.is_charged ? addon.price : 0,
+          is_charged: addon.is_charged,
+          is_active: addon.is_active,
+        })
+        .eq("id", addon.id!);
+    }
+  };
+
   const handleSave = async () => {
     if (!formName.trim() || !formPrice) return;
     setSaving(true);
@@ -157,26 +259,42 @@ export default function ProductFormDialog({
       image_url: formImageUrl,
     };
 
+    let productId = editing?.id;
+
     if (editing) {
       const { error } = await supabase.from("store_products").update(data).eq("id", editing.id);
       if (error) {
         toast({ title: "Erro ao atualizar", description: error.message, variant: "destructive" });
-      } else {
-        toast({ title: "Produto atualizado!" });
+        setSaving(false);
+        return;
       }
+      toast({ title: "Produto atualizado!" });
     } else {
-      const { error } = await supabase.from("store_products").insert([data]);
+      const { data: inserted, error } = await supabase
+        .from("store_products")
+        .insert([data])
+        .select("id")
+        .single();
       if (error) {
         toast({ title: "Erro ao criar", description: error.message, variant: "destructive" });
-      } else {
-        toast({ title: "Produto criado!" });
+        setSaving(false);
+        return;
       }
+      productId = inserted.id;
+      toast({ title: "Produto criado!" });
+    }
+
+    // Save addons
+    if (productId) {
+      await saveAddons(productId);
     }
 
     setSaving(false);
     onOpenChange(false);
     onSaved();
   };
+
+  const visibleAddons = addons.filter((a) => !a._deleted);
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -298,6 +416,91 @@ export default function ProductFormDialog({
                 ))}
               </SelectContent>
             </Select>
+          </div>
+
+          {/* Adicionais */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <Label className="font-semibold">Adicionais</Label>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={addNewAddon}
+              >
+                <Plus className="mr-1 h-3.5 w-3.5" />
+                Adicionar
+              </Button>
+            </div>
+
+            {loadingAddons ? (
+              <div className="flex justify-center py-4">
+                <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+              </div>
+            ) : visibleAddons.length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-3 rounded-lg border border-dashed border-border">
+                Nenhum adicional cadastrado
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {addons.map((addon, index) => {
+                  if (addon._deleted) return null;
+                  return (
+                    <div
+                      key={addon.id || `new-${index}`}
+                      className="rounded-lg border border-border p-3 space-y-3"
+                    >
+                      <div className="flex items-start gap-2">
+                        <div className="flex-1 space-y-1.5">
+                          <Input
+                            value={addon.name}
+                            onChange={(e) => updateAddon(index, "name", e.target.value)}
+                            placeholder="Nome do adicional"
+                            className="h-9"
+                          />
+                        </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="h-9 w-9 text-destructive hover:text-destructive shrink-0"
+                          onClick={() => removeAddon(index)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+
+                      <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-2">
+                          <Switch
+                            checked={addon.is_charged}
+                            onCheckedChange={(val) => updateAddon(index, "is_charged", val)}
+                          />
+                          <span className="text-sm text-muted-foreground">Cobrar</span>
+                        </div>
+
+                        {addon.is_charged && (
+                          <div className="flex items-center gap-1.5 flex-1">
+                            <span className="text-sm text-muted-foreground">R$</span>
+                            <Input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              value={addon.price}
+                              onChange={(e) =>
+                                updateAddon(index, "price", parseFloat(e.target.value) || 0)
+                              }
+                              placeholder="0.00"
+                              className="h-9"
+                            />
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Switches */}
