@@ -41,42 +41,42 @@ import {
 } from "@/components/ui/sidebar";
 
 const mainItems = [
-  { title: "Dashboard", url: "/admin", icon: LayoutDashboard },
-  { title: "PDV", url: "/admin/pdv", icon: ShoppingBag },
-  { title: "Pedidos", url: "/admin/pedidos", icon: ClipboardList },
-  { title: "Produtos", url: "/admin/produtos", icon: Package },
-  { title: "Categorias", url: "/admin/categorias", icon: LayoutList },
+  { title: "Dashboard", url: "/admin", icon: LayoutDashboard, color: "text-blue-500" },
+  { title: "PDV", url: "/admin/pdv", icon: ShoppingBag, color: "text-orange-500" },
+  { title: "Pedidos", url: "/admin/pedidos", icon: ClipboardList, color: "text-emerald-500" },
+  { title: "Produtos", url: "/admin/produtos", icon: Package, color: "text-violet-500" },
+  { title: "Categorias", url: "/admin/categorias", icon: LayoutList, color: "text-pink-500" },
 ];
 
 const managementItems = [
-  { title: "Estoque", url: "/admin/estoque", icon: Warehouse },
-  { title: "Ingredientes", url: "/admin/ingredientes", icon: Utensils },
-  { title: "Financeiro", url: "/admin/financeiro", icon: DollarSign },
-  { title: "Caixa", url: "/admin/caixa", icon: Calculator },
-  { title: "Pagamentos", url: "/admin/pagamentos", icon: CreditCard },
+  { title: "Estoque", url: "/admin/estoque", icon: Warehouse, color: "text-amber-600" },
+  { title: "Ingredientes", url: "/admin/ingredientes", icon: Utensils, color: "text-red-400" },
+  { title: "Financeiro", url: "/admin/financeiro", icon: DollarSign, color: "text-green-500" },
+  { title: "Caixa", url: "/admin/caixa", icon: Calculator, color: "text-cyan-500" },
+  { title: "Pagamentos", url: "/admin/pagamentos", icon: CreditCard, color: "text-indigo-500" },
 ];
 
 const deliveryItems = [
-  { title: "Taxas de Entrega", url: "/admin/taxas", icon: Truck },
-  { title: "Motoboys", url: "/admin/motoboys", icon: Bike },
+  { title: "Taxas de Entrega", url: "/admin/taxas", icon: Truck, color: "text-sky-500" },
+  { title: "Motoboys", url: "/admin/motoboys", icon: Bike, color: "text-lime-500" },
 ];
 
 const growthItems = [
-  { title: "Cupons", url: "/admin/cupons", icon: Ticket },
-  { title: "Fidelidade", url: "/admin/fidelidade", icon: Heart },
-  { title: "Marketing", url: "/admin/marketing", icon: Megaphone },
-  { title: "Relatórios", url: "/admin/relatorios", icon: BarChart3 },
-  { title: "Avaliações", url: "/admin/avaliacoes", icon: Star },
+  { title: "Cupons", url: "/admin/cupons", icon: Ticket, color: "text-yellow-500" },
+  { title: "Fidelidade", url: "/admin/fidelidade", icon: Heart, color: "text-rose-500" },
+  { title: "Marketing", url: "/admin/marketing", icon: Megaphone, color: "text-fuchsia-500" },
+  { title: "Relatórios", url: "/admin/relatorios", icon: BarChart3, color: "text-teal-500" },
+  { title: "Avaliações", url: "/admin/avaliacoes", icon: Star, color: "text-amber-400" },
 ];
 
 const systemItems = [
-  { title: "Integrações", url: "/admin/integracoes", icon: Plug },
-  { title: "Configurações", url: "/admin/configuracoes", icon: Settings },
+  { title: "Integrações", url: "/admin/integracoes", icon: Plug, color: "text-slate-500" },
+  { title: "Configurações", url: "/admin/configuracoes", icon: Settings, color: "text-gray-500" },
 ];
 
 interface SidebarSectionProps {
   label: string;
-  items: { title: string; url: string; icon: React.ComponentType<{ className?: string }> }[];
+  items: { title: string; url: string; icon: React.ComponentType<{ className?: string }>; color: string }[];
 }
 
 function SidebarSection({ label, items }: SidebarSectionProps) {
@@ -96,7 +96,7 @@ function SidebarSection({ label, items }: SidebarSectionProps) {
                   className="flex items-center gap-3 rounded-lg px-3 py-2 text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                   activeClassName="bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary hover:text-sidebar-primary-foreground"
                 >
-                  <item.icon className="h-4 w-4 shrink-0" />
+                  <item.icon className={`h-4 w-4 shrink-0 ${item.color}`} />
                   <span>{item.title}</span>
                 </NavLink>
               </SidebarMenuButton>
