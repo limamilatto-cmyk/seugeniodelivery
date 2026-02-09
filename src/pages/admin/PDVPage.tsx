@@ -1,40 +1,106 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
+import { useOutletContext } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { ShoppingBag, Plus, Minus, Search, Trash2, User, Phone, Check } from "lucide-react";
-import { useStore } from "@/contexts/StoreContext";
-import { MOCK_PRODUCTS, type CartItem, type PaymentMethod, type OrderOrigin } from "@/types/delivery";
+import { ShoppingBag, Plus, Minus, Search, Trash2, User, Phone, Check, PackageOpen } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import type { CurrentStore } from "@/hooks/useCurrentStore";
 
-const categories = ["Todos", ...Array.from(new Set(MOCK_PRODUCTS.map((p) => p.category)))];
+interface PDVProduct {
+  id: string;
+  name: string;
+  price: number;
+  emoji: string;
+  category_name: string;
+}
+
+interface PDVCartItem {
+  product: PDVProduct;
+  qty: number;
+}
+
+type PaymentMethod = "dinheiro" | "pix" | "credito" | "debito";
+type OrderOrigin = "pdv" | "telefone" | "whatsapp";
+
+const PAYMENT_OPTIONS = [
+  { id: "dinheiro" as const, name: "Dinheiro", icon: "💵" },
+  { id: "pix" as const, name: "PIX", icon: "📱" },
+  { id: "credito" as const, name: "Crédito", icon: "💳" },
+  { id: "debito" as const, name: "Débito", icon: "💳" },
+];
 
 export default function PDVPage() {
-  const { addOrder, paymentMethods, cashRegister } = useStore();
+  const { store } = useOutletContext<{ store: CurrentStore | null }>();
   const { toast } = useToast();
+
+  const [products, setProducts] = useState<PDVProduct[]>([]);
+  const [loadingProducts, setLoadingProducts] = useState(true);
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("Todos");
-  const [cart, setCart] = useState<CartItem[]>([]);
+  const [cart, setCart] = useState<PDVCartItem[]>([]);
   const [customer, setCustomer] = useState("");
   const [phone, setPhone] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("dinheiro");
   const [origin, setOrigin] = useState<OrderOrigin>("pdv");
   const [notes, setNotes] = useState("");
   const [orderCompleted, setOrderCompleted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!store) {
+      setLoadingProducts(false);
+      return;
+    }
+
+    const fetchProducts = async () => {
+      setLoadingProducts(true);
+      const { data, error } = await supabase
+        .from("store_products")
+        .select("id, name, price, emoji, category_id, store_categories(name)")
+        .eq("store_id", store.id)
+        .eq("is_active", true)
+        .order("sort_order");
+
+      if (error) {
+        console.error("Error fetching products:", error);
+        setLoadingProducts(false);
+        return;
+      }
+
+      const mapped: PDVProduct[] = (data || []).map((p: any) => ({
+        id: p.id,
+        name: p.name,
+        price: Number(p.price),
+        emoji: p.emoji || "🍽️",
+        category_name: p.store_categories?.name || "Sem categoria",
+      }));
+
+      setProducts(mapped);
+      setLoadingProducts(false);
+    };
+
+    fetchProducts();
+  }, [store]);
+
+  const categories = useMemo(() => {
+    const cats = Array.from(new Set(products.map((p) => p.category_name)));
+    return ["Todos", ...cats];
+  }, [products]);
 
   const filtered = useMemo(() => {
-    return MOCK_PRODUCTS.filter((p) => {
-      if (!p.active) return false;
-      const matchCategory = selectedCategory === "Todos" || p.category === selectedCategory;
+    return products.filter((p) => {
+      const matchCategory = selectedCategory === "Todos" || p.category_name === selectedCategory;
       const matchSearch = p.name.toLowerCase().includes(search.toLowerCase());
       return matchCategory && matchSearch;
     });
-  }, [search, selectedCategory]);
+  }, [products, search, selectedCategory]);
 
-  const addToCart = (product: typeof MOCK_PRODUCTS[0]) => {
+  const addToCart = (product: PDVProduct) => {
     setCart((prev) => {
       const exists = prev.find((i) => i.product.id === product.id);
       if (exists) return prev.map((i) => (i.product.id === product.id ? { ...i, qty: i.qty + 1 } : i));
@@ -42,20 +108,21 @@ export default function PDVPage() {
     });
   };
 
-  const updateQty = (productId: number, delta: number) => {
+  const updateQty = (productId: string, delta: number) => {
     setCart((prev) =>
       prev.map((i) => (i.product.id === productId ? { ...i, qty: i.qty + delta } : i)).filter((i) => i.qty > 0)
     );
   };
 
-  const removeFromCart = (productId: number) => {
+  const removeFromCart = (productId: string) => {
     setCart((prev) => prev.filter((i) => i.product.id !== productId));
   };
 
   const subtotal = cart.reduce((sum, i) => sum + i.product.price * i.qty, 0);
   const total = subtotal;
 
-  const finalizeSale = () => {
+  const finalizeSale = async () => {
+    if (!store) return;
     if (cart.length === 0) {
       toast({ title: "Carrinho vazio", description: "Adicione produtos para finalizar a venda", variant: "destructive" });
       return;
@@ -65,19 +132,36 @@ export default function PDVPage() {
       return;
     }
 
-    addOrder({
-      items: cart,
-      status: "novo",
+    setSubmitting(true);
+
+    const items = cart.map((i) => ({
+      product_id: i.product.id,
+      name: i.product.name,
+      price: i.product.price,
+      qty: i.qty,
+      emoji: i.product.emoji,
+    }));
+
+    const { error } = await supabase.from("store_orders").insert({
+      store_id: store.id,
+      customer_name: customer.trim(),
+      customer_phone: phone.trim() || null,
+      items,
       origin,
-      customer: customer.trim(),
-      phone: phone.trim() || undefined,
-      paymentMethod,
+      payment_method: paymentMethod,
       subtotal,
-      deliveryFee: 0,
+      delivery_fee: 0,
       discount: 0,
       total,
-      notes: notes.trim() || undefined,
+      notes: notes.trim() || null,
+      status: "novo",
     });
+
+    if (error) {
+      toast({ title: "Erro ao registrar venda", description: error.message, variant: "destructive" });
+      setSubmitting(false);
+      return;
+    }
 
     setOrderCompleted(true);
     toast({ title: "✅ Venda finalizada!", description: `Pedido de ${customer} - R$ ${total.toFixed(2)}` });
@@ -90,10 +174,9 @@ export default function PDVPage() {
       setPaymentMethod("dinheiro");
       setOrigin("pdv");
       setOrderCompleted(false);
+      setSubmitting(false);
     }, 1500);
   };
-
-  const enabledPayments = paymentMethods.filter((pm) => pm.enabled);
 
   return (
     <div className="space-y-6">
@@ -102,11 +185,6 @@ export default function PDVPage() {
           <h1 className="font-display text-3xl font-bold">PDV</h1>
           <p className="text-muted-foreground">Ponto de venda rápido</p>
         </div>
-        {cashRegister?.isOpen ? (
-          <Badge className="bg-success text-success-foreground">Caixa Aberto</Badge>
-        ) : (
-          <Badge variant="outline" className="text-muted-foreground">Caixa Fechado</Badge>
-        )}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-5">
@@ -117,38 +195,56 @@ export default function PDVPage() {
             <Input placeholder="Buscar produto..." className="pl-10" value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
 
-          <div className="flex gap-2 overflow-x-auto pb-1">
-            {categories.map((cat) => (
-              <Button
-                key={cat}
-                variant={selectedCategory === cat ? "default" : "outline"}
-                size="sm"
-                className="shrink-0 rounded-full"
-                onClick={() => setSelectedCategory(cat)}
-              >
-                {cat}
-              </Button>
-            ))}
-          </div>
+          {categories.length > 1 && (
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              {categories.map((cat) => (
+                <Button
+                  key={cat}
+                  variant={selectedCategory === cat ? "default" : "outline"}
+                  size="sm"
+                  className="shrink-0 rounded-full"
+                  onClick={() => setSelectedCategory(cat)}
+                >
+                  {cat}
+                </Button>
+              ))}
+            </div>
+          )}
 
-          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-            {filtered.map((p) => (
-              <Card
-                key={p.id}
-                className="cursor-pointer transition-all hover:shadow-md hover:border-primary/30 active:scale-[0.98]"
-                onClick={() => addToCart(p)}
-              >
-                <CardContent className="p-3 flex items-center gap-3">
-                  <span className="text-2xl">{p.emoji}</span>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm font-medium truncate">{p.name}</div>
-                    <div className="font-display text-sm font-bold text-primary">R$ {p.price.toFixed(2)}</div>
-                  </div>
-                  <Plus className="h-4 w-4 shrink-0 text-muted-foreground" />
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+          {loadingProducts ? (
+            <div className="flex items-center justify-center py-12">
+              <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-12 text-center">
+              <PackageOpen className="h-12 w-12 text-muted-foreground/30" />
+              <p className="mt-4 text-lg font-medium text-muted-foreground">
+                {products.length === 0 ? "Nenhum produto cadastrado" : "Nenhum produto encontrado"}
+              </p>
+              {products.length === 0 && (
+                <p className="text-sm text-muted-foreground">Cadastre produtos em Produtos para usar o PDV</p>
+              )}
+            </div>
+          ) : (
+            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+              {filtered.map((p) => (
+                <Card
+                  key={p.id}
+                  className="cursor-pointer transition-all hover:shadow-md hover:border-primary/30 active:scale-[0.98]"
+                  onClick={() => addToCart(p)}
+                >
+                  <CardContent className="p-3 flex items-center gap-3">
+                    <span className="text-2xl">{p.emoji}</span>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm font-medium truncate">{p.name}</div>
+                      <div className="font-display text-sm font-bold text-primary">R$ {p.price.toFixed(2)}</div>
+                    </div>
+                    <Plus className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Cart - 2 cols */}
@@ -222,7 +318,7 @@ export default function PDVPage() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {enabledPayments.map((pm) => (
+                      {PAYMENT_OPTIONS.map((pm) => (
                         <SelectItem key={pm.id} value={pm.id}>{pm.icon} {pm.name}</SelectItem>
                       ))}
                     </SelectContent>
@@ -263,10 +359,12 @@ export default function PDVPage() {
                 className="w-full h-12 text-base font-display font-bold"
                 size="lg"
                 onClick={finalizeSale}
-                disabled={orderCompleted}
+                disabled={orderCompleted || submitting}
               >
                 {orderCompleted ? (
                   <><Check className="mr-2 h-5 w-5" /> Venda Registrada!</>
+                ) : submitting ? (
+                  "Registrando..."
                 ) : (
                   <>Finalizar Venda • R$ {total.toFixed(2)}</>
                 )}
