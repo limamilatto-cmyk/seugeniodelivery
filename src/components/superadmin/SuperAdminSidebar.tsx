@@ -1,4 +1,4 @@
-import { Store, LayoutDashboard, Shield } from "lucide-react";
+import { Store, LayoutDashboard, Shield, Users } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import {
   Sidebar,
@@ -14,6 +14,7 @@ import {
 
 const menuItems = [
   { title: "Todas as Lojas", url: "/superadmin", icon: Store },
+  { title: "Perfis", url: "/superadmin/perfis", icon: Users },
 ];
 
 export function SuperAdminSidebar() {

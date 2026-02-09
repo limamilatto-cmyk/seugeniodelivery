@@ -36,6 +36,7 @@ import AvaliacoesPage from "@/pages/admin/AvaliacoesPage";
 import IntegracoesPage from "@/pages/admin/IntegracoesPage";
 import ConfiguracoesPage from "@/pages/admin/ConfiguracoesPage";
 import SuperAdminPage from "@/pages/superadmin/SuperAdminPage";
+import SuperAdminProfilesPage from "@/pages/superadmin/SuperAdminProfilesPage";
 import NotFound from "@/pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -66,6 +67,7 @@ const App = () => (
                 {/* Super Admin Panel (admin role required) */}
                 <Route path="/superadmin" element={<SuperAdminLayout />}>
                   <Route index element={<SuperAdminPage />} />
+                  <Route path="perfis" element={<SuperAdminProfilesPage />} />
                 </Route>
 
                 {/* Admin Panel (protected) */}
