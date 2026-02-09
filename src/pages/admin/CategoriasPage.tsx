@@ -8,6 +8,24 @@ import { Switch } from "@/components/ui/switch";
 import { Plus, Pencil, Trash2, GripVertical } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { useSortOrder } from "@/hooks/useSortOrder";
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import {
   Dialog,
   DialogContent,
@@ -24,9 +42,71 @@ interface Category {
   sort_order: number;
 }
 
+interface SortableCategoryItemProps {
+  category: Category;
+  onEdit: (c: Category) => void;
+  onDelete: (id: string) => void;
+  onToggle: (c: Category) => void;
+}
+
+function SortableCategoryItem({ category, onEdit, onDelete, onToggle }: SortableCategoryItemProps) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: category.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    zIndex: isDragging ? 10 : undefined,
+    opacity: isDragging ? 0.8 : undefined,
+  };
+
+  return (
+    <div ref={setNodeRef} style={style}>
+      <Card className={`${!category.is_active ? "opacity-50" : ""} ${isDragging ? "shadow-lg ring-2 ring-primary/20" : ""}`}>
+        <CardContent className="flex items-center gap-4 p-4">
+          <button
+            {...attributes}
+            {...listeners}
+            className="cursor-grab active:cursor-grabbing touch-none"
+            aria-label="Arrastar para reordenar"
+          >
+            <GripVertical className="h-5 w-5 text-muted-foreground/40 shrink-0" />
+          </button>
+          <div className="flex-1 min-w-0">
+            <div className="font-medium truncate">{category.name}</div>
+          </div>
+          <Switch
+            checked={category.is_active}
+            onCheckedChange={() => onToggle(category)}
+            aria-label="Ativar/desativar"
+          />
+          <Button variant="outline" size="sm" onClick={() => onEdit(category)}>
+            <Pencil className="h-3.5 w-3.5" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-destructive"
+            onClick={() => onDelete(category.id)}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </Button>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
 export default function CategoriasPage() {
   const { store } = useOutletContext<{ store: CurrentStore }>();
   const { toast } = useToast();
+  const { updateSortOrder } = useSortOrder("store_categories");
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -35,6 +115,11 @@ export default function CategoriasPage() {
   const [formName, setFormName] = useState("");
   const [formActive, setFormActive] = useState(true);
   const [saving, setSaving] = useState(false);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
 
   const fetchCategories = async () => {
     if (!store) return;
@@ -51,6 +136,17 @@ export default function CategoriasPage() {
   useEffect(() => {
     fetchCategories();
   }, [store]);
+
+  const handleDragEnd = async (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+
+    const oldIndex = categories.findIndex((c) => c.id === active.id);
+    const newIndex = categories.findIndex((c) => c.id === over.id);
+    const reordered = arrayMove(categories, oldIndex, newIndex);
+    setCategories(reordered);
+    await updateSortOrder(reordered);
+  };
 
   const openNew = () => {
     setEditing(null);
@@ -133,7 +229,7 @@ export default function CategoriasPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="font-display text-3xl font-bold">Categorias</h1>
-          <p className="text-muted-foreground">Organize seu cardápio por categorias</p>
+          <p className="text-muted-foreground">Arraste para reordenar as categorias</p>
         </div>
         <Button onClick={openNew}>
           <Plus className="mr-2 h-4 w-4" /> Nova Categoria
@@ -150,34 +246,21 @@ export default function CategoriasPage() {
           </CardContent>
         </Card>
       ) : (
-        <div className="space-y-2">
-          {categories.map((c) => (
-            <Card key={c.id} className={!c.is_active ? "opacity-50" : ""}>
-              <CardContent className="flex items-center gap-4 p-4">
-                <GripVertical className="h-5 w-5 text-muted-foreground/40 shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <div className="font-medium truncate">{c.name}</div>
-                </div>
-                <Switch
-                  checked={c.is_active}
-                  onCheckedChange={() => toggleActive(c)}
-                  aria-label="Ativar/desativar"
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+          <SortableContext items={categories.map((c) => c.id)} strategy={verticalListSortingStrategy}>
+            <div className="space-y-2">
+              {categories.map((c) => (
+                <SortableCategoryItem
+                  key={c.id}
+                  category={c}
+                  onEdit={openEdit}
+                  onDelete={handleDelete}
+                  onToggle={toggleActive}
                 />
-                <Button variant="outline" size="sm" onClick={() => openEdit(c)}>
-                  <Pencil className="h-3.5 w-3.5" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-destructive"
-                  onClick={() => handleDelete(c.id)}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </Button>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+              ))}
+            </div>
+          </SortableContext>
+        </DndContext>
       )}
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
