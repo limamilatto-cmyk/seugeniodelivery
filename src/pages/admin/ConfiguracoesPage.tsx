@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useOutletContext } from "react-router-dom";
 import { usePhase4 } from "@/contexts/Phase4Context";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -6,13 +7,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import { Store, Clock, MapPin, Phone, DollarSign, Users, Bell, Shield } from "lucide-react";
+import { Store, Clock, MapPin, Phone, DollarSign, Users, Bell, Shield, Link2, Copy, Check, ExternalLink } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import type { CurrentStore } from "@/hooks/useCurrentStore";
 
 export default function ConfiguracoesPage() {
+  const { store } = useOutletContext<{ store: CurrentStore }>();
   const { storeSettings, updateStoreSettings } = usePhase4();
   const { toast } = useToast();
   const [form, setForm] = useState(storeSettings);
+  const [copied, setCopied] = useState(false);
   const [notifConfig, setNotifConfig] = useState({
     newOrder: true,
     orderReady: true,
@@ -25,12 +29,52 @@ export default function ConfiguracoesPage() {
     toast({ title: "Configurações salvas com sucesso!" });
   };
 
+  const storeUrl = store ? `${window.location.origin}/${store.slug}` : "";
+
+  const handleCopyLink = () => {
+    navigator.clipboard.writeText(storeUrl);
+    setCopied(true);
+    toast({ title: "Link copiado!" });
+    setTimeout(() => setCopied(false), 2000);
+  };
+
   return (
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-3xl font-bold">⚙️ Configurações</h1>
         <p className="text-muted-foreground">Dados da loja, notificações e permissões</p>
       </div>
+
+      {/* Store Public Link */}
+      {store && (
+        <Card className="border-primary/20 bg-primary/5">
+          <CardContent className="py-4">
+            <div className="flex items-center gap-3 mb-3">
+              <Link2 className="h-5 w-5 text-primary" />
+              <div>
+                <h3 className="font-display font-bold text-sm">Link do Cardápio</h3>
+                <p className="text-xs text-muted-foreground">Compartilhe com seus clientes</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <Input
+                value={storeUrl}
+                readOnly
+                className="bg-background font-mono text-sm"
+                onClick={(e) => (e.target as HTMLInputElement).select()}
+              />
+              <Button variant="outline" size="icon" onClick={handleCopyLink} className="shrink-0">
+                {copied ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
+              </Button>
+              <Button variant="outline" size="icon" asChild className="shrink-0">
+                <a href={storeUrl} target="_blank" rel="noopener noreferrer">
+                  <ExternalLink className="h-4 w-4" />
+                </a>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Store Data */}
