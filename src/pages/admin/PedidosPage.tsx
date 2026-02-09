@@ -16,9 +16,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ChevronRight, Clock, MapPin, Phone, User, Package, RefreshCw } from "lucide-react";
+import { ChevronRight, Clock, MapPin, Phone, User, Package, RefreshCw, Printer } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { useThermalPrinter, type OrderToPrint } from "@/hooks/useThermalPrinter";
 import {
   type OrderStatus,
   ORDER_STATUS_LABELS,
@@ -65,6 +66,7 @@ function timeAgo(dateStr: string): string {
 export default function PedidosPage() {
   const { store } = useOutletContext<{ store: CurrentStore }>();
   const { toast } = useToast();
+  const printer = useThermalPrinter();
   const [orders, setOrders] = useState<StoreOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedOrder, setSelectedOrder] = useState<StoreOrder | null>(null);
@@ -152,6 +154,46 @@ export default function PedidosPage() {
       if (selectedOrder?.id === order.id) {
         setSelectedOrder({ ...order, status: "cancelado" });
       }
+    }
+  };
+
+  const handlePrintOrder = async (order: StoreOrder) => {
+    if (!printer.connected) {
+      await printer.connect();
+      // Wait briefly for connection to establish
+      await new Promise((r) => setTimeout(r, 500));
+    }
+
+    if (!printer.connected) {
+      toast({ title: "Impressora não conectada", description: "Conecte uma impressora térmica primeiro.", variant: "destructive" });
+      return;
+    }
+
+    const orderToPrint: OrderToPrint = {
+      orderNumber: order.order_number,
+      customerName: order.customer_name,
+      customerPhone: order.customer_phone || undefined,
+      items: (order.items as any[]).map((i: any) => {
+        let itemName = i.name;
+        const addonsText = (i.addons || [])
+          .map((a: any) => `  + ${a.name}${a.qty > 1 ? ` x${a.qty}` : ""}`)
+          .join("\n");
+        if (addonsText) itemName += "\n" + addonsText;
+        return { name: itemName, qty: i.qty, price: i.price };
+      }),
+      subtotal: order.subtotal,
+      deliveryFee: order.delivery_fee,
+      discount: order.discount,
+      total: order.total,
+      paymentMethod: order.payment_method || undefined,
+      notes: order.notes || undefined,
+      origin: order.origin,
+      storeName: store?.name,
+    };
+
+    const success = await printer.printOrder(orderToPrint);
+    if (success) {
+      toast({ title: "Impresso!", description: `Pedido #${order.order_number} enviado para a impressora.` });
     }
   };
 
@@ -375,6 +417,13 @@ export default function PedidosPage() {
 
                 {/* Actions */}
                 <div className="flex gap-2 pt-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => handlePrintOrder(selectedOrder)}
+                  >
+                    <Printer className="mr-1 h-4 w-4" />
+                    Imprimir
+                  </Button>
                   {NEXT_STATUS[selectedOrder.status as OrderStatus] && (
                     <Button
                       className="flex-1"
