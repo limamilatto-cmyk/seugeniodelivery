@@ -547,6 +547,7 @@ export type Database = {
       stores: {
         Row: {
           address: string | null
+          banner_url: string | null
           created_at: string
           delivery_active: boolean
           description: string | null
@@ -565,6 +566,7 @@ export type Database = {
         }
         Insert: {
           address?: string | null
+          banner_url?: string | null
           created_at?: string
           delivery_active?: boolean
           description?: string | null
@@ -583,6 +585,7 @@ export type Database = {
         }
         Update: {
           address?: string | null
+          banner_url?: string | null
           created_at?: string
           delivery_active?: boolean
           description?: string | null

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Store, Clock, MapPin, Phone, DollarSign, Bell, Shield, Link2, Copy, Check, ExternalLink, Upload, ImageIcon, Trash2, Loader2 } from "lucide-react";
+import { Store, Clock, MapPin, Phone, DollarSign, Bell, Shield, Link2, Copy, Check, ExternalLink, Upload, ImageIcon, Trash2, Loader2, Image as ImageLucide } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
@@ -40,9 +40,11 @@ export default function ConfiguracoesPage() {
 
   const [copied, setCopied] = useState(false);
   const [logoUrl, setLogoUrl] = useState<string | null>(store?.logo_url || null);
+  const [bannerUrl, setBannerUrl] = useState<string | null>((store as any)?.banner_url || null);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const bannerInputRef = useRef<HTMLInputElement>(null);
   const [notifConfig, setNotifConfig] = useState({
     newOrder: true,
     orderReady: true,
@@ -65,6 +67,7 @@ export default function ConfiguracoesPage() {
         description: store.description || "",
       });
       setLogoUrl(store.logo_url || null);
+      setBannerUrl((store as any).banner_url || null);
     }
   }, [store]);
 
@@ -132,6 +135,74 @@ export default function ConfiguracoesPage() {
     } else {
       setLogoUrl(null);
       toast({ title: "Logo removida!" });
+    }
+    setUploading(false);
+  };
+
+  const handleBannerUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !store) return;
+
+    if (!file.type.startsWith("image/")) {
+      toast({ title: "Erro", description: "Selecione um arquivo de imagem.", variant: "destructive" });
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast({ title: "Erro", description: "A imagem deve ter no máximo 5MB.", variant: "destructive" });
+      return;
+    }
+
+    setUploading(true);
+    const ext = file.name.split(".").pop();
+    const filePath = `banners/${store.id}/banner.${ext}`;
+
+    await supabase.storage.from("product-images").remove([filePath]);
+
+    const { error: uploadError } = await supabase.storage
+      .from("product-images")
+      .upload(filePath, file, { upsert: true });
+
+    if (uploadError) {
+      toast({ title: "Erro ao enviar", description: uploadError.message, variant: "destructive" });
+      setUploading(false);
+      return;
+    }
+
+    const { data: publicData } = supabase.storage
+      .from("product-images")
+      .getPublicUrl(filePath);
+
+    const url = publicData.publicUrl;
+
+    const { error: updateError } = await supabase
+      .from("stores")
+      .update({ banner_url: url } as any)
+      .eq("id", store.id);
+
+    if (updateError) {
+      toast({ title: "Erro ao salvar", description: updateError.message, variant: "destructive" });
+    } else {
+      setBannerUrl(url);
+      toast({ title: "Foto de capa atualizada!" });
+    }
+    setUploading(false);
+  };
+
+  const handleRemoveBanner = async () => {
+    if (!store) return;
+    setUploading(true);
+
+    const { error } = await supabase
+      .from("stores")
+      .update({ banner_url: null } as any)
+      .eq("id", store.id);
+
+    if (error) {
+      toast({ title: "Erro", description: error.message, variant: "destructive" });
+    } else {
+      setBannerUrl(null);
+      toast({ title: "Foto de capa removida!" });
     }
     setUploading(false);
   };
@@ -249,6 +320,60 @@ export default function ConfiguracoesPage() {
                   variant="ghost"
                   size="sm"
                   onClick={handleRemoveLogo}
+                  disabled={uploading}
+                  className="text-destructive hover:text-destructive"
+                >
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Remover
+                </Button>
+              )}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Store Banner */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="font-display flex items-center gap-2"><ImageLucide className="h-5 w-5" />Foto de Capa</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm text-muted-foreground mb-4">
+            A foto de capa aparece no topo do cardápio. Recomendado: imagem retangular (1200x400), até 5MB.
+          </p>
+          <div className="flex flex-col gap-4">
+            <div className="flex h-32 w-full items-center justify-center rounded-xl border-2 border-dashed border-muted-foreground/30 bg-muted/50 overflow-hidden">
+              {bannerUrl ? (
+                <img src={bannerUrl} alt="Foto de capa" className="h-full w-full object-cover" />
+              ) : (
+                <div className="flex flex-col items-center gap-1 text-muted-foreground/50">
+                  <ImageLucide className="h-8 w-8" />
+                  <span className="text-xs">Nenhuma foto de capa</span>
+                </div>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                ref={bannerInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handleBannerUpload}
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => bannerInputRef.current?.click()}
+                disabled={uploading}
+              >
+                <Upload className="mr-2 h-4 w-4" />
+                {uploading ? "Enviando..." : bannerUrl ? "Trocar Capa" : "Enviar Capa"}
+              </Button>
+              {bannerUrl && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleRemoveBanner}
                   disabled={uploading}
                   className="text-destructive hover:text-destructive"
                 >

@@ -8,6 +8,7 @@ export interface CurrentStore {
   name: string;
   description: string | null;
   logo_url: string | null;
+  banner_url: string | null;
   phone: string | null;
   address: string | null;
   opening_hours: string | null;

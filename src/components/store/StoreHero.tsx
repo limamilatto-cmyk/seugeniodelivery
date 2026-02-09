@@ -7,6 +7,7 @@ interface StoreHeroProps {
   address: string | null;
   estimatedPrepTime: string | null;
   logoUrl?: string | null;
+  bannerUrl?: string | null;
   openingHours?: string | null;
   deliveryActive?: boolean;
   pickupActive?: boolean;
@@ -18,6 +19,7 @@ export function StoreHero({
   address,
   estimatedPrepTime,
   logoUrl,
+  bannerUrl,
   openingHours,
   deliveryActive = true,
   pickupActive = true,
@@ -39,7 +41,7 @@ export function StoreHero({
       {/* Banner image */}
       <div className="h-40 w-full overflow-hidden sm:h-52">
         <img
-          src={defaultBanner}
+          src={bannerUrl || defaultBanner}
           alt={`Banner de ${name}`}
           className="h-full w-full object-cover"
         />

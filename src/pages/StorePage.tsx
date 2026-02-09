@@ -23,6 +23,7 @@ interface StoreData {
   pickup_active: boolean;
   min_order: number;
   logo_url: string | null;
+  banner_url: string | null;
 }
 
 interface ProductData {
@@ -192,6 +193,7 @@ export default function StorePage() {
         address={storeData?.address}
         estimatedPrepTime={storeData?.estimated_prep_time}
         logoUrl={storeData?.logo_url}
+        bannerUrl={storeData?.banner_url}
         openingHours={storeData?.opening_hours}
         deliveryActive={storeData?.delivery_active}
         pickupActive={storeData?.pickup_active}
