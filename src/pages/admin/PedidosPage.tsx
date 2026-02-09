@@ -1,31 +1,18 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useOutletContext } from "react-router-dom";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { ChevronRight, Clock, MapPin, Phone, User, Package, RefreshCw, Printer, Bike, MessageCircle } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { Search, RefreshCw, Printer, User } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useThermalPrinter, type OrderToPrint } from "@/hooks/useThermalPrinter";
-import {
-  type OrderStatus,
-  ORDER_STATUS_LABELS,
-  ORDER_STATUS_COLORS,
-} from "@/types/delivery";
+import type { OrderStatus } from "@/types/delivery";
+import { ORDER_STATUS_LABELS } from "@/types/delivery";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
+import { OrderStatusFilters } from "@/components/admin/orders/OrderStatusFilters";
+import { OrderListItem } from "@/components/admin/orders/OrderListItem";
+import { OrderDetailPanel } from "@/components/admin/orders/OrderDetailPanel";
 
 interface StoreMotoboy {
   id: string;
@@ -54,22 +41,18 @@ interface StoreOrder {
   motoboy_id: string | null;
 }
 
-const KANBAN_COLUMNS: OrderStatus[] = ["novo", "preparando", "saiu_entrega", "entregue"];
-
 const NEXT_STATUS: Partial<Record<OrderStatus, OrderStatus>> = {
   novo: "preparando",
   preparando: "saiu_entrega",
   saiu_entrega: "entregue",
 };
 
-function timeAgo(dateStr: string): string {
-  const seconds = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000);
-  if (seconds < 60) return `${seconds}s`;
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}min`;
-  const hours = Math.floor(minutes / 60);
-  return `${hours}h`;
-}
+const ORIGIN_LABELS: Record<string, string> = {
+  loja: "Loja",
+  pdv: "PDV",
+  telefone: "Telefone",
+  whatsapp: "WhatsApp",
+};
 
 export default function PedidosPage() {
   const { store } = useOutletContext<{ store: CurrentStore }>();
@@ -80,6 +63,9 @@ export default function PedidosPage() {
   const [loading, setLoading] = useState(true);
   const [selectedOrder, setSelectedOrder] = useState<StoreOrder | null>(null);
   const [filterStatus, setFilterStatus] = useState<string>("todos");
+  const [filterOrigin, setFilterOrigin] = useState<string>("todos");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [hideCompleted, setHideCompleted] = useState(false);
   const [autoPrint, setAutoPrint] = useState(() => {
     try { return localStorage.getItem("autoPrint") === "true"; } catch { return false; }
   });
@@ -163,7 +149,7 @@ export default function PedidosPage() {
     }
   }, [store?.name, toast]);
 
-  // Realtime subscription for new/updated orders
+  // Realtime subscription
   useEffect(() => {
     if (!store) return;
 
@@ -171,16 +157,10 @@ export default function PedidosPage() {
       .channel(`admin-orders-${store.id}`)
       .on(
         "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "store_orders",
-          filter: `store_id=eq.${store.id}`,
-        },
+        { event: "INSERT", schema: "public", table: "store_orders", filter: `store_id=eq.${store.id}` },
         (payload) => {
           const newOrder = payload.new as StoreOrder;
           fetchOrders();
-          // Auto-print if enabled
           if (autoPrintRef.current) {
             autoPrintOrder(newOrder);
           }
@@ -188,21 +168,12 @@ export default function PedidosPage() {
       )
       .on(
         "postgres_changes",
-        {
-          event: "UPDATE",
-          schema: "public",
-          table: "store_orders",
-          filter: `store_id=eq.${store.id}`,
-        },
-        () => {
-          fetchOrders();
-        }
+        { event: "UPDATE", schema: "public", table: "store_orders", filter: `store_id=eq.${store.id}` },
+        () => fetchOrders()
       )
       .subscribe();
 
-    return () => {
-      supabase.removeChannel(channel);
-    };
+    return () => { supabase.removeChannel(channel); };
   }, [store, fetchOrders, autoPrintOrder]);
 
   const handleAdvanceStatus = async (order: StoreOrder) => {
@@ -217,10 +188,7 @@ export default function PedidosPage() {
     if (error) {
       toast({ title: "Erro ao atualizar status", description: error.message, variant: "destructive" });
     } else {
-      // Update local state immediately
-      setOrders((prev) =>
-        prev.map((o) => (o.id === order.id ? { ...o, status: next } : o))
-      );
+      setOrders((prev) => prev.map((o) => (o.id === order.id ? { ...o, status: next } : o)));
       if (selectedOrder?.id === order.id) {
         setSelectedOrder({ ...order, status: next });
       }
@@ -236,9 +204,7 @@ export default function PedidosPage() {
     if (error) {
       toast({ title: "Erro ao cancelar", description: error.message, variant: "destructive" });
     } else {
-      setOrders((prev) =>
-        prev.map((o) => (o.id === order.id ? { ...o, status: "cancelado" } : o))
-      );
+      setOrders((prev) => prev.map((o) => (o.id === order.id ? { ...o, status: "cancelado" } : o)));
       if (selectedOrder?.id === order.id) {
         setSelectedOrder({ ...order, status: "cancelado" });
       }
@@ -248,7 +214,6 @@ export default function PedidosPage() {
   const handlePrintOrder = async (order: StoreOrder) => {
     if (!printer.connected) {
       await printer.connect();
-      // Wait briefly for connection to establish
       await new Promise((r) => setTimeout(r, 500));
     }
 
@@ -294,9 +259,7 @@ export default function PedidosPage() {
     if (error) {
       toast({ title: "Erro ao atribuir motoboy", description: error.message, variant: "destructive" });
     } else {
-      setOrders((prev) =>
-        prev.map((o) => (o.id === orderId ? { ...o, motoboy_id: motoboyId } : o))
-      );
+      setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, motoboy_id: motoboyId } : o)));
       if (selectedOrder?.id === orderId) {
         setSelectedOrder((prev) => prev ? { ...prev, motoboy_id: motoboyId } : null);
       }
@@ -337,14 +300,61 @@ export default function PedidosPage() {
     window.open(url, "_blank");
   };
 
-  const filteredOrders = filterStatus === "todos"
-    ? orders
-    : orders.filter((o) => o.status === filterStatus);
+  // ---------- Computed ----------
 
-  const ordersByStatus = KANBAN_COLUMNS.reduce((acc, status) => {
-    acc[status] = filteredOrders.filter((o) => o.status === status);
-    return acc;
-  }, {} as Record<OrderStatus, StoreOrder[]>);
+  // Counts for status filter cards
+  const statusCounts: Record<string, number> = {
+    novo: orders.filter((o) => o.status === "novo").length,
+    preparando: orders.filter((o) => o.status === "preparando").length,
+    saiu_entrega: orders.filter((o) => o.status === "saiu_entrega").length,
+    entregue: orders.filter((o) => o.status === "entregue").length,
+    cancelado: orders.filter((o) => o.status === "cancelado").length,
+  };
+
+  const statusCards = [
+    { key: "entregue", label: "Concluído", count: statusCounts.entregue, borderColor: "border-success", activeColor: "border-success bg-success/10" },
+    { key: "saiu_entrega", label: "Saiu p/ Entrega", count: statusCounts.saiu_entrega, borderColor: "border-primary", activeColor: "border-primary bg-primary/10" },
+    { key: "preparando", label: "Em Preparação", count: statusCounts.preparando, borderColor: "border-warning", activeColor: "border-warning bg-warning/10" },
+    { key: "novo", label: "Novo", count: statusCounts.novo, borderColor: "border-info", activeColor: "border-info bg-info/10" },
+    { key: "cancelado", label: "Cancelado", count: statusCounts.cancelado, borderColor: "border-destructive", activeColor: "border-destructive bg-destructive/10" },
+  ];
+
+  // Counts for origin filter cards
+  const originKeys = [...new Set(orders.map((o) => o.origin))];
+  const originCards = originKeys.map((key) => ({
+    key,
+    label: ORIGIN_LABELS[key] || key,
+    count: orders.filter((o) => o.origin === key).length,
+  }));
+
+  // Filtered orders
+  let filteredOrders = orders;
+
+  if (hideCompleted) {
+    filteredOrders = filteredOrders.filter((o) => o.status !== "entregue" && o.status !== "cancelado");
+  }
+
+  if (filterStatus !== "todos") {
+    filteredOrders = filteredOrders.filter((o) => o.status === filterStatus);
+  }
+
+  if (filterOrigin !== "todos") {
+    filteredOrders = filteredOrders.filter((o) => o.origin === filterOrigin);
+  }
+
+  if (searchQuery.trim()) {
+    const q = searchQuery.toLowerCase();
+    filteredOrders = filteredOrders.filter(
+      (o) =>
+        o.customer_name.toLowerCase().includes(q) ||
+        String(o.order_number).includes(q)
+    );
+  }
+
+  // Keep selectedOrder in sync with updated orders
+  const currentSelected = selectedOrder
+    ? orders.find((o) => o.id === selectedOrder.id) || null
+    : null;
 
   if (loading) {
     return (
@@ -355,18 +365,11 @@ export default function PedidosPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-4">
-        <div>
-          <h1 className="font-display text-3xl font-bold">Pedidos</h1>
-          <p className="text-muted-foreground">
-            {orders.filter((o) => o.status === "novo").length} novos •{" "}
-            {orders.filter((o) => o.status === "preparando").length} preparando •{" "}
-            {orders.filter((o) => o.status === "saiu_entrega").length} em entrega
-          </p>
-        </div>
-        <div className="flex items-center gap-2 flex-wrap">
-          {/* Auto-print toggle */}
+    <div className="space-y-4">
+      {/* Title */}
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <h1 className="font-display text-3xl font-bold">Pedidos</h1>
+        <div className="flex items-center gap-2">
           <div
             className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm cursor-pointer transition-colors ${
               autoPrint && printer.connected
@@ -387,274 +390,132 @@ export default function PedidosPage() {
           <Button variant="outline" size="icon" onClick={fetchOrders}>
             <RefreshCw className="h-4 w-4" />
           </Button>
-          <Select value={filterStatus} onValueChange={setFilterStatus}>
-            <SelectTrigger className="w-40">
-              <SelectValue placeholder="Filtrar" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="todos">Todos</SelectItem>
-              {KANBAN_COLUMNS.map((s) => (
-                <SelectItem key={s} value={s}>{ORDER_STATUS_LABELS[s]}</SelectItem>
-              ))}
-              <SelectItem value="cancelado">Cancelado</SelectItem>
-            </SelectContent>
-          </Select>
         </div>
       </div>
 
-      {/* Kanban Board */}
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {KANBAN_COLUMNS.map((status) => (
-          <div key={status} className="space-y-3">
-            <div className="flex items-center gap-2">
-              <Badge className={ORDER_STATUS_COLORS[status]}>
-                {ORDER_STATUS_LABELS[status]}
-              </Badge>
-              <span className="text-sm text-muted-foreground">
-                ({ordersByStatus[status].length})
-              </span>
-            </div>
+      {/* Status & Origin Filter Cards */}
+      <OrderStatusFilters
+        statusCards={statusCards}
+        originCards={originCards}
+        activeStatus={filterStatus}
+        activeOrigin={filterOrigin}
+        onStatusChange={setFilterStatus}
+        onOriginChange={setFilterOrigin}
+      />
 
-            <div className="space-y-2 min-h-[200px]">
-              {ordersByStatus[status].map((order) => (
-                <Card
-                  key={order.id}
-                  className="cursor-pointer transition-all hover:shadow-md hover:border-primary/20"
-                  onClick={() => setSelectedOrder(order)}
-                >
-                  <CardContent className="p-3 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="font-display font-bold text-sm">#{order.order_number}</span>
-                      <span className="text-xs text-muted-foreground flex items-center gap-1">
-                        <Clock className="h-3 w-3" /> {timeAgo(order.created_at)}
-                      </span>
-                    </div>
-
-                    <div className="text-sm font-medium">{order.customer_name}</div>
-
-                    <div className="text-xs text-muted-foreground line-clamp-1">
-                      {(order.items as any[]).map((i: any) => `${i.qty}× ${i.name}`).join(", ")}
-                    </div>
-
-                    {order.motoboy_id && (() => {
-                      const mb = motoboys.find((m) => m.id === order.motoboy_id);
-                      return mb ? (
-                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                          <Bike className="h-3 w-3" />
-                          <span>{mb.name}</span>
-                        </div>
-                      ) : null;
-                    })()}
-
-                    <div className="flex items-center justify-between pt-1">
-                      <span className="font-display font-bold text-primary">
-                        R$ {order.total.toFixed(2)}
-                      </span>
-                      {NEXT_STATUS[order.status as OrderStatus] && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="h-7 text-xs"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleAdvanceStatus(order);
-                          }}
-                        >
-                          {ORDER_STATUS_LABELS[NEXT_STATUS[order.status as OrderStatus]!]}
-                          <ChevronRight className="ml-1 h-3 w-3" />
-                        </Button>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-
-              {ordersByStatus[status].length === 0 && (
-                <div className="flex items-center justify-center h-24 rounded-lg border-2 border-dashed text-sm text-muted-foreground">
-                  Nenhum pedido
-                </div>
-              )}
-            </div>
-          </div>
-        ))}
+      {/* Search + actions bar */}
+      <div className="flex items-center gap-3 flex-wrap">
+        <Button
+          variant={filterStatus === "todos" && filterOrigin === "todos" ? "default" : "outline"}
+          onClick={() => {
+            setFilterStatus("todos");
+            setFilterOrigin("todos");
+            setSearchQuery("");
+            setHideCompleted(false);
+          }}
+        >
+          VER TODOS OS PEDIDOS
+        </Button>
+        <div className="relative flex-1 min-w-[200px] max-w-sm">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            placeholder="Pesquisar pedidos"
+            className="pl-9"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+        </div>
       </div>
 
-      {/* Order Detail Dialog */}
-      <Dialog open={!!selectedOrder} onOpenChange={() => setSelectedOrder(null)}>
-        <DialogContent className="max-w-lg">
-          {selectedOrder && (
-            <>
-              <DialogHeader>
-                <DialogTitle className="font-display flex items-center gap-2">
-                  Pedido #{selectedOrder.order_number}
-                  <Badge className={ORDER_STATUS_COLORS[selectedOrder.status as OrderStatus] || "bg-muted"}>
-                    {ORDER_STATUS_LABELS[selectedOrder.status as OrderStatus] || selectedOrder.status}
-                  </Badge>
-                </DialogTitle>
-              </DialogHeader>
+      {/* Tabs-like header + hide toggle */}
+      <div className="flex items-center justify-between flex-wrap gap-3 border-b pb-3">
+        <div className="flex items-center gap-2">
+          <span className="text-sm font-medium">
+            Todos os Pedidos
+          </span>
+          <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+            {filteredOrders.length}
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          <Switch
+            checked={hideCompleted}
+            onCheckedChange={setHideCompleted}
+            id="hide-completed"
+          />
+          <label htmlFor="hide-completed" className="text-sm text-muted-foreground cursor-pointer">
+            Ocultar pedidos concluídos
+          </label>
+        </div>
+      </div>
 
-              <div className="space-y-4">
-                {/* Customer info */}
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-sm">
-                    <User className="h-4 w-4 text-muted-foreground" />
-                    <span className="font-medium">{selectedOrder.customer_name}</span>
-                  </div>
-                  {selectedOrder.customer_phone && (
-                    <div className="flex items-center gap-2 text-sm">
-                      <Phone className="h-4 w-4 text-muted-foreground" />
-                      <span>{selectedOrder.customer_phone}</span>
-                    </div>
-                  )}
-                  {selectedOrder.customer_address && (
-                    <div className="flex items-center gap-2 text-sm">
-                      <MapPin className="h-4 w-4 text-muted-foreground" />
-                      <span>{selectedOrder.customer_address}</span>
-                    </div>
-                  )}
-                  <div className="flex items-center gap-2 text-sm">
-                    <Clock className="h-4 w-4 text-muted-foreground" />
-                    <span>{new Date(selectedOrder.created_at).toLocaleTimeString("pt-BR")}</span>
-                    <Badge variant="outline" className="text-xs">{selectedOrder.origin}</Badge>
-                    {selectedOrder.payment_method && (
-                      <Badge variant="outline" className="text-xs">{selectedOrder.payment_method}</Badge>
-                    )}
-                  </div>
-                </div>
-
-                {/* Items */}
-                <div className="space-y-2">
-                  <h4 className="font-display font-semibold flex items-center gap-2">
-                    <Package className="h-4 w-4" /> Itens
-                  </h4>
-                  <div className="rounded-lg border divide-y">
-                    {(selectedOrder.items as any[]).map((item: any, idx: number) => (
-                      <div key={idx} className="p-2.5 text-sm space-y-0.5">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <span>{item.emoji || "🍽️"}</span>
-                            <span>{item.qty}× {item.name}</span>
-                          </div>
-                          <span className="font-medium">R$ {(item.price * item.qty).toFixed(2)}</span>
-                        </div>
-                        {item.addons && item.addons.length > 0 && (
-                          <div className="ml-8 space-y-0.5">
-                            {item.addons.map((addon: any, aIdx: number) => (
-                              <div key={aIdx} className="flex justify-between text-xs text-muted-foreground">
-                                <span>+ {addon.name} {addon.qty > 1 ? `x${addon.qty}` : ""}</span>
-                                {addon.price > 0 && <span>R$ {(addon.price * addon.qty).toFixed(2)}</span>}
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Totals */}
-                <div className="space-y-1 border-t pt-3">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Subtotal</span>
-                    <span>R$ {selectedOrder.subtotal.toFixed(2)}</span>
-                  </div>
-                  {selectedOrder.delivery_fee > 0 && (
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Taxa de entrega</span>
-                      <span>R$ {selectedOrder.delivery_fee.toFixed(2)}</span>
-                    </div>
-                  )}
-                  {selectedOrder.discount > 0 && (
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Desconto</span>
-                      <span className="text-success">-R$ {selectedOrder.discount.toFixed(2)}</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between font-display font-bold text-lg pt-1">
-                    <span>Total</span>
-                    <span className="text-primary">R$ {selectedOrder.total.toFixed(2)}</span>
-                  </div>
-                </div>
-
-                {selectedOrder.notes && (
-                  <div className="rounded-lg bg-muted p-3">
-                    <p className="text-xs font-medium text-muted-foreground mb-1">Observações</p>
-                    <p className="text-sm">{selectedOrder.notes}</p>
-                  </div>
-                )}
-
-                {/* Motoboy */}
-                <div className="space-y-2 border-t pt-3">
-                  <h4 className="font-display font-semibold flex items-center gap-2 text-sm">
-                    <Bike className="h-4 w-4" /> Motoboy
-                  </h4>
-                  <div className="flex items-center gap-2">
-                    <Select
-                      value={selectedOrder.motoboy_id || "none"}
-                      onValueChange={(v) => handleAssignMotoboy(selectedOrder.id, v === "none" ? null : v)}
-                    >
-                      <SelectTrigger className="flex-1">
-                        <SelectValue placeholder="Selecionar motoboy" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="none">Sem motoboy</SelectItem>
-                        {motoboys.map((mb) => (
-                          <SelectItem key={mb.id} value={mb.id}>
-                            {mb.name} • {mb.phone}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      disabled={!selectedOrder.motoboy_id}
-                      onClick={() => handleSendWhatsApp(selectedOrder)}
-                      title="Enviar pedido no WhatsApp"
-                      className="shrink-0"
-                    >
-                      <MessageCircle className="h-4 w-4" />
-                    </Button>
-                  </div>
-                  {motoboys.length === 0 && (
-                    <p className="text-xs text-muted-foreground">
-                      Nenhum motoboy cadastrado. Cadastre em Motoboys no menu lateral.
-                    </p>
-                  )}
-                </div>
-
-                {/* Actions */}
-                <div className="flex gap-2 pt-2">
-                  <Button
-                    variant="outline"
-                    onClick={() => handlePrintOrder(selectedOrder)}
-                  >
-                    <Printer className="mr-1 h-4 w-4" />
-                    Imprimir
-                  </Button>
-                  {NEXT_STATUS[selectedOrder.status as OrderStatus] && (
-                    <Button
-                      className="flex-1"
-                      onClick={() => handleAdvanceStatus(selectedOrder)}
-                    >
-                      Avançar para {ORDER_STATUS_LABELS[NEXT_STATUS[selectedOrder.status as OrderStatus]!]}
-                      <ChevronRight className="ml-1 h-4 w-4" />
-                    </Button>
-                  )}
-                  {selectedOrder.status !== "cancelado" && selectedOrder.status !== "entregue" && (
-                    <Button
-                      variant="destructive"
-                      onClick={() => handleCancelOrder(selectedOrder)}
-                    >
-                      Cancelar
-                    </Button>
-                  )}
-                </div>
-              </div>
-            </>
+      {/* Main content: List + Detail Panel */}
+      <div className="flex gap-5">
+        {/* Order list */}
+        <div className="flex-1 space-y-2 min-w-0">
+          {filteredOrders.length === 0 ? (
+            <div className="flex items-center justify-center h-40 rounded-lg border-2 border-dashed text-sm text-muted-foreground">
+              Nenhum pedido encontrado.
+            </div>
+          ) : (
+            filteredOrders.map((order) => (
+              <OrderListItem
+                key={order.id}
+                order={order}
+                isSelected={currentSelected?.id === order.id}
+                onClick={() => setSelectedOrder(order)}
+                onPrint={() => handlePrintOrder(order)}
+              />
+            ))
           )}
-        </DialogContent>
-      </Dialog>
+        </div>
+
+        {/* Detail panel (desktop) */}
+        <div className="hidden lg:block w-[420px] shrink-0 sticky top-20 self-start">
+          {currentSelected ? (
+            <OrderDetailPanel
+              order={currentSelected}
+              motoboys={motoboys}
+              onAdvanceStatus={handleAdvanceStatus}
+              onCancelOrder={handleCancelOrder}
+              onPrintOrder={handlePrintOrder}
+              onAssignMotoboy={handleAssignMotoboy}
+              onSendWhatsApp={handleSendWhatsApp}
+            />
+          ) : (
+            <div className="rounded-xl border bg-card shadow-sm flex flex-col items-center justify-center h-64 text-muted-foreground">
+              <User className="h-10 w-10 mb-3 opacity-40" />
+              <p className="text-sm">Selecione um pedido para ver detalhes</p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Mobile detail panel - shown as sheet/overlay */}
+      {currentSelected && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div className="absolute inset-0 bg-black/50" onClick={() => setSelectedOrder(null)} />
+          <div className="absolute right-0 top-0 bottom-0 w-full max-w-md bg-background overflow-y-auto shadow-2xl">
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b bg-background px-4 py-3">
+              <h3 className="font-display font-bold">Pedido #{currentSelected.order_number}</h3>
+              <Button variant="ghost" size="sm" onClick={() => setSelectedOrder(null)}>
+                ✕
+              </Button>
+            </div>
+            <div className="p-1">
+              <OrderDetailPanel
+                order={currentSelected}
+                motoboys={motoboys}
+                onAdvanceStatus={handleAdvanceStatus}
+                onCancelOrder={handleCancelOrder}
+                onPrintOrder={handlePrintOrder}
+                onAssignMotoboy={handleAssignMotoboy}
+                onSendWhatsApp={handleSendWhatsApp}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
