@@ -539,6 +539,53 @@ export type Database = {
           },
         ]
       }
+      store_payment_methods: {
+        Row: {
+          created_at: string
+          enabled: boolean
+          fee: number
+          icon: string
+          id: string
+          method: string
+          name: string
+          sort_order: number
+          store_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          enabled?: boolean
+          fee?: number
+          icon?: string
+          id?: string
+          method: string
+          name: string
+          sort_order?: number
+          store_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          enabled?: boolean
+          fee?: number
+          icon?: string
+          id?: string
+          method?: string
+          name?: string
+          sort_order?: number
+          store_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_payment_methods_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       store_product_addons: {
         Row: {
           created_at: string

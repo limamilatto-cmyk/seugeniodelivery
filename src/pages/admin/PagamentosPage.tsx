@@ -1,56 +1,178 @@
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
-import { useStore } from "@/contexts/StoreContext";
-import type { PaymentMethod } from "@/types/delivery";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { usePaymentMethods } from "@/hooks/usePaymentMethods";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Plus, Trash2, CreditCard } from "lucide-react";
 
 export default function PagamentosPage() {
-  const { paymentMethods, togglePaymentMethod, updatePaymentMethodFee } = useStore();
+  const { methods, loading, toggleMethod, updateFee, addMethod, removeMethod } =
+    usePaymentMethods();
+
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [newMethod, setNewMethod] = useState("");
+  const [newName, setNewName] = useState("");
+  const [newIcon, setNewIcon] = useState("💳");
+
+  const handleAdd = async () => {
+    if (!newMethod.trim() || !newName.trim()) return;
+    await addMethod(newMethod.trim().toLowerCase(), newName.trim(), newIcon);
+    setNewMethod("");
+    setNewName("");
+    setNewIcon("💳");
+    setDialogOpen(false);
+  };
+
+  const enabledCount = methods.filter((m) => m.enabled).length;
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="font-display text-3xl font-bold">Pagamentos</h1>
+          <p className="text-muted-foreground">Configure as formas de pagamento aceitas</p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {[1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} className="h-40 rounded-xl" />
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-3xl font-bold">Pagamentos</h1>
-        <p className="text-muted-foreground">Configure as formas de pagamento aceitas</p>
+      <div className="flex items-start justify-between">
+        <div>
+          <h1 className="font-display text-3xl font-bold">Pagamentos</h1>
+          <p className="text-muted-foreground">Configure as formas de pagamento aceitas</p>
+        </div>
+        <div className="flex items-center gap-3">
+          <Badge variant="secondary" className="gap-1.5">
+            <CreditCard className="h-3.5 w-3.5" />
+            {enabledCount} ativo{enabledCount !== 1 ? "s" : ""}
+          </Badge>
+          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+            <DialogTrigger asChild>
+              <Button size="sm">
+                <Plus className="h-4 w-4 mr-1" />
+                Novo método
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Adicionar método de pagamento</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4 pt-2">
+                <div className="space-y-2">
+                  <Label>Identificador (ex: vale_refeicao)</Label>
+                  <Input
+                    placeholder="vale_refeicao"
+                    value={newMethod}
+                    onChange={(e) => setNewMethod(e.target.value)}
+                    maxLength={50}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Nome exibido</Label>
+                  <Input
+                    placeholder="Vale Refeição"
+                    value={newName}
+                    onChange={(e) => setNewName(e.target.value)}
+                    maxLength={100}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Ícone (emoji)</Label>
+                  <Input
+                    placeholder="💳"
+                    value={newIcon}
+                    onChange={(e) => setNewIcon(e.target.value)}
+                    maxLength={4}
+                    className="w-20 text-center text-xl"
+                  />
+                </div>
+                <Button onClick={handleAdd} disabled={!newMethod.trim() || !newName.trim()} className="w-full">
+                  Adicionar
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
+        </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        {paymentMethods.map((pm) => (
-          <Card key={pm.id} className={!pm.enabled ? "opacity-60" : ""}>
-            <CardHeader className="pb-3">
-              <CardTitle className="font-display flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <span className="text-2xl">{pm.icon}</span>
-                  <span className="text-lg">{pm.name}</span>
+      {methods.length === 0 ? (
+        <Card>
+          <CardContent className="py-12 text-center text-muted-foreground">
+            <CreditCard className="mx-auto h-12 w-12 mb-4 opacity-30" />
+            <p>Nenhum método de pagamento configurado.</p>
+            <p className="text-sm mt-1">Clique em "Novo método" para começar.</p>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2">
+          {methods.map((pm) => (
+            <Card key={pm.id} className={`transition-opacity ${!pm.enabled ? "opacity-60" : ""}`}>
+              <CardHeader className="pb-3">
+                <CardTitle className="font-display flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <span className="text-2xl">{pm.icon}</span>
+                    <span className="text-lg">{pm.name}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Switch
+                      checked={pm.enabled}
+                      onCheckedChange={() => toggleMethod(pm.id, pm.enabled)}
+                    />
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                      onClick={() => removeMethod(pm.id)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">Taxa (%)</label>
+                  <Input
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.1"
+                    value={pm.fee}
+                    onChange={(e) => updateFee(pm.id, parseFloat(e.target.value) || 0)}
+                    className="mt-1 w-32"
+                    disabled={!pm.enabled}
+                  />
                 </div>
-                <Switch checked={pm.enabled} onCheckedChange={() => togglePaymentMethod(pm.id)} />
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">Taxa (%)</label>
-                <Input
-                  type="number"
-                  min="0"
-                  max="100"
-                  step="0.1"
-                  value={pm.fee ?? 0}
-                  onChange={(e) => updatePaymentMethodFee(pm.id, parseFloat(e.target.value) || 0)}
-                  className="mt-1 w-32"
-                  disabled={!pm.enabled}
-                />
-              </div>
-              {pm.enabled && (
-                <p className="text-xs text-muted-foreground mt-2">
-                  {pm.fee && pm.fee > 0
-                    ? `Taxa de ${pm.fee}% será aplicada em cada transação`
-                    : "Sem taxa adicional"}
-                </p>
-              )}
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+                {pm.enabled && (
+                  <p className="text-xs text-muted-foreground mt-2">
+                    {pm.fee > 0
+                      ? `Taxa de ${pm.fee}% será aplicada em cada transação`
+                      : "Sem taxa adicional"}
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
