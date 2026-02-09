@@ -484,6 +484,7 @@ export type Database = {
           id: string
           is_active: boolean
           is_charged: boolean
+          max_items: number
           name: string
           price: number
           product_id: string
@@ -494,6 +495,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           is_charged?: boolean
+          max_items?: number
           name: string
           price?: number
           product_id: string
@@ -504,6 +506,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           is_charged?: boolean
+          max_items?: number
           name?: string
           price?: number
           product_id?: string
