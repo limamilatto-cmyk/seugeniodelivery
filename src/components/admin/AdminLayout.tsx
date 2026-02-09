@@ -1,6 +1,7 @@
 import { Navigate, Outlet, Link } from "react-router-dom";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AdminSidebar } from "./AdminSidebar";
+import { PrinterStatus } from "./PrinterStatus";
 import { useCurrentStore } from "@/hooks/useCurrentStore";
 import { Button } from "@/components/ui/button";
 import { Shield, X, ExternalLink } from "lucide-react";
@@ -75,6 +76,7 @@ export function AdminLayout() {
               </span>
             )}
             <div className="ml-auto flex items-center gap-3">
+              <PrinterStatus />
               {store && (
                 <>
                   <div className="flex items-center gap-2">
@@ -82,7 +84,7 @@ export function AdminLayout() {
                       checked={store.is_active}
                       onCheckedChange={toggleStoreActive}
                     />
-                    <span className={`text-xs font-medium ${store.is_active ? "text-green-600" : "text-muted-foreground"}`}>
+                    <span className={`text-xs font-medium ${store.is_active ? "text-primary" : "text-muted-foreground"}`}>
                       {store.is_active ? "Aberta" : "Fechada"}
                     </span>
                   </div>
