@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -6,15 +6,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Separator } from "@/components/ui/separator";
+import { Textarea } from "@/components/ui/textarea";
 import {
   ArrowLeft,
   MapPin,
   CreditCard,
-  Tag,
   CheckCircle2,
   Store,
   Truck,
   ShoppingBag,
+  UtensilsCrossed,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -51,10 +52,13 @@ export default function CheckoutPage() {
   const tableNumber = location.state?.tableNumber as string | null;
   const tableId = location.state?.tableId as string | null;
 
-  const [step, setStep] = useState<CheckoutStep>("address");
+  const isTableOrder = !!tableId && !!tableNumber;
+
+  // For table orders: skip address step, go straight to payment
+  const [step, setStep] = useState<CheckoutStep>(isTableOrder ? "payment" : "address");
   const [submitting, setSubmitting] = useState(false);
 
-  // Address
+  // Address (only for non-table orders)
   const [deliveryType, setDeliveryType] = useState<"delivery" | "pickup">("delivery");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -63,15 +67,19 @@ export default function CheckoutPage() {
   const [complement, setComplement] = useState("");
   const [neighborhood, setNeighborhood] = useState("");
 
+  // Table order: customer name goes to notes
+  const [tableCustomerName, setTableCustomerName] = useState("");
+  const [tableNotes, setTableNotes] = useState("");
+
   // Payment
   const [selectedPayment, setSelectedPayment] = useState("pix");
   const [changeFor, setChangeFor] = useState("");
 
-  // Coupon (simplified - no mock dependency)
+  // Coupon
   const [couponCode, setCouponCode] = useState("");
 
   const subtotal = cartFromState.reduce((s, i) => s + (i.price + (i.addonsTotal || 0)) * i.qty, 0);
-  const deliveryFee = deliveryType === "pickup" ? 0 : 5;
+  const deliveryFee = isTableOrder ? 0 : deliveryType === "pickup" ? 0 : 5;
   const total = subtotal + deliveryFee;
 
   const canProceedAddress = name.trim() && phone.trim() && (deliveryType === "pickup" || (street.trim() && number.trim() && neighborhood.trim()));
@@ -84,11 +92,6 @@ export default function CheckoutPage() {
     }
 
     setSubmitting(true);
-
-    const fullAddress =
-      deliveryType === "pickup"
-        ? "Retirada no local"
-        : `${street}, ${number}${complement ? ` - ${complement}` : ""} - ${neighborhood}`;
 
     const items = cartFromState.map((ci) => ({
       id: ci.id,
@@ -104,21 +107,45 @@ export default function CheckoutPage() {
 
     const orderId = crypto.randomUUID();
 
+    // Build notes
+    let orderNotes = "";
+    if (isTableOrder) {
+      orderNotes = `Mesa ${tableNumber}`;
+      if (tableCustomerName.trim()) {
+        orderNotes += ` | Cliente: ${tableCustomerName.trim()}`;
+      }
+      if (tableNotes.trim()) {
+        orderNotes += ` | ${tableNotes.trim()}`;
+      }
+    } else {
+      if (changeFor && selectedPayment === "dinheiro") {
+        orderNotes = `Troco para R$ ${changeFor}`;
+      }
+    }
+
+    const fullAddress = isTableOrder
+      ? `Mesa ${tableNumber}`
+      : deliveryType === "pickup"
+        ? "Retirada no local"
+        : `${street}, ${number}${complement ? ` - ${complement}` : ""} - ${neighborhood}`;
+
     const orderPayload: any = {
       id: orderId,
       store_id: storeId,
-      customer_name: name,
-      customer_phone: phone,
+      customer_name: isTableOrder
+        ? (tableCustomerName.trim() || `Mesa ${tableNumber}`)
+        : name,
+      customer_phone: isTableOrder ? null : phone,
       customer_address: fullAddress,
       items: items as any,
       status: "novo",
-      origin: tableId ? "mesa" : "loja",
+      origin: isTableOrder ? "mesa" : "loja",
       payment_method: selectedPayment,
       subtotal,
       delivery_fee: deliveryFee,
       discount: 0,
       total,
-      notes: changeFor && selectedPayment === "dinheiro" ? `Troco para R$ ${changeFor}` : tableNumber ? `Mesa ${tableNumber}` : null,
+      notes: orderNotes || null,
     };
 
     if (tableId) {
@@ -154,31 +181,53 @@ export default function CheckoutPage() {
     );
   }
 
-  const steps: { key: CheckoutStep; label: string; icon: React.ReactNode }[] = [
-    { key: "address", label: "Entrega", icon: <MapPin className="h-4 w-4" /> },
-    { key: "payment", label: "Pagamento", icon: <CreditCard className="h-4 w-4" /> },
-    { key: "review", label: "Confirmar", icon: <CheckCircle2 className="h-4 w-4" /> },
-  ];
+  // Steps differ for table orders vs regular
+  const allSteps: { key: CheckoutStep; label: string; icon: React.ReactNode }[] = isTableOrder
+    ? [
+        { key: "payment", label: "Pagamento", icon: <CreditCard className="h-4 w-4" /> },
+        { key: "review", label: "Confirmar", icon: <CheckCircle2 className="h-4 w-4" /> },
+      ]
+    : [
+        { key: "address", label: "Entrega", icon: <MapPin className="h-4 w-4" /> },
+        { key: "payment", label: "Pagamento", icon: <CreditCard className="h-4 w-4" /> },
+        { key: "review", label: "Confirmar", icon: <CheckCircle2 className="h-4 w-4" /> },
+      ];
 
-  const stepIndex = steps.findIndex((s) => s.key === step);
+  const stepIndex = allSteps.findIndex((s) => s.key === step);
+
+  const handleBack = () => {
+    if (stepIndex === 0) {
+      navigate(`/${slug}${isTableOrder ? `?mesa=${tableNumber}&table_id=${tableId}` : ""}`);
+    } else {
+      setStep(allSteps[stepIndex - 1].key);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
       <header className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur-sm">
         <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3">
-          <Button variant="ghost" size="icon" onClick={() => step === "address" ? navigate(`/${slug}`) : setStep(steps[stepIndex - 1].key)}>
+          <Button variant="ghost" size="icon" onClick={handleBack}>
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <span className="font-display text-lg font-bold">Finalizar Pedido</span>
-          {storeName && <span className="text-sm text-muted-foreground ml-auto">{storeName}</span>}
+          <div className="ml-auto flex items-center gap-2">
+            {isTableOrder && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+                <UtensilsCrossed className="h-3 w-3" />
+                Mesa {tableNumber}
+              </span>
+            )}
+            {storeName && <span className="text-sm text-muted-foreground">{storeName}</span>}
+          </div>
         </div>
       </header>
 
       {/* Steps indicator */}
       <div className="mx-auto max-w-2xl px-4 py-4">
         <div className="flex items-center justify-between">
-          {steps.map((s, idx) => (
+          {allSteps.map((s, idx) => (
             <div key={s.key} className="flex items-center gap-2">
               <div
                 className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium ${
@@ -192,7 +241,7 @@ export default function CheckoutPage() {
               <span className={`hidden text-sm font-medium sm:inline ${idx <= stepIndex ? "text-foreground" : "text-muted-foreground"}`}>
                 {s.label}
               </span>
-              {idx < steps.length - 1 && (
+              {idx < allSteps.length - 1 && (
                 <div className={`mx-2 h-px w-8 sm:w-16 ${idx < stepIndex ? "bg-primary" : "bg-border"}`} />
               )}
             </div>
@@ -201,8 +250,8 @@ export default function CheckoutPage() {
       </div>
 
       <div className="mx-auto max-w-2xl px-4 pb-32 space-y-4">
-        {/* Step 1: Address */}
-        {step === "address" && (
+        {/* Step: Address (only for non-table orders) */}
+        {step === "address" && !isTableOrder && (
           <div className="space-y-4">
             <Card>
               <CardHeader className="pb-3">
@@ -276,9 +325,59 @@ export default function CheckoutPage() {
           </div>
         )}
 
-        {/* Step 2: Payment */}
+        {/* Step: Payment */}
         {step === "payment" && (
           <div className="space-y-4">
+            {/* Table info banner */}
+            {isTableOrder && (
+              <Card className="border-primary/30 bg-primary/5">
+                <CardContent className="flex items-center gap-3 py-4">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
+                    <UtensilsCrossed className="h-6 w-6 text-primary" />
+                  </div>
+                  <div>
+                    <p className="font-bold text-lg">Mesa {tableNumber}</p>
+                    <p className="text-xs text-muted-foreground">Pedido presencial — sem taxa de entrega</p>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Customer name for table orders (optional, goes to notes) */}
+            {isTableOrder && (
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base">Identificação (opcional)</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="table-name">Seu nome</Label>
+                    <Input
+                      id="table-name"
+                      placeholder="Ex: João"
+                      value={tableCustomerName}
+                      onChange={(e) => setTableCustomerName(e.target.value)}
+                      maxLength={100}
+                    />
+                    <p className="text-[11px] text-muted-foreground">
+                      Para identificar seu pedido na cozinha
+                    </p>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="table-notes">Observações</Label>
+                    <Textarea
+                      id="table-notes"
+                      placeholder="Alguma observação? (opcional)"
+                      value={tableNotes}
+                      onChange={(e) => setTableNotes(e.target.value)}
+                      maxLength={300}
+                      rows={2}
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-base flex items-center gap-2">
@@ -316,7 +415,7 @@ export default function CheckoutPage() {
           </div>
         )}
 
-        {/* Step 3: Review */}
+        {/* Step: Review */}
         {step === "review" && (
           <div className="space-y-4">
             <Card>
@@ -352,18 +451,44 @@ export default function CheckoutPage() {
 
             <Card>
               <CardContent className="py-4 space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Entrega</span>
-                  <span>{deliveryType === "pickup" ? "Retirada no local" : `${street}, ${number} - ${neighborhood}`}</span>
-                </div>
+                {isTableOrder ? (
+                  <>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Local</span>
+                      <span className="font-medium flex items-center gap-1">
+                        <UtensilsCrossed className="h-3 w-3" />
+                        Mesa {tableNumber}
+                      </span>
+                    </div>
+                    {tableCustomerName.trim() && (
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Cliente</span>
+                        <span>{tableCustomerName}</span>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Entrega</span>
+                      <span>{deliveryType === "pickup" ? "Retirada no local" : `${street}, ${number} - ${neighborhood}`}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Contato</span>
+                      <span>{phone}</span>
+                    </div>
+                  </>
+                )}
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Pagamento</span>
                   <span>{PAYMENT_OPTIONS.find((p) => p.id === selectedPayment)?.name}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Contato</span>
-                  <span>{phone}</span>
-                </div>
+                {tableNotes.trim() && (
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Observação</span>
+                    <span className="text-right max-w-[200px]">{tableNotes}</span>
+                  </div>
+                )}
               </CardContent>
             </Card>
 
@@ -373,10 +498,12 @@ export default function CheckoutPage() {
                   <span className="text-muted-foreground">Subtotal</span>
                   <span>R$ {subtotal.toFixed(2)}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Taxa de entrega</span>
-                  <span>{deliveryFee === 0 ? "Grátis" : `R$ ${deliveryFee.toFixed(2)}`}</span>
-                </div>
+                {!isTableOrder && (
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Taxa de entrega</span>
+                    <span>{deliveryFee === 0 ? "Grátis" : `R$ ${deliveryFee.toFixed(2)}`}</span>
+                  </div>
+                )}
                 <Separator />
                 <div className="flex justify-between text-lg font-bold">
                   <span>Total</span>
