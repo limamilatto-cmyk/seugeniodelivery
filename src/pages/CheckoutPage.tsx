@@ -48,6 +48,8 @@ export default function CheckoutPage() {
   const cartFromState = (location.state?.cart ?? []) as CheckoutCartItem[];
   const storeId = location.state?.storeId as string | undefined;
   const storeName = location.state?.storeName as string | undefined;
+  const tableNumber = location.state?.tableNumber as string | null;
+  const tableId = location.state?.tableId as string | null;
 
   const [step, setStep] = useState<CheckoutStep>("address");
   const [submitting, setSubmitting] = useState(false);
@@ -102,24 +104,30 @@ export default function CheckoutPage() {
 
     const orderId = crypto.randomUUID();
 
+    const orderPayload: any = {
+      id: orderId,
+      store_id: storeId,
+      customer_name: name,
+      customer_phone: phone,
+      customer_address: fullAddress,
+      items: items as any,
+      status: "novo",
+      origin: tableId ? "mesa" : "loja",
+      payment_method: selectedPayment,
+      subtotal,
+      delivery_fee: deliveryFee,
+      discount: 0,
+      total,
+      notes: changeFor && selectedPayment === "dinheiro" ? `Troco para R$ ${changeFor}` : tableNumber ? `Mesa ${tableNumber}` : null,
+    };
+
+    if (tableId) {
+      orderPayload.table_id = tableId;
+    }
+
     const { error } = await supabase
       .from("store_orders")
-      .insert({
-        id: orderId,
-        store_id: storeId,
-        customer_name: name,
-        customer_phone: phone,
-        customer_address: fullAddress,
-        items: items as any,
-        status: "novo",
-        origin: "loja",
-        payment_method: selectedPayment,
-        subtotal,
-        delivery_fee: deliveryFee,
-        discount: 0,
-        total,
-        notes: changeFor && selectedPayment === "dinheiro" ? `Troco para R$ ${changeFor}` : null,
-      });
+      .insert(orderPayload);
 
     setSubmitting(false);
 

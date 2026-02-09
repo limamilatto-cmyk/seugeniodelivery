@@ -21,6 +21,7 @@ import {
   Store,
   Shield,
   LogOut,
+  UtensilsCrossed,
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useNavigate } from "react-router-dom";
@@ -46,6 +47,7 @@ const mainItems = [
   { title: "Dashboard", url: "/admin", icon: LayoutDashboard, color: "text-blue-500" },
   { title: "PDV", url: "/admin/pdv", icon: ShoppingBag, color: "text-orange-500" },
   { title: "Pedidos", url: "/admin/pedidos", icon: ClipboardList, color: "text-emerald-500" },
+  { title: "Mesas", url: "/admin/mesas", icon: UtensilsCrossed, color: "text-amber-500" },
   { title: "Produtos", url: "/admin/produtos", icon: Package, color: "text-violet-500" },
   { title: "Categorias", url: "/admin/categorias", icon: LayoutList, color: "text-pink-500" },
 ];
