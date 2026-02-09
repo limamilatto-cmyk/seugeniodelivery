@@ -3,6 +3,7 @@ import {
   ShoppingBag,
   ClipboardList,
   Package,
+  LayoutList,
   Warehouse,
   DollarSign,
   Calculator,
@@ -39,6 +40,7 @@ const mainItems = [
   { title: "PDV", url: "/admin/pdv", icon: ShoppingBag },
   { title: "Pedidos", url: "/admin/pedidos", icon: ClipboardList },
   { title: "Produtos", url: "/admin/produtos", icon: Package },
+  { title: "Categorias", url: "/admin/categorias", icon: LayoutList },
 ];
 
 const managementItems = [

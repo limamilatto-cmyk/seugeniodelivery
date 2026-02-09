@@ -1,0 +1,212 @@
+import { useState, useEffect } from "react";
+import { useOutletContext } from "react-router-dom";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Plus, Pencil, Trash2, GripVertical } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import type { CurrentStore } from "@/hooks/useCurrentStore";
+
+interface Category {
+  id: string;
+  name: string;
+  is_active: boolean;
+  sort_order: number;
+}
+
+export default function CategoriasPage() {
+  const { store } = useOutletContext<{ store: CurrentStore }>();
+  const { toast } = useToast();
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editing, setEditing] = useState<Category | null>(null);
+
+  const [formName, setFormName] = useState("");
+  const [formActive, setFormActive] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  const fetchCategories = async () => {
+    if (!store) return;
+    setLoading(true);
+    const { data } = await supabase
+      .from("store_categories")
+      .select("*")
+      .eq("store_id", store.id)
+      .order("sort_order");
+    setCategories((data || []) as Category[]);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    fetchCategories();
+  }, [store]);
+
+  const openNew = () => {
+    setEditing(null);
+    setFormName("");
+    setFormActive(true);
+    setDialogOpen(true);
+  };
+
+  const openEdit = (c: Category) => {
+    setEditing(c);
+    setFormName(c.name);
+    setFormActive(c.is_active);
+    setDialogOpen(true);
+  };
+
+  const handleSave = async () => {
+    if (!formName.trim()) return;
+    setSaving(true);
+
+    if (editing) {
+      const { error } = await supabase
+        .from("store_categories")
+        .update({ name: formName.trim(), is_active: formActive })
+        .eq("id", editing.id);
+      if (error) {
+        toast({ title: "Erro ao atualizar", description: error.message, variant: "destructive" });
+      } else {
+        toast({ title: "Categoria atualizada!" });
+      }
+    } else {
+      const nextOrder = categories.length > 0
+        ? Math.max(...categories.map((c) => c.sort_order)) + 1
+        : 0;
+      const { error } = await supabase.from("store_categories").insert([{
+        store_id: store.id,
+        name: formName.trim(),
+        is_active: formActive,
+        sort_order: nextOrder,
+      }]);
+      if (error) {
+        toast({ title: "Erro ao criar", description: error.message, variant: "destructive" });
+      } else {
+        toast({ title: "Categoria criada!" });
+      }
+    }
+
+    setSaving(false);
+    setDialogOpen(false);
+    fetchCategories();
+  };
+
+  const handleDelete = async (id: string) => {
+    const { error } = await supabase.from("store_categories").delete().eq("id", id);
+    if (error) {
+      toast({ title: "Erro ao excluir", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Categoria excluída!" });
+      fetchCategories();
+    }
+  };
+
+  const toggleActive = async (c: Category) => {
+    const { error } = await supabase
+      .from("store_categories")
+      .update({ is_active: !c.is_active })
+      .eq("id", c.id);
+    if (!error) fetchCategories();
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="font-display text-3xl font-bold">Categorias</h1>
+          <p className="text-muted-foreground">Organize seu cardápio por categorias</p>
+        </div>
+        <Button onClick={openNew}>
+          <Plus className="mr-2 h-4 w-4" /> Nova Categoria
+        </Button>
+      </div>
+
+      {categories.length === 0 ? (
+        <Card>
+          <CardContent className="py-12 text-center space-y-3">
+            <p className="text-muted-foreground">Nenhuma categoria cadastrada ainda.</p>
+            <Button onClick={openNew}>
+              <Plus className="mr-2 h-4 w-4" /> Adicionar Primeira Categoria
+            </Button>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="space-y-2">
+          {categories.map((c) => (
+            <Card key={c.id} className={!c.is_active ? "opacity-50" : ""}>
+              <CardContent className="flex items-center gap-4 p-4">
+                <GripVertical className="h-5 w-5 text-muted-foreground/40 shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <div className="font-medium truncate">{c.name}</div>
+                </div>
+                <Switch
+                  checked={c.is_active}
+                  onCheckedChange={() => toggleActive(c)}
+                  aria-label="Ativar/desativar"
+                />
+                <Button variant="outline" size="sm" onClick={() => openEdit(c)}>
+                  <Pencil className="h-3.5 w-3.5" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-destructive"
+                  onClick={() => handleDelete(c.id)}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{editing ? "Editar Categoria" : "Nova Categoria"}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <Label className="font-semibold">Nome *</Label>
+              <Input
+                value={formName}
+                onChange={(e) => setFormName(e.target.value)}
+                placeholder="Ex: Pizzas, Bebidas, Sobremesas..."
+              />
+            </div>
+            <div className="flex items-center gap-3">
+              <Switch checked={formActive} onCheckedChange={setFormActive} />
+              <Label>Categoria ativa</Label>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancelar</Button>
+            <Button onClick={handleSave} disabled={saving || !formName.trim()}>
+              {saving ? "Salvando..." : editing ? "Salvar" : "Criar"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
