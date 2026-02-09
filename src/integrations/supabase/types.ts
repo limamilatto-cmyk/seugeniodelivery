@@ -410,6 +410,47 @@ export type Database = {
           },
         ]
       }
+      store_motoboys: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          license_plate: string | null
+          name: string
+          phone: string
+          store_id: string
+          vehicle: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          license_plate?: string | null
+          name: string
+          phone: string
+          store_id: string
+          vehicle?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          license_plate?: string | null
+          name?: string
+          phone?: string
+          store_id?: string
+          vehicle?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_motoboys_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       store_orders: {
         Row: {
           created_at: string
@@ -420,6 +461,7 @@ export type Database = {
           discount: number
           id: string
           items: Json
+          motoboy_id: string | null
           notes: string | null
           order_number: number
           origin: string
@@ -439,6 +481,7 @@ export type Database = {
           discount?: number
           id?: string
           items?: Json
+          motoboy_id?: string | null
           notes?: string | null
           order_number?: number
           origin?: string
@@ -458,6 +501,7 @@ export type Database = {
           discount?: number
           id?: string
           items?: Json
+          motoboy_id?: string | null
           notes?: string | null
           order_number?: number
           origin?: string
@@ -469,6 +513,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "store_orders_motoboy_id_fkey"
+            columns: ["motoboy_id"]
+            isOneToOne: false
+            referencedRelation: "store_motoboys"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "store_orders_store_id_fkey"
             columns: ["store_id"]
