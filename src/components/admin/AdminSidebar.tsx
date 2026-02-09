@@ -25,8 +25,10 @@ import {
 import { NavLink } from "@/components/NavLink";
 import { useNavigate } from "react-router-dom";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
+import { useNewOrdersCount } from "@/hooks/useNewOrdersCount";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { Badge } from "@/components/ui/badge";
 import {
   Sidebar,
   SidebarContent,
@@ -74,9 +76,17 @@ const systemItems = [
   { title: "Configurações", url: "/admin/configuracoes", icon: Settings, color: "text-gray-500" },
 ];
 
+interface SidebarItemDef {
+  title: string;
+  url: string;
+  icon: React.ComponentType<{ className?: string }>;
+  color: string;
+  badge?: number;
+}
+
 interface SidebarSectionProps {
   label: string;
-  items: { title: string; url: string; icon: React.ComponentType<{ className?: string }>; color: string }[];
+  items: SidebarItemDef[];
 }
 
 function SidebarSection({ label, items }: SidebarSectionProps) {
@@ -97,7 +107,12 @@ function SidebarSection({ label, items }: SidebarSectionProps) {
                   activeClassName="bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary hover:text-sidebar-primary-foreground"
                 >
                   <item.icon className={`h-4 w-4 shrink-0 ${item.color} transition-transform duration-200 group-hover:scale-125`} />
-                  <span>{item.title}</span>
+                  <span className="flex-1">{item.title}</span>
+                  {item.badge !== undefined && item.badge > 0 && (
+                    <Badge className="ml-auto h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-[10px] font-bold text-destructive-foreground animate-scale-in">
+                      {item.badge > 99 ? "99+" : item.badge}
+                    </Badge>
+                  )}
                 </NavLink>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -116,6 +131,11 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
   const { isAdmin } = useIsAdmin();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const newOrdersCount = useNewOrdersCount();
+
+  const mainItemsWithBadge: SidebarItemDef[] = mainItems.map((item) =>
+    item.url === "/admin/pedidos" ? { ...item, badge: newOrdersCount } : item
+  );
 
   const handleLogout = async () => {
     const { error } = await supabase.auth.signOut();
@@ -141,7 +161,7 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
       </SidebarHeader>
 
       <SidebarContent className="px-2">
-        <SidebarSection label="Principal" items={mainItems} />
+        <SidebarSection label="Principal" items={mainItemsWithBadge} />
         <SidebarSection label="Gestão" items={managementItems} />
         <SidebarSection label="Entrega" items={deliveryItems} />
         <SidebarSection label="Crescimento" items={growthItems} />
