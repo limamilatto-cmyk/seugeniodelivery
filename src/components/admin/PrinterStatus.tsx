@@ -1,0 +1,138 @@
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Printer, Unplug, TestTube, Wifi, WifiOff } from "lucide-react";
+import { useThermalPrinter } from "@/hooks/useThermalPrinter";
+import { useToast } from "@/hooks/use-toast";
+
+export function PrinterStatus() {
+  const printer = useThermalPrinter();
+  const { toast } = useToast();
+
+  const handleConnect = async () => {
+    await printer.connect();
+  };
+
+  const handleDisconnect = async () => {
+    await printer.disconnect();
+    toast({ title: "Impressora desconectada" });
+  };
+
+  const handleTestPrint = async () => {
+    const success = await printer.printTest();
+    if (success) {
+      toast({ title: "Página de teste enviada!" });
+    } else {
+      toast({ title: "Erro ao imprimir teste", variant: "destructive" });
+    }
+  };
+
+  if (!printer.isSupported) {
+    return null;
+  }
+
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="gap-1.5"
+        >
+          <Printer className="h-4 w-4" />
+          {printer.connected ? (
+            <Badge variant="outline" className="h-5 gap-1 border-primary/30 text-primary text-[10px] px-1.5">
+              <Wifi className="h-2.5 w-2.5" />
+              Conectada
+            </Badge>
+          ) : (
+            <Badge variant="outline" className="h-5 gap-1 text-muted-foreground text-[10px] px-1.5">
+              <WifiOff className="h-2.5 w-2.5" />
+              Desconectada
+            </Badge>
+          )}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-72" align="end">
+        <div className="space-y-3">
+          <div className="flex items-center gap-2">
+            <Printer className="h-5 w-5 text-muted-foreground" />
+            <div>
+              <p className="text-sm font-medium">Impressora Térmica</p>
+              <p className="text-xs text-muted-foreground">
+                {printer.connected
+                  ? printer.printerInfo?.name || "Conectada"
+                  : "Nenhuma impressora conectada"}
+              </p>
+            </div>
+          </div>
+
+          {printer.error && (
+            <p className="text-xs text-destructive bg-destructive/10 rounded-md p-2">
+              {printer.error}
+            </p>
+          )}
+
+          {printer.connected ? (
+            <div className="space-y-2">
+              <div className="flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/5 p-2.5">
+                <div className="h-2 w-2 rounded-full bg-primary animate-pulse" />
+                <span className="text-xs font-medium text-primary">
+                  {printer.printerInfo?.name}
+                </span>
+              </div>
+
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="flex-1 text-xs"
+                  onClick={handleTestPrint}
+                >
+                  <TestTube className="mr-1 h-3 w-3" />
+                  Teste
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="flex-1 text-xs text-destructive hover:text-destructive"
+                  onClick={handleDisconnect}
+                >
+                  <Unplug className="mr-1 h-3 w-3" />
+                  Desconectar
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <Button
+              className="w-full"
+              size="sm"
+              onClick={handleConnect}
+              disabled={printer.connecting}
+            >
+              {printer.connecting ? (
+                <>
+                  <div className="mr-2 h-3 w-3 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />
+                  Conectando...
+                </>
+              ) : (
+                <>
+                  <Printer className="mr-2 h-4 w-4" />
+                  Conectar Impressora
+                </>
+              )}
+            </Button>
+          )}
+
+          <p className="text-[10px] text-muted-foreground text-center">
+            Use Chrome ou Edge • Porta serial/USB
+          </p>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
