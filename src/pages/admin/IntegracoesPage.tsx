@@ -6,9 +6,23 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { MessageSquare, Printer, Webhook, Settings, ExternalLink, Zap } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  MessageSquare,
+  Printer,
+  Webhook,
+  Settings,
+  ExternalLink,
+  Zap,
+  Search,
+  Unplug,
+  TestTube,
+  Wifi,
+  WifiOff,
+  CheckCircle2,
+} from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useThermalPrinter } from "@/hooks/useThermalPrinter";
 
 const INTEGRATION_ICONS: Record<string, typeof MessageSquare> = {
   whatsapp: MessageSquare,
@@ -19,6 +33,7 @@ const INTEGRATION_ICONS: Record<string, typeof MessageSquare> = {
 export default function IntegracoesPage() {
   const { integrations, toggleIntegration, updateIntegrationConfig } = usePhase4();
   const { toast } = useToast();
+  const printer = useThermalPrinter();
   const [configOpen, setConfigOpen] = useState<string | null>(null);
   const [configForm, setConfigForm] = useState<Record<string, string>>({});
 
@@ -71,15 +86,162 @@ export default function IntegracoesPage() {
     }
   };
 
+  const handlePrinterConnect = async () => {
+    await printer.connect();
+    if (printer.connected) {
+      toast({ title: "Impressora conectada!" });
+    }
+  };
+
+  const handlePrinterDisconnect = async () => {
+    await printer.disconnect();
+    toast({ title: "Impressora desconectada" });
+  };
+
+  const handlePrinterTest = async () => {
+    const success = await printer.printTest();
+    if (success) {
+      toast({ title: "Página de teste enviada!" });
+    } else {
+      toast({ title: "Erro ao imprimir teste", variant: "destructive" });
+    }
+  };
+
+  // Filter out the "impressora" integration from the generic list since we have a dedicated section
+  const filteredIntegrations = integrations.filter((i) => i.type !== "impressora");
+
   return (
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-3xl font-bold">🔌 Integrações</h1>
-        <p className="text-muted-foreground">WhatsApp, impressora e webhooks</p>
+        <p className="text-muted-foreground">Impressora térmica, WhatsApp e webhooks</p>
       </div>
 
+      {/* Thermal Printer Section */}
+      <Card className="overflow-hidden">
+        <CardHeader className="bg-muted/30 pb-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10">
+              <Printer className="h-7 w-7 text-primary" />
+            </div>
+            <div className="flex-1">
+              <div className="flex items-center gap-2">
+                <CardTitle className="font-display">Impressora Térmica</CardTitle>
+                {printer.connected ? (
+                  <Badge className="gap-1">
+                    <Wifi className="h-3 w-3" />
+                    Conectada
+                  </Badge>
+                ) : (
+                  <Badge variant="secondary" className="gap-1">
+                    <WifiOff className="h-3 w-3" />
+                    Desconectada
+                  </Badge>
+                )}
+              </div>
+              <CardDescription>
+                Conecte uma impressora térmica USB/Serial para imprimir pedidos automaticamente (ESC/POS)
+              </CardDescription>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="pt-4 space-y-4">
+          {!printer.isSupported ? (
+            <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4">
+              <p className="text-sm font-medium text-destructive">Web Serial API não suportada</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                Use o Google Chrome ou Microsoft Edge para conectar impressoras térmicas.
+              </p>
+            </div>
+          ) : printer.connected ? (
+            <>
+              {/* Connected state */}
+              <div className="flex items-center gap-3 rounded-lg border border-primary/20 bg-primary/5 p-4">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+                  <CheckCircle2 className="h-5 w-5 text-primary" />
+                </div>
+                <div className="flex-1">
+                  <p className="text-sm font-semibold">{printer.printerInfo?.name || "Impressora Serial"}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {printer.printerInfo?.vendorId
+                      ? `Vendor: 0x${printer.printerInfo.vendorId.toString(16).toUpperCase()} | Product: 0x${(printer.printerInfo.productId || 0).toString(16).toUpperCase()}`
+                      : "Conectada via porta serial"}
+                  </p>
+                </div>
+                <div className="h-3 w-3 rounded-full bg-primary animate-pulse" />
+              </div>
+
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={handlePrinterTest}>
+                  <TestTube className="mr-1.5 h-4 w-4" />
+                  Imprimir Teste
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="text-destructive hover:text-destructive"
+                  onClick={handlePrinterDisconnect}
+                >
+                  <Unplug className="mr-1.5 h-4 w-4" />
+                  Desconectar
+                </Button>
+              </div>
+            </>
+          ) : (
+            <>
+              {/* Disconnected state */}
+              <div className="rounded-lg border border-dashed p-6 text-center space-y-3">
+                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-muted">
+                  <Printer className="h-8 w-8 text-muted-foreground" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium">Nenhuma impressora conectada</p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Clique no botão abaixo para procurar e conectar uma impressora térmica USB
+                  </p>
+                </div>
+                <Button
+                  onClick={handlePrinterConnect}
+                  disabled={printer.connecting}
+                  className="mx-auto"
+                >
+                  {printer.connecting ? (
+                    <>
+                      <div className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />
+                      Procurando...
+                    </>
+                  ) : (
+                    <>
+                      <Search className="mr-2 h-4 w-4" />
+                      Procurar Impressora
+                    </>
+                  )}
+                </Button>
+              </div>
+
+              <div className="rounded-lg bg-muted/50 p-3 space-y-1.5">
+                <p className="text-xs font-medium">Como conectar:</p>
+                <ol className="text-xs text-muted-foreground space-y-1 list-decimal list-inside">
+                  <li>Conecte a impressora térmica via cabo USB ao computador</li>
+                  <li>Clique em "Procurar Impressora" acima</li>
+                  <li>Selecione a impressora na janela do navegador</li>
+                  <li>Pronto! Os pedidos serão impressos automaticamente</li>
+                </ol>
+              </div>
+            </>
+          )}
+
+          {printer.error && (
+            <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3">
+              <p className="text-xs text-destructive">{printer.error}</p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Other integrations */}
       <div className="grid gap-4">
-        {integrations.map((integration) => {
+        {filteredIntegrations.map((integration) => {
           const Icon = INTEGRATION_ICONS[integration.type] || Webhook;
           return (
             <Card key={integration.id}>
@@ -111,7 +273,7 @@ export default function IntegracoesPage() {
       </div>
 
       {/* Config dialogs */}
-      {integrations.map((integration) => (
+      {filteredIntegrations.map((integration) => (
         <Dialog key={integration.id} open={configOpen === integration.id} onOpenChange={(v) => !v && setConfigOpen(null)}>
           <DialogContent>
             <DialogHeader><DialogTitle>Configurar {integration.name}</DialogTitle></DialogHeader>
