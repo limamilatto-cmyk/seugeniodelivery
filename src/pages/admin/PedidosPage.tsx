@@ -549,7 +549,7 @@ export default function PedidosPage() {
         </div>
 
         {/* Detail panel (desktop) */}
-        <div className="hidden lg:block w-[420px] shrink-0 sticky top-20 self-start">
+        <div className="hidden lg:block w-[480px] shrink-0 sticky top-20 self-start">
           {currentSelected ? (
             <OrderDetailPanel
               order={currentSelected}
