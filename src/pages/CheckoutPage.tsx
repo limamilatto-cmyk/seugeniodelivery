@@ -93,9 +93,12 @@ export default function CheckoutPage() {
       emoji: ci.emoji,
     }));
 
-    const { data, error } = await supabase
+    const orderId = crypto.randomUUID();
+
+    const { error } = await supabase
       .from("store_orders")
       .insert({
+        id: orderId,
         store_id: storeId,
         customer_name: name,
         customer_phone: phone,
@@ -109,9 +112,7 @@ export default function CheckoutPage() {
         discount: 0,
         total,
         notes: changeFor && selectedPayment === "dinheiro" ? `Troco para R$ ${changeFor}` : null,
-      })
-      .select("id")
-      .single();
+      });
 
     setSubmitting(false);
 
@@ -120,7 +121,7 @@ export default function CheckoutPage() {
       return;
     }
 
-    navigate(`/${slug}/acompanhar/${data.id}`, { replace: true });
+    navigate(`/${slug}/acompanhar/${orderId}`, { replace: true });
   };
 
   if (cartFromState.length === 0) {
