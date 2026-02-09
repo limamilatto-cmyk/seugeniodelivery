@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useOutletContext } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -71,6 +71,20 @@ export default function PedidosPage() {
   const [loading, setLoading] = useState(true);
   const [selectedOrder, setSelectedOrder] = useState<StoreOrder | null>(null);
   const [filterStatus, setFilterStatus] = useState<string>("todos");
+  const [autoPrint, setAutoPrint] = useState(() => {
+    try { return localStorage.getItem("autoPrint") === "true"; } catch { return false; }
+  });
+  const autoPrintRef = useRef(autoPrint);
+  const printerRef = useRef(printer);
+
+  useEffect(() => {
+    autoPrintRef.current = autoPrint;
+    localStorage.setItem("autoPrint", String(autoPrint));
+  }, [autoPrint]);
+
+  useEffect(() => {
+    printerRef.current = printer;
+  }, [printer]);
 
   const fetchOrders = useCallback(async () => {
     if (!store) return;
@@ -92,6 +106,39 @@ export default function PedidosPage() {
     fetchOrders();
   }, [fetchOrders]);
 
+  // Auto-print a new order
+  const autoPrintOrder = useCallback(async (newOrder: StoreOrder) => {
+    const p = printerRef.current;
+    if (!p.connected) return;
+
+    const orderToPrint: OrderToPrint = {
+      orderNumber: newOrder.order_number,
+      customerName: newOrder.customer_name,
+      customerPhone: newOrder.customer_phone || undefined,
+      items: (newOrder.items as any[]).map((i: any) => {
+        let itemName = i.name;
+        const addonsText = (i.addons || [])
+          .map((a: any) => `  + ${a.name}${a.qty > 1 ? ` x${a.qty}` : ""}`)
+          .join("\n");
+        if (addonsText) itemName += "\n" + addonsText;
+        return { name: itemName, qty: i.qty, price: i.price };
+      }),
+      subtotal: newOrder.subtotal,
+      deliveryFee: newOrder.delivery_fee,
+      discount: newOrder.discount,
+      total: newOrder.total,
+      paymentMethod: newOrder.payment_method || undefined,
+      notes: newOrder.notes || undefined,
+      origin: newOrder.origin,
+      storeName: store?.name,
+    };
+
+    const success = await p.printOrder(orderToPrint);
+    if (success) {
+      toast({ title: "🖨️ Impressão automática", description: `Pedido #${newOrder.order_number} impresso.` });
+    }
+  }, [store?.name, toast]);
+
   // Realtime subscription for new/updated orders
   useEffect(() => {
     if (!store) return;
@@ -101,7 +148,24 @@ export default function PedidosPage() {
       .on(
         "postgres_changes",
         {
-          event: "*",
+          event: "INSERT",
+          schema: "public",
+          table: "store_orders",
+          filter: `store_id=eq.${store.id}`,
+        },
+        (payload) => {
+          const newOrder = payload.new as StoreOrder;
+          fetchOrders();
+          // Auto-print if enabled
+          if (autoPrintRef.current) {
+            autoPrintOrder(newOrder);
+          }
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
           schema: "public",
           table: "store_orders",
           filter: `store_id=eq.${store.id}`,
@@ -115,7 +179,7 @@ export default function PedidosPage() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [store, fetchOrders]);
+  }, [store, fetchOrders, autoPrintOrder]);
 
   const handleAdvanceStatus = async (order: StoreOrder) => {
     const next = NEXT_STATUS[order.status as OrderStatus];
@@ -225,7 +289,25 @@ export default function PedidosPage() {
             {orders.filter((o) => o.status === "saiu_entrega").length} em entrega
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          {/* Auto-print toggle */}
+          <div
+            className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm cursor-pointer transition-colors ${
+              autoPrint && printer.connected
+                ? "border-primary bg-primary/10 text-primary"
+                : "border-border text-muted-foreground"
+            }`}
+            onClick={async () => {
+              if (!autoPrint && !printer.connected) {
+                await printer.connect();
+              }
+              setAutoPrint(!autoPrint);
+            }}
+          >
+            <Printer className="h-4 w-4" />
+            <span className="hidden sm:inline">Auto-print</span>
+            <div className={`h-2 w-2 rounded-full ${autoPrint && printer.connected ? "bg-primary animate-pulse" : "bg-muted-foreground/30"}`} />
+          </div>
           <Button variant="outline" size="icon" onClick={fetchOrders}>
             <RefreshCw className="h-4 w-4" />
           </Button>
