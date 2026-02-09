@@ -41,9 +41,9 @@ export default function ProdutosPage() {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [hideUnavailable, setHideUnavailable] = useState(false);
 
-  const fetchData = async () => {
+  const fetchData = async (showLoading = true) => {
     if (!store) return;
-    setLoading(true);
+    if (showLoading) setLoading(true);
 
     const [{ data: prods }, { data: cats }] = await Promise.all([
       supabase.from("store_products").select("*").eq("store_id", store.id).order("sort_order"),
@@ -75,6 +75,8 @@ export default function ProdutosPage() {
     setProducts(mappedProducts);
     setLoading(false);
   };
+
+  const refetchData = () => fetchData(false);
 
   useEffect(() => {
     fetchData();
@@ -125,7 +127,7 @@ export default function ProdutosPage() {
       toast({ title: "Erro ao excluir", description: error.message, variant: "destructive" });
     } else {
       toast({ title: "Produto excluído!" });
-      fetchData();
+      refetchData();
     }
   };
 
@@ -134,7 +136,7 @@ export default function ProdutosPage() {
       .from("store_products")
       .update({ is_active: !p.is_active })
       .eq("id", p.id);
-    if (!error) fetchData();
+    if (!error) refetchData();
   };
 
   if (loading) {
@@ -164,7 +166,7 @@ export default function ProdutosPage() {
         storeId={store.id}
         selectedCategory={selectedCategory}
         onSelectCategory={setSelectedCategory}
-        onCategoriesChanged={fetchData}
+        onCategoriesChanged={refetchData}
       />
 
       {/* Search & filter toolbar */}
@@ -208,7 +210,7 @@ export default function ProdutosPage() {
         editing={editing}
         categories={categories}
         storeId={store.id}
-        onSaved={fetchData}
+        onSaved={refetchData}
       />
     </div>
   );
