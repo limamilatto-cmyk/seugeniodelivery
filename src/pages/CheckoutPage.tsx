@@ -27,6 +27,9 @@ interface CheckoutCartItem {
   price: number;
   qty: number;
   emoji: string;
+  addons?: { id: string; name: string; price: number; qty: number }[];
+  addonsTotal?: number;
+  secondFlavor?: { id: string; name: string; price: number; emoji: string | null };
 }
 
 const PAYMENT_OPTIONS = [
@@ -65,7 +68,7 @@ export default function CheckoutPage() {
   // Coupon (simplified - no mock dependency)
   const [couponCode, setCouponCode] = useState("");
 
-  const subtotal = cartFromState.reduce((s, i) => s + i.price * i.qty, 0);
+  const subtotal = cartFromState.reduce((s, i) => s + (i.price + (i.addonsTotal || 0)) * i.qty, 0);
   const deliveryFee = deliveryType === "pickup" ? 0 : 5;
   const total = subtotal + deliveryFee;
 
@@ -87,10 +90,14 @@ export default function CheckoutPage() {
 
     const items = cartFromState.map((ci) => ({
       id: ci.id,
-      name: ci.name,
+      name: ci.secondFlavor
+        ? `½ ${ci.name} + ½ ${ci.secondFlavor.name}`
+        : ci.name,
       price: ci.price,
       qty: ci.qty,
       emoji: ci.emoji,
+      addons: ci.addons || [],
+      secondFlavor: ci.secondFlavor || null,
     }));
 
     const orderId = crypto.randomUUID();
@@ -309,12 +316,27 @@ export default function CheckoutPage() {
                 <CardTitle className="text-base">Itens do Pedido</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
-                {cartFromState.map((item) => (
-                  <div key={item.id} className="flex items-center justify-between text-sm">
-                    <span>
-                      {item.emoji} {item.qty}x {item.name}
-                    </span>
-                    <span className="font-medium">R$ {(item.price * item.qty).toFixed(2)}</span>
+                {cartFromState.map((item, idx) => (
+                  <div key={idx} className="text-sm space-y-0.5">
+                    <div className="flex items-center justify-between">
+                      <span>
+                        {item.emoji} {item.qty}x{" "}
+                        {item.secondFlavor
+                          ? `½ ${item.name} + ½ ${item.secondFlavor.name}`
+                          : item.name}
+                      </span>
+                      <span className="font-medium">R$ {(item.price * item.qty).toFixed(2)}</span>
+                    </div>
+                    {item.addons && item.addons.length > 0 && (
+                      <div className="ml-6 space-y-0.5">
+                        {item.addons.map((addon) => (
+                          <div key={addon.id} className="flex justify-between text-xs text-muted-foreground">
+                            <span>+ {addon.name} {addon.qty > 1 ? `x${addon.qty}` : ""}</span>
+                            {addon.price > 0 && <span>R$ {(addon.price * addon.qty).toFixed(2)}</span>}
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 ))}
               </CardContent>
