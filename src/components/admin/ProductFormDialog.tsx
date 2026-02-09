@@ -45,6 +45,7 @@ interface Addon {
   price: number;
   is_charged: boolean;
   is_active: boolean;
+  max_items: number;
   _isNew?: boolean;
   _deleted?: boolean;
 }
@@ -137,6 +138,7 @@ export default function ProductFormDialog({
           price: a.price,
           is_charged: a.is_charged,
           is_active: a.is_active,
+          max_items: a.max_items ?? 0,
         }))
       );
     }
@@ -146,7 +148,7 @@ export default function ProductFormDialog({
   const addNewAddon = () => {
     setAddons((prev) => [
       ...prev,
-      { name: "", price: 0, is_charged: true, is_active: true, _isNew: true },
+      { name: "", price: 0, is_charged: true, is_active: true, max_items: 0, _isNew: true },
     ]);
   };
 
@@ -223,6 +225,7 @@ export default function ProductFormDialog({
           price: a.is_charged ? a.price : 0,
           is_charged: a.is_charged,
           is_active: a.is_active,
+          max_items: a.max_items,
         }))
       );
     }
@@ -237,6 +240,7 @@ export default function ProductFormDialog({
           price: addon.is_charged ? addon.price : 0,
           is_charged: addon.is_charged,
           is_active: addon.is_active,
+          max_items: addon.max_items,
         })
         .eq("id", addon.id!);
     }
@@ -470,7 +474,7 @@ export default function ProductFormDialog({
                         </Button>
                       </div>
 
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-3 flex-wrap">
                         <div className="flex items-center gap-2">
                           <Switch
                             checked={addon.is_charged}
@@ -480,7 +484,7 @@ export default function ProductFormDialog({
                         </div>
 
                         {addon.is_charged && (
-                          <div className="flex items-center gap-1.5 flex-1">
+                          <div className="flex items-center gap-1.5 flex-1 min-w-[120px]">
                             <span className="text-sm text-muted-foreground">R$</span>
                             <Input
                               type="number"
@@ -495,6 +499,21 @@ export default function ProductFormDialog({
                             />
                           </div>
                         )}
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm text-muted-foreground whitespace-nowrap">Limite por pedido</span>
+                        <Input
+                          type="number"
+                          min="0"
+                          value={addon.max_items}
+                          onChange={(e) =>
+                            updateAddon(index, "max_items", parseInt(e.target.value) || 0)
+                          }
+                          placeholder="0"
+                          className="h-9 w-20"
+                        />
+                        <span className="text-xs text-muted-foreground">(0 = ilimitado)</span>
                       </div>
                     </div>
                   );
