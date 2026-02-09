@@ -1,29 +1,16 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useOutletContext } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Plus, Pencil, Trash2, GripVertical } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { Plus, Search, LayoutList, LayoutGrid } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { useSortOrder } from "@/hooks/useSortOrder";
 import ProductFormDialog from "@/components/admin/ProductFormDialog";
-import {
-  DndContext,
-  closestCenter,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from "@dnd-kit/core";
-import {
-  arrayMove,
-  SortableContext,
-  sortableKeyboardCoordinates,
-  useSortable,
-  rectSortingStrategy,
-} from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
+import { ProductStats } from "@/components/admin/ProductStats";
+import { InlineCategories, type Category } from "@/components/admin/InlineCategories";
+import { ProductTable } from "@/components/admin/ProductTable";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
 
 interface Product {
@@ -40,93 +27,19 @@ interface Product {
   is_featured?: boolean;
 }
 
-interface Category {
-  id: string;
-  name: string;
-}
-
-interface SortableProductCardProps {
-  product: Product;
-  onEdit: (p: Product) => void;
-  onDelete: (id: string) => void;
-}
-
-function SortableProductCard({ product, onEdit, onDelete }: SortableProductCardProps) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: product.id });
-
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    zIndex: isDragging ? 10 : undefined,
-  };
-
-  return (
-    <div ref={setNodeRef} style={style}>
-      <Card className={`overflow-hidden ${!product.is_active ? "opacity-50" : ""} ${isDragging ? "shadow-lg ring-2 ring-primary/20 opacity-80" : ""}`}>
-        <div className="relative aspect-video bg-muted flex items-center justify-center overflow-hidden">
-          {product.image_url ? (
-            <img src={product.image_url} alt={product.name} className="w-full h-full object-cover" />
-          ) : (
-            <span className="text-4xl">{product.emoji || "🍽️"}</span>
-          )}
-          <button
-            {...attributes}
-            {...listeners}
-            className="absolute top-2 left-2 cursor-grab active:cursor-grabbing touch-none rounded-md bg-background/70 backdrop-blur-sm p-1.5 hover:bg-background/90 transition-colors"
-            aria-label="Arrastar para reordenar"
-          >
-            <GripVertical className="h-4 w-4 text-foreground/60" />
-          </button>
-        </div>
-        <CardContent className="p-4 space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-muted-foreground">{product.category_name || "Sem categoria"}</span>
-            {product.promotional_tag && (
-              <span className="text-xs bg-primary/10 text-primary px-1.5 py-0.5 rounded-full font-medium">
-                {product.promotional_tag}
-              </span>
-            )}
-            {product.is_featured && (
-              <span className="text-xs">⭐</span>
-            )}
-          </div>
-          <div className="font-medium">{product.name}</div>
-          <div className="font-display font-bold text-primary">R$ {product.price.toFixed(2)}</div>
-          <div className="flex items-center gap-2 pt-2">
-            <Button variant="outline" size="sm" onClick={() => onEdit(product)}>
-              <Pencil className="h-3 w-3 mr-1" /> Editar
-            </Button>
-            <Button variant="ghost" size="sm" className="text-destructive" onClick={() => onDelete(product.id)}>
-              <Trash2 className="h-3 w-3" />
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
 export default function ProdutosPage() {
   const { store } = useOutletContext<{ store: CurrentStore }>();
   const { toast } = useToast();
-  const { updateSortOrder } = useSortOrder("store_products");
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
-  );
+  // Filters
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [hideUnavailable, setHideUnavailable] = useState(false);
 
   const fetchData = async () => {
     if (!store) return;
@@ -134,19 +47,32 @@ export default function ProdutosPage() {
 
     const [{ data: prods }, { data: cats }] = await Promise.all([
       supabase.from("store_products").select("*").eq("store_id", store.id).order("sort_order"),
-      supabase.from("store_categories").select("id, name").eq("store_id", store.id).order("sort_order"),
+      supabase.from("store_categories").select("*").eq("store_id", store.id).order("sort_order"),
     ]);
 
     const catMap = new Map<string, string>();
     (cats || []).forEach((c: any) => catMap.set(c.id, c.name));
 
-    setCategories((cats || []) as Category[]);
-    setProducts(
-      (prods || []).map((p: any) => ({
-        ...p,
-        category_name: p.category_id ? catMap.get(p.category_id) : undefined,
-      }))
+    const mappedProducts = (prods || []).map((p: any) => ({
+      ...p,
+      category_name: p.category_id ? catMap.get(p.category_id) : undefined,
+    }));
+
+    // Count products per category
+    const countMap = new Map<string, number>();
+    mappedProducts.forEach((p: Product) => {
+      if (p.category_id) {
+        countMap.set(p.category_id, (countMap.get(p.category_id) || 0) + 1);
+      }
+    });
+
+    setCategories(
+      (cats || []).map((c: any) => ({
+        ...c,
+        product_count: countMap.get(c.id) || 0,
+      })) as Category[]
     );
+    setProducts(mappedProducts);
     setLoading(false);
   };
 
@@ -154,16 +80,34 @@ export default function ProdutosPage() {
     fetchData();
   }, [store]);
 
-  const handleDragEnd = async (event: DragEndEvent) => {
-    const { active, over } = event;
-    if (!over || active.id === over.id) return;
+  // Stats
+  const stats = useMemo(() => {
+    const total = products.length;
+    const available = products.filter((p) => p.is_active).length;
+    const unavailable = total - available;
+    const featured = products.filter((p) => p.is_featured).length;
+    return { total, available, unavailable, featured };
+  }, [products]);
 
-    const oldIndex = products.findIndex((p) => p.id === active.id);
-    const newIndex = products.findIndex((p) => p.id === over.id);
-    const reordered = arrayMove(products, oldIndex, newIndex);
-    setProducts(reordered);
-    await updateSortOrder(reordered);
-  };
+  // Filtered products
+  const filteredProducts = useMemo(() => {
+    let result = products;
+    if (selectedCategory) {
+      result = result.filter((p) => p.category_id === selectedCategory);
+    }
+    if (hideUnavailable) {
+      result = result.filter((p) => p.is_active);
+    }
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      result = result.filter(
+        (p) =>
+          p.name.toLowerCase().includes(q) ||
+          (p.description && p.description.toLowerCase().includes(q))
+      );
+    }
+    return result;
+  }, [products, selectedCategory, hideUnavailable, searchQuery]);
 
   const openNew = () => {
     setEditing(null);
@@ -185,6 +129,14 @@ export default function ProdutosPage() {
     }
   };
 
+  const handleToggleActive = async (p: Product) => {
+    const { error } = await supabase
+      .from("store_products")
+      .update({ is_active: !p.is_active })
+      .eq("id", p.id);
+    if (!error) fetchData();
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -195,41 +147,60 @@ export default function ProdutosPage() {
 
   return (
     <div className="space-y-6">
+      {/* Header */}
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="font-display text-3xl font-bold">Produtos</h1>
-          <p className="text-muted-foreground">Arraste para reordenar os produtos</p>
-        </div>
+        <h1 className="font-display text-3xl font-bold">Produtos</h1>
         <Button onClick={openNew}>
           <Plus className="mr-2 h-4 w-4" /> Novo Produto
         </Button>
       </div>
 
-      {products.length === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center space-y-3">
-            <p className="text-muted-foreground">Nenhum produto cadastrado ainda.</p>
-            <Button onClick={openNew}>
-              <Plus className="mr-2 h-4 w-4" /> Adicionar Primeiro Produto
-            </Button>
-          </CardContent>
-        </Card>
-      ) : (
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-          <SortableContext items={products.map((p) => p.id)} strategy={rectSortingStrategy}>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {products.map((p) => (
-                <SortableProductCard
-                  key={p.id}
-                  product={p}
-                  onEdit={openEdit}
-                  onDelete={handleDelete}
-                />
-              ))}
-            </div>
-          </SortableContext>
-        </DndContext>
-      )}
+      {/* Stats */}
+      <ProductStats {...stats} />
+
+      {/* Categories inline */}
+      <InlineCategories
+        categories={categories}
+        storeId={store.id}
+        selectedCategory={selectedCategory}
+        onSelectCategory={setSelectedCategory}
+        onCategoriesChanged={fetchData}
+      />
+
+      {/* Search & filter toolbar */}
+      <div className="flex items-center gap-4 flex-wrap">
+        <div className="relative flex-1 min-w-[200px] max-w-md">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Pesquisar produtos..."
+            className="pl-9"
+          />
+        </div>
+        <div className="flex items-center gap-2">
+          <Switch
+            checked={hideUnavailable}
+            onCheckedChange={setHideUnavailable}
+            id="hide-unavailable"
+          />
+          <label htmlFor="hide-unavailable" className="text-sm text-muted-foreground cursor-pointer">
+            Ocultar indisponíveis
+          </label>
+        </div>
+      </div>
+
+      {/* Product table */}
+      <Card>
+        <CardContent className="p-0">
+          <ProductTable
+            products={filteredProducts}
+            onEdit={openEdit}
+            onDelete={handleDelete}
+            onToggleActive={handleToggleActive}
+          />
+        </CardContent>
+      </Card>
 
       <ProductFormDialog
         open={dialogOpen}
