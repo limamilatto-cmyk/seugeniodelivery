@@ -16,6 +16,7 @@ import {
   Printer,
   Bike,
   MessageCircle,
+  Check,
   ChevronRight,
 } from "lucide-react";
 import type { OrderStatus } from "@/types/delivery";
@@ -88,7 +89,17 @@ export function OrderDetailPanel({
 
         {/* Action buttons */}
         <div className="flex items-center justify-center gap-2 flex-wrap pt-1">
-          {NEXT_STATUS[order.status as OrderStatus] && (
+          {order.status === "novo" && (
+            <Button
+              size="sm"
+              className="bg-success text-success-foreground hover:bg-success/90"
+              onClick={() => onAdvanceStatus(order)}
+            >
+              <Check className="mr-1 h-3.5 w-3.5" />
+              Aceitar Pedido
+            </Button>
+          )}
+          {order.status !== "novo" && NEXT_STATUS[order.status as OrderStatus] && (
             <Button
               size="sm"
               onClick={() => onAdvanceStatus(order)}
