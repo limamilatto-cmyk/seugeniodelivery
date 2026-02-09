@@ -1,25 +1,47 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useOutletContext } from "react-router-dom";
-import { usePhase4 } from "@/contexts/Phase4Context";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Separator } from "@/components/ui/separator";
-import { Store, Clock, MapPin, Phone, DollarSign, Users, Bell, Shield, Link2, Copy, Check, ExternalLink, Upload, ImageIcon, Trash2 } from "lucide-react";
+import { Store, Clock, MapPin, Phone, DollarSign, Bell, Shield, Link2, Copy, Check, ExternalLink, Upload, ImageIcon, Trash2, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
 
+interface StoreForm {
+  name: string;
+  phone: string;
+  address: string;
+  opening_hours: string;
+  estimated_prep_time: string;
+  min_order: number;
+  delivery_active: boolean;
+  pickup_active: boolean;
+  description: string;
+}
+
 export default function ConfiguracoesPage() {
   const { store } = useOutletContext<{ store: CurrentStore }>();
-  const { storeSettings, updateStoreSettings } = usePhase4();
   const { toast } = useToast();
-  const [form, setForm] = useState(storeSettings);
+
+  const [form, setForm] = useState<StoreForm>({
+    name: store?.name || "",
+    phone: store?.phone || "",
+    address: store?.address || "",
+    opening_hours: store?.opening_hours || "",
+    estimated_prep_time: store?.estimated_prep_time || "",
+    min_order: store?.min_order || 0,
+    delivery_active: store?.delivery_active ?? true,
+    pickup_active: store?.pickup_active ?? true,
+    description: store?.description || "",
+  });
+
   const [copied, setCopied] = useState(false);
   const [logoUrl, setLogoUrl] = useState<string | null>(store?.logo_url || null);
   const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [notifConfig, setNotifConfig] = useState({
     newOrder: true,
@@ -27,6 +49,24 @@ export default function ConfiguracoesPage() {
     lowStock: true,
     newReview: false,
   });
+
+  // Sync form when store changes
+  useEffect(() => {
+    if (store) {
+      setForm({
+        name: store.name || "",
+        phone: store.phone || "",
+        address: store.address || "",
+        opening_hours: store.opening_hours || "",
+        estimated_prep_time: store.estimated_prep_time || "",
+        min_order: store.min_order || 0,
+        delivery_active: store.delivery_active ?? true,
+        pickup_active: store.pickup_active ?? true,
+        description: store.description || "",
+      });
+      setLogoUrl(store.logo_url || null);
+    }
+  }, [store]);
 
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -46,7 +86,6 @@ export default function ConfiguracoesPage() {
     const ext = file.name.split(".").pop();
     const filePath = `logos/${store.id}/logo.${ext}`;
 
-    // Remove old logo if exists
     await supabase.storage.from("product-images").remove([filePath]);
 
     const { error: uploadError } = await supabase.storage
@@ -97,9 +136,31 @@ export default function ConfiguracoesPage() {
     setUploading(false);
   };
 
-  const handleSave = () => {
-    updateStoreSettings(form);
-    toast({ title: "Configurações salvas com sucesso!" });
+  const handleSave = async () => {
+    if (!store) return;
+    setSaving(true);
+
+    const { error } = await supabase
+      .from("stores")
+      .update({
+        name: form.name,
+        phone: form.phone || null,
+        address: form.address || null,
+        opening_hours: form.opening_hours || null,
+        estimated_prep_time: form.estimated_prep_time || null,
+        min_order: form.min_order,
+        delivery_active: form.delivery_active,
+        pickup_active: form.pickup_active,
+        description: form.description || null,
+      })
+      .eq("id", store.id);
+
+    if (error) {
+      toast({ title: "Erro ao salvar", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Configurações salvas com sucesso!", description: "As alterações já estão visíveis no cardápio." });
+    }
+    setSaving(false);
   };
 
   const storeUrl = store ? `${window.location.origin}/${store.slug}` : "";
@@ -159,7 +220,6 @@ export default function ConfiguracoesPage() {
             A logo aparece no cardápio público da sua loja. Recomendado: imagem quadrada, até 2MB.
           </p>
           <div className="flex items-center gap-6">
-            {/* Preview */}
             <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border-2 border-dashed border-muted-foreground/30 bg-muted/50 overflow-hidden">
               {logoUrl ? (
                 <img src={logoUrl} alt="Logo da loja" className="h-full w-full object-cover rounded-xl" />
@@ -167,7 +227,6 @@ export default function ConfiguracoesPage() {
                 <ImageIcon className="h-8 w-8 text-muted-foreground/50" />
               )}
             </div>
-            {/* Actions */}
             <div className="flex flex-col gap-2">
               <input
                 ref={fileInputRef}
@@ -215,23 +274,23 @@ export default function ConfiguracoesPage() {
             </div>
             <div className="grid gap-2">
               <Label className="flex items-center gap-1"><Phone className="h-3 w-3" />Telefone</Label>
-              <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+              <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="(11) 99999-0000" />
             </div>
             <div className="grid gap-2">
               <Label className="flex items-center gap-1"><MapPin className="h-3 w-3" />Endereço</Label>
-              <Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
+              <Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder="Rua, número - Bairro" />
             </div>
             <div className="grid gap-2">
               <Label className="flex items-center gap-1"><Clock className="h-3 w-3" />Horário de Funcionamento</Label>
-              <Input value={form.openingHours} onChange={(e) => setForm({ ...form, openingHours: e.target.value })} />
+              <Input value={form.opening_hours} onChange={(e) => setForm({ ...form, opening_hours: e.target.value })} placeholder="08:00 - 22:00" />
             </div>
             <div className="grid gap-2">
               <Label className="flex items-center gap-1"><Clock className="h-3 w-3" />Tempo Estimado de Preparo</Label>
-              <Input value={form.estimatedPrepTime} onChange={(e) => setForm({ ...form, estimatedPrepTime: e.target.value })} />
+              <Input value={form.estimated_prep_time} onChange={(e) => setForm({ ...form, estimated_prep_time: e.target.value })} placeholder="25-40 min" />
             </div>
             <div className="grid gap-2">
               <Label className="flex items-center gap-1"><DollarSign className="h-3 w-3" />Pedido Mínimo (R$)</Label>
-              <Input type="number" value={form.minOrder} onChange={(e) => setForm({ ...form, minOrder: Number(e.target.value) })} />
+              <Input type="number" value={form.min_order} onChange={(e) => setForm({ ...form, min_order: Number(e.target.value) })} />
             </div>
           </CardContent>
         </Card>
@@ -248,14 +307,14 @@ export default function ConfiguracoesPage() {
                   <p className="font-medium">Delivery</p>
                   <p className="text-sm text-muted-foreground">Aceitar pedidos para entrega</p>
                 </div>
-                <Switch checked={form.deliveryActive} onCheckedChange={(v) => setForm({ ...form, deliveryActive: v })} />
+                <Switch checked={form.delivery_active} onCheckedChange={(v) => setForm({ ...form, delivery_active: v })} />
               </div>
               <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
                 <div>
                   <p className="font-medium">Retirada no Local</p>
                   <p className="text-sm text-muted-foreground">Aceitar pedidos para retirada</p>
                 </div>
-                <Switch checked={form.pickupActive} onCheckedChange={(v) => setForm({ ...form, pickupActive: v })} />
+                <Switch checked={form.pickup_active} onCheckedChange={(v) => setForm({ ...form, pickup_active: v })} />
               </div>
             </CardContent>
           </Card>
@@ -312,7 +371,10 @@ export default function ConfiguracoesPage() {
       </div>
 
       <div className="flex justify-end">
-        <Button size="lg" onClick={handleSave}>Salvar Configurações</Button>
+        <Button size="lg" onClick={handleSave} disabled={saving}>
+          {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          {saving ? "Salvando..." : "Salvar Configurações"}
+        </Button>
       </div>
     </div>
   );
