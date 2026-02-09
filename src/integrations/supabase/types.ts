@@ -487,8 +487,10 @@ export type Database = {
           id: string
           image_url: string | null
           is_active: boolean
+          is_featured: boolean
           name: string
           price: number
+          promotional_tag: string | null
           sort_order: number
           store_id: string
           updated_at: string
@@ -501,8 +503,10 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean
+          is_featured?: boolean
           name: string
           price?: number
+          promotional_tag?: string | null
           sort_order?: number
           store_id: string
           updated_at?: string
@@ -515,8 +519,10 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean
+          is_featured?: boolean
           name?: string
           price?: number
+          promotional_tag?: string | null
           sort_order?: number
           store_id?: string
           updated_at?: string

@@ -2,19 +2,10 @@ import { useState, useEffect } from "react";
 import { useOutletContext } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Plus, Pencil, Trash2, X, Check } from "lucide-react";
+import { Plus, Pencil, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import { Switch } from "@/components/ui/switch";
+import ProductFormDialog from "@/components/admin/ProductFormDialog";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
 
 interface Product {
@@ -23,9 +14,12 @@ interface Product {
   description: string | null;
   price: number;
   emoji: string | null;
+  image_url: string | null;
   is_active: boolean;
   category_id: string | null;
   category_name?: string;
+  promotional_tag?: string | null;
+  is_featured?: boolean;
 }
 
 interface Category {
@@ -41,15 +35,6 @@ export default function ProdutosPage() {
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
-
-  // Form state
-  const [formName, setFormName] = useState("");
-  const [formDesc, setFormDesc] = useState("");
-  const [formPrice, setFormPrice] = useState("");
-  const [formEmoji, setFormEmoji] = useState("🍽️");
-  const [formActive, setFormActive] = useState(true);
-  const [formCategoryId, setFormCategoryId] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
 
   const fetchData = async () => {
     if (!store) return;
@@ -79,59 +64,12 @@ export default function ProdutosPage() {
 
   const openNew = () => {
     setEditing(null);
-    setFormName("");
-    setFormDesc("");
-    setFormPrice("");
-    setFormEmoji("🍽️");
-    setFormActive(true);
-    setFormCategoryId(null);
     setDialogOpen(true);
   };
 
   const openEdit = (p: Product) => {
     setEditing(p);
-    setFormName(p.name);
-    setFormDesc(p.description || "");
-    setFormPrice(p.price.toString());
-    setFormEmoji(p.emoji || "🍽️");
-    setFormActive(p.is_active);
-    setFormCategoryId(p.category_id);
     setDialogOpen(true);
-  };
-
-  const handleSave = async () => {
-    if (!formName.trim() || !formPrice) return;
-    setSaving(true);
-
-    const data = {
-      store_id: store.id,
-      name: formName.trim(),
-      description: formDesc.trim() || null,
-      price: parseFloat(formPrice),
-      emoji: formEmoji || "🍽️",
-      is_active: formActive,
-      category_id: formCategoryId,
-    };
-
-    if (editing) {
-      const { error } = await supabase.from("store_products").update(data).eq("id", editing.id);
-      if (error) {
-        toast({ title: "Erro ao atualizar", description: error.message, variant: "destructive" });
-      } else {
-        toast({ title: "Produto atualizado!" });
-      }
-    } else {
-      const { error } = await supabase.from("store_products").insert(data);
-      if (error) {
-        toast({ title: "Erro ao criar", description: error.message, variant: "destructive" });
-      } else {
-        toast({ title: "Produto criado!" });
-      }
-    }
-
-    setSaving(false);
-    setDialogOpen(false);
-    fetchData();
   };
 
   const handleDelete = async (id: string) => {
@@ -177,11 +115,25 @@ export default function ProdutosPage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {products.map((p) => (
             <Card key={p.id} className={`overflow-hidden ${!p.is_active ? "opacity-50" : ""}`}>
-              <div className="aspect-video bg-muted flex items-center justify-center">
-                <span className="text-4xl">{p.emoji || "🍽️"}</span>
+              <div className="aspect-video bg-muted flex items-center justify-center overflow-hidden">
+                {p.image_url ? (
+                  <img src={p.image_url} alt={p.name} className="w-full h-full object-cover" />
+                ) : (
+                  <span className="text-4xl">{p.emoji || "🍽️"}</span>
+                )}
               </div>
               <CardContent className="p-4 space-y-1">
-                <div className="text-xs text-muted-foreground">{p.category_name || "Sem categoria"}</div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-muted-foreground">{p.category_name || "Sem categoria"}</span>
+                  {p.promotional_tag && (
+                    <span className="text-xs bg-primary/10 text-primary px-1.5 py-0.5 rounded-full font-medium">
+                      {p.promotional_tag}
+                    </span>
+                  )}
+                  {p.is_featured && (
+                    <span className="text-xs">⭐</span>
+                  )}
+                </div>
                 <div className="font-medium">{p.name}</div>
                 <div className="font-display font-bold text-primary">R$ {p.price.toFixed(2)}</div>
                 <div className="flex items-center gap-2 pt-2">
@@ -198,59 +150,14 @@ export default function ProdutosPage() {
         </div>
       )}
 
-      {/* Product Dialog */}
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{editing ? "Editar Produto" : "Novo Produto"}</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label>Nome</Label>
-              <Input value={formName} onChange={(e) => setFormName(e.target.value)} placeholder="Nome do produto" />
-            </div>
-            <div className="space-y-2">
-              <Label>Descrição</Label>
-              <Input value={formDesc} onChange={(e) => setFormDesc(e.target.value)} placeholder="Descrição breve" />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Preço (R$)</Label>
-                <Input type="number" step="0.01" value={formPrice} onChange={(e) => setFormPrice(e.target.value)} placeholder="0.00" />
-              </div>
-              <div className="space-y-2">
-                <Label>Emoji</Label>
-                <Input value={formEmoji} onChange={(e) => setFormEmoji(e.target.value)} placeholder="🍽️" />
-              </div>
-            </div>
-            {categories.length > 0 && (
-              <div className="space-y-2">
-                <Label>Categoria</Label>
-                <select
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                  value={formCategoryId || ""}
-                  onChange={(e) => setFormCategoryId(e.target.value || null)}
-                >
-                  <option value="">Sem categoria</option>
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>{c.name}</option>
-                  ))}
-                </select>
-              </div>
-            )}
-            <div className="flex items-center gap-2">
-              <Switch checked={formActive} onCheckedChange={setFormActive} />
-              <Label>Produto ativo</Label>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancelar</Button>
-            <Button onClick={handleSave} disabled={saving || !formName.trim() || !formPrice}>
-              {saving ? "Salvando..." : editing ? "Salvar" : "Criar"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ProductFormDialog
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        editing={editing}
+        categories={categories}
+        storeId={store.id}
+        onSaved={fetchData}
+      />
     </div>
   );
 }
