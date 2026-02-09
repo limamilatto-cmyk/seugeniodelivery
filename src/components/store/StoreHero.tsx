@@ -26,17 +26,7 @@ export function StoreHero({
   pickupActive = true,
   isStoreActive = true,
 }: StoreHeroProps) {
-  // Simple open check based on current time vs opening_hours (e.g. "08:00 - 22:00")
-  const isOpen = (() => {
-    if (!openingHours) return null;
-    const match = openingHours.match(/(\d{2}):(\d{2})\s*-\s*(\d{2}):(\d{2})/);
-    if (!match) return null;
-    const now = new Date();
-    const currentMinutes = now.getHours() * 60 + now.getMinutes();
-    const openMinutes = parseInt(match[1]) * 60 + parseInt(match[2]);
-    const closeMinutes = parseInt(match[3]) * 60 + parseInt(match[4]);
-    return currentMinutes >= openMinutes && currentMinutes <= closeMinutes;
-  })();
+  // Status is now controlled by the admin toggle (isStoreActive)
 
   return (
     <div className="relative w-full">
@@ -113,7 +103,7 @@ export function StoreHero({
             </button>
           </div>
 
-          {/* Store active status */}
+          {/* Store active status — admin toggle is the primary control */}
           {!isStoreActive ? (
             <div className="mt-3 flex items-center gap-2 rounded-full bg-destructive/10 px-4 py-1.5">
               <div className="h-2.5 w-2.5 rounded-full bg-destructive animate-pulse" />
@@ -122,22 +112,10 @@ export function StoreHero({
               </span>
             </div>
           ) : (
-            <>
-              {isOpen !== null && (
-                <div className="mt-3 flex items-center gap-1.5">
-                  <div className={`h-2 w-2 rounded-full ${isOpen ? "bg-green-500" : "bg-destructive"}`} />
-                  <span className={`text-sm font-medium ${isOpen ? "text-green-600" : "text-destructive"}`}>
-                    {isOpen ? "Aberto agora" : "Fechado"}
-                  </span>
-                </div>
-              )}
-              {isOpen === null && (
-                <div className="mt-3 flex items-center gap-1.5">
-                  <div className="h-2 w-2 rounded-full bg-green-500" />
-                  <span className="text-sm font-medium text-green-600">Aberto</span>
-                </div>
-              )}
-            </>
+            <div className="mt-3 flex items-center gap-1.5">
+              <div className="h-2 w-2 rounded-full bg-green-500" />
+              <span className="text-sm font-medium text-green-600">Aberto agora</span>
+            </div>
           )}
         </div>
       </div>
