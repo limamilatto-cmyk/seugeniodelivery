@@ -470,7 +470,7 @@ export default function PedidosPage() {
       {/* Main content: List + Detail Panel */}
       <div className="flex gap-5">
         {/* Order list */}
-        <div className="flex-1 space-y-2 min-w-0">
+        <div className="flex-1 space-y-2 min-w-0 max-h-[calc(100vh-340px)] overflow-y-auto pr-1">
           {filteredOrders.length === 0 ? (
             <div className="flex items-center justify-center h-40 rounded-lg border-2 border-dashed text-sm text-muted-foreground">
               Nenhum pedido encontrado.
