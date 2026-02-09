@@ -47,7 +47,7 @@ export function OrderListItem({ order, isSelected, onClick, onPrint }: OrderList
     <div
       onClick={onClick}
       className={cn(
-        "flex items-center gap-2 rounded-lg border px-3 py-2.5 cursor-pointer transition-all hover:shadow-sm",
+        "flex items-center gap-1.5 rounded-lg border px-2.5 py-2 cursor-pointer transition-all hover:shadow-sm text-xs",
         isSelected
           ? "border-primary bg-primary/5 shadow-sm"
           : "border-border bg-card hover:border-primary/20"
