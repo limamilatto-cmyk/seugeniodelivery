@@ -93,10 +93,10 @@ function SidebarSection({ label, items }: SidebarSectionProps) {
                 <NavLink
                   to={item.url}
                   end={item.url === "/admin"}
-                  className="flex items-center gap-3 rounded-lg px-3 py-2 text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                  className="group flex items-center gap-3 rounded-lg px-3 py-2 text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                   activeClassName="bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary hover:text-sidebar-primary-foreground"
                 >
-                  <item.icon className={`h-4 w-4 shrink-0 ${item.color}`} />
+                  <item.icon className={`h-4 w-4 shrink-0 ${item.color} transition-transform duration-200 group-hover:scale-125`} />
                   <span>{item.title}</span>
                 </NavLink>
               </SidebarMenuButton>
