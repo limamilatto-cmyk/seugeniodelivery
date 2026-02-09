@@ -8,6 +8,13 @@ interface SelectedAddon {
   qty: number;
 }
 
+interface SecondFlavor {
+  id: string;
+  name: string;
+  price: number;
+  emoji: string | null;
+}
+
 interface CartItem {
   cartKey: string;
   id: string;
@@ -17,6 +24,7 @@ interface CartItem {
   emoji: string;
   addons: SelectedAddon[];
   addonsTotal: number;
+  secondFlavor?: SecondFlavor;
 }
 
 interface StoreCartOverlayProps {
@@ -54,7 +62,11 @@ export function StoreCartOverlay({ cart, cartTotal, onUpdateQty, onClose, onChec
                   <div className="flex items-center gap-3 min-w-0">
                     <span className="text-xl shrink-0">{item.emoji}</span>
                     <div className="min-w-0">
-                      <div className="text-sm font-medium text-foreground truncate">{item.name}</div>
+                      <div className="text-sm font-medium text-foreground truncate">
+                        {item.secondFlavor
+                          ? `½ ${item.name} + ½ ${item.secondFlavor.name}`
+                          : item.name}
+                      </div>
                       <div className="text-xs text-muted-foreground">
                         R$ {(item.price + item.addonsTotal).toFixed(2)}
                       </div>
