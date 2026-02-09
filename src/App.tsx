@@ -10,6 +10,7 @@ import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { SuperAdminLayout } from "@/components/superadmin/SuperAdminLayout";
 import AuthPage from "@/pages/AuthPage";
+import LandingPage from "@/pages/LandingPage";
 import CreateStorePage from "@/pages/CreateStorePage";
 import StorePage from "@/pages/StorePage";
 import CheckoutPage from "@/pages/CheckoutPage";
@@ -104,7 +105,7 @@ const App = () => (
                 <Route path="/:slug/meus-pedidos" element={<MyOrdersPage />} />
 
                 {/* Fallback */}
-                <Route path="/" element={<AuthPage />} />
+                <Route path="/" element={<LandingPage />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </BrowserRouter>
