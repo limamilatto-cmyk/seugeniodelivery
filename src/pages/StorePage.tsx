@@ -9,6 +9,7 @@ import { StoreHero } from "@/components/store/StoreHero";
 import { StoreCategories } from "@/components/store/StoreCategories";
 import { StoreProductCard } from "@/components/store/StoreProductCard";
 import { StoreCartOverlay } from "@/components/store/StoreCartOverlay";
+import { StoreProductModal } from "@/components/store/StoreProductModal";
 
 interface StoreData {
   id: string;
@@ -37,12 +38,22 @@ interface ProductData {
   category_id: string | null;
 }
 
+interface SelectedAddon {
+  id: string;
+  name: string;
+  price: number;
+  qty: number;
+}
+
 interface CartItem {
+  cartKey: string;
   id: string;
   name: string;
   price: number;
   qty: number;
   emoji: string;
+  addons: SelectedAddon[];
+  addonsTotal: number;
 }
 
 export default function StorePage() {
@@ -57,6 +68,7 @@ export default function StorePage() {
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState<ProductData | null>(null);
 
   useEffect(() => {
     if (!slug) return;
@@ -142,17 +154,38 @@ export default function StorePage() {
     return matchCategory && matchSearch;
   });
 
-  const addToCart = (product: ProductData) => {
+  const addToCart = (product: ProductData, addons: SelectedAddon[], qty: number) => {
+    // Create a unique key based on product + addons combination
+    const addonKey = addons.map((a) => `${a.id}:${a.qty}`).sort().join("|");
+    const cartKey = `${product.id}__${addonKey}`;
+    const addonsTotal = addons.reduce((sum, a) => sum + a.price * a.qty, 0);
+
     setCart((prev) => {
-      const exists = prev.find((i) => i.id === product.id);
-      if (exists) return prev.map((i) => (i.id === product.id ? { ...i, qty: i.qty + 1 } : i));
-      return [...prev, { id: product.id, name: product.name, price: product.price, qty: 1, emoji: product.emoji || "🍽️" }];
+      const existing = prev.find((i) => i.cartKey === cartKey);
+      if (existing) {
+        return prev.map((i) =>
+          i.cartKey === cartKey ? { ...i, qty: i.qty + qty } : i
+        );
+      }
+      return [
+        ...prev,
+        {
+          cartKey,
+          id: product.id,
+          name: product.name,
+          price: product.price,
+          qty,
+          emoji: product.emoji || "🍽️",
+          addons,
+          addonsTotal,
+        },
+      ];
     });
   };
 
-  const updateQty = (id: string, delta: number) => {
+  const updateQty = (cartKey: string, delta: number) => {
     setCart((prev) =>
-      prev.map((i) => (i.id === id ? { ...i, qty: i.qty + delta } : i)).filter((i) => i.qty > 0)
+      prev.map((i) => (i.cartKey === cartKey ? { ...i, qty: i.qty + delta } : i)).filter((i) => i.qty > 0)
     );
   };
 
@@ -161,7 +194,7 @@ export default function StorePage() {
     navigate(`/${slug}/checkout`, { state: { cart, storeId: storeData?.id, storeName: storeData?.name } });
   };
 
-  const cartTotal = cart.reduce((sum, i) => sum + i.price * i.qty, 0);
+  const cartTotal = cart.reduce((sum, i) => sum + (i.price + i.addonsTotal) * i.qty, 0);
   const cartCount = cart.reduce((sum, i) => sum + i.qty, 0);
 
   return (
@@ -230,11 +263,24 @@ export default function StorePage() {
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
             {filtered.map((p) => (
-              <StoreProductCard key={p.id} product={p} onAdd={() => addToCart(p)} />
+              <StoreProductCard
+                key={p.id}
+                product={p}
+                onAdd={() => setSelectedProduct(p)}
+              />
             ))}
           </div>
         )}
       </div>
+
+      {/* Product detail modal */}
+      {selectedProduct && (
+        <StoreProductModal
+          product={selectedProduct}
+          onClose={() => setSelectedProduct(null)}
+          onAddToCart={addToCart}
+        />
+      )}
 
       {/* Cart overlay */}
       {showCart && (
