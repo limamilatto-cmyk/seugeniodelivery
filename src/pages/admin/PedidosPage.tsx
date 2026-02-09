@@ -1,9 +1,9 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useOutletContext } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { Search, RefreshCw, Printer, User } from "lucide-react";
+import { Search, RefreshCw, Printer, User, ChevronLeft, ChevronRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useThermalPrinter, type OrderToPrint } from "@/hooks/useThermalPrinter";
@@ -66,6 +66,8 @@ export default function PedidosPage() {
   const [filterOrigin, setFilterOrigin] = useState<string>("todos");
   const [searchQuery, setSearchQuery] = useState("");
   const [hideCompleted, setHideCompleted] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const ITEMS_PER_PAGE = 20;
   const [autoPrint, setAutoPrint] = useState(() => {
     try { return localStorage.getItem("autoPrint") === "true"; } catch { return false; }
   });
@@ -328,28 +330,44 @@ export default function PedidosPage() {
   }));
 
   // Filtered orders
-  let filteredOrders = orders;
+  const filteredOrders = useMemo(() => {
+    let result = orders;
 
-  if (hideCompleted) {
-    filteredOrders = filteredOrders.filter((o) => o.status !== "entregue" && o.status !== "cancelado");
-  }
+    if (hideCompleted) {
+      result = result.filter((o) => o.status !== "entregue" && o.status !== "cancelado");
+    }
 
-  if (filterStatus !== "todos") {
-    filteredOrders = filteredOrders.filter((o) => o.status === filterStatus);
-  }
+    if (filterStatus !== "todos") {
+      result = result.filter((o) => o.status === filterStatus);
+    }
 
-  if (filterOrigin !== "todos") {
-    filteredOrders = filteredOrders.filter((o) => o.origin === filterOrigin);
-  }
+    if (filterOrigin !== "todos") {
+      result = result.filter((o) => o.origin === filterOrigin);
+    }
 
-  if (searchQuery.trim()) {
-    const q = searchQuery.toLowerCase();
-    filteredOrders = filteredOrders.filter(
-      (o) =>
-        o.customer_name.toLowerCase().includes(q) ||
-        String(o.order_number).includes(q)
-    );
-  }
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      result = result.filter(
+        (o) =>
+          o.customer_name.toLowerCase().includes(q) ||
+          String(o.order_number).includes(q)
+      );
+    }
+
+    return result;
+  }, [orders, hideCompleted, filterStatus, filterOrigin, searchQuery]);
+
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [filterStatus, filterOrigin, searchQuery, hideCompleted]);
+
+  // Pagination
+  const totalPages = Math.max(1, Math.ceil(filteredOrders.length / ITEMS_PER_PAGE));
+  const paginatedOrders = filteredOrders.slice(
+    (currentPage - 1) * ITEMS_PER_PAGE,
+    currentPage * ITEMS_PER_PAGE
+  );
 
   // Keep selectedOrder in sync with updated orders
   const currentSelected = selectedOrder
@@ -458,15 +476,75 @@ export default function PedidosPage() {
               Nenhum pedido encontrado.
             </div>
           ) : (
-            filteredOrders.map((order) => (
-              <OrderListItem
-                key={order.id}
-                order={order}
-                isSelected={currentSelected?.id === order.id}
-                onClick={() => setSelectedOrder(order)}
-                onPrint={() => handlePrintOrder(order)}
-              />
-            ))
+            <>
+              {paginatedOrders.map((order) => (
+                <OrderListItem
+                  key={order.id}
+                  order={order}
+                  isSelected={currentSelected?.id === order.id}
+                  onClick={() => setSelectedOrder(order)}
+                  onPrint={() => handlePrintOrder(order)}
+                />
+              ))}
+
+              {/* Pagination */}
+              {totalPages > 1 && (
+                <div className="flex items-center justify-between pt-3 border-t">
+                  <span className="text-sm text-muted-foreground">
+                    {(currentPage - 1) * ITEMS_PER_PAGE + 1}–{Math.min(currentPage * ITEMS_PER_PAGE, filteredOrders.length)} de {filteredOrders.length}
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={currentPage <= 1}
+                      onClick={() => setCurrentPage((p) => p - 1)}
+                    >
+                      <ChevronLeft className="h-4 w-4 mr-1" />
+                      Anterior
+                    </Button>
+                    {Array.from({ length: totalPages }, (_, i) => i + 1)
+                      .filter((page) => {
+                        if (totalPages <= 7) return true;
+                        if (page === 1 || page === totalPages) return true;
+                        if (Math.abs(page - currentPage) <= 1) return true;
+                        return false;
+                      })
+                      .reduce<(number | "ellipsis")[]>((acc, page, idx, arr) => {
+                        if (idx > 0 && page - (arr[idx - 1] as number) > 1) {
+                          acc.push("ellipsis");
+                        }
+                        acc.push(page);
+                        return acc;
+                      }, [])
+                      .map((item, idx) =>
+                        item === "ellipsis" ? (
+                          <span key={`e-${idx}`} className="px-2 text-muted-foreground">…</span>
+                        ) : (
+                          <Button
+                            key={item}
+                            variant={currentPage === item ? "default" : "outline"}
+                            size="sm"
+                            className="h-8 w-8 p-0"
+                            onClick={() => setCurrentPage(item as number)}
+                          >
+                            {item}
+                          </Button>
+                        )
+                      )}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={currentPage >= totalPages}
+                      onClick={() => setCurrentPage((p) => p + 1)}
+                    >
+                      Próximo
+                      <ChevronRight className="h-4 w-4 ml-1" />
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </div>
 
