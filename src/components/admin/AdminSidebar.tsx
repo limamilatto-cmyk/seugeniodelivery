@@ -127,7 +127,7 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
   };
 
   return (
-    <Sidebar className="border-r-0">
+    <Sidebar className="border-r border-sidebar-border">
       <SidebarHeader className="p-4">
         <NavLink to="/admin" className="flex items-center gap-2">
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-sidebar-primary">
