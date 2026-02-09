@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useState, useEffect, useCallback } from "react";
+import { useOutletContext } from "react-router-dom";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,14 +16,34 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ChevronRight, Clock, MapPin, Phone, User, Package } from "lucide-react";
-import { useStore } from "@/contexts/StoreContext";
+import { ChevronRight, Clock, MapPin, Phone, User, Package, RefreshCw } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 import {
-  type Order,
   type OrderStatus,
   ORDER_STATUS_LABELS,
   ORDER_STATUS_COLORS,
 } from "@/types/delivery";
+import type { CurrentStore } from "@/hooks/useCurrentStore";
+
+interface StoreOrder {
+  id: string;
+  order_number: number;
+  customer_name: string;
+  customer_phone: string | null;
+  customer_address: string | null;
+  items: any[];
+  status: string;
+  origin: string;
+  payment_method: string | null;
+  subtotal: number;
+  delivery_fee: number;
+  discount: number;
+  total: number;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
 
 const KANBAN_COLUMNS: OrderStatus[] = ["novo", "preparando", "saiu_entrega", "entregue"];
 
@@ -32,8 +53,8 @@ const NEXT_STATUS: Partial<Record<OrderStatus, OrderStatus>> = {
   saiu_entrega: "entregue",
 };
 
-function timeAgo(date: Date): string {
-  const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
+function timeAgo(dateStr: string): string {
+  const seconds = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000);
   if (seconds < 60) return `${seconds}s`;
   const minutes = Math.floor(seconds / 60);
   if (minutes < 60) return `${minutes}min`;
@@ -42,9 +63,97 @@ function timeAgo(date: Date): string {
 }
 
 export default function PedidosPage() {
-  const { orders, updateOrderStatus } = useStore();
-  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const { store } = useOutletContext<{ store: CurrentStore }>();
+  const { toast } = useToast();
+  const [orders, setOrders] = useState<StoreOrder[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedOrder, setSelectedOrder] = useState<StoreOrder | null>(null);
   const [filterStatus, setFilterStatus] = useState<string>("todos");
+
+  const fetchOrders = useCallback(async () => {
+    if (!store) return;
+    const { data, error } = await supabase
+      .from("store_orders")
+      .select("*")
+      .eq("store_id", store.id)
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      toast({ title: "Erro ao carregar pedidos", description: error.message, variant: "destructive" });
+    } else {
+      setOrders((data || []) as StoreOrder[]);
+    }
+    setLoading(false);
+  }, [store, toast]);
+
+  useEffect(() => {
+    fetchOrders();
+  }, [fetchOrders]);
+
+  // Realtime subscription for new/updated orders
+  useEffect(() => {
+    if (!store) return;
+
+    const channel = supabase
+      .channel(`admin-orders-${store.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "store_orders",
+          filter: `store_id=eq.${store.id}`,
+        },
+        () => {
+          fetchOrders();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [store, fetchOrders]);
+
+  const handleAdvanceStatus = async (order: StoreOrder) => {
+    const next = NEXT_STATUS[order.status as OrderStatus];
+    if (!next) return;
+
+    const { error } = await supabase
+      .from("store_orders")
+      .update({ status: next })
+      .eq("id", order.id);
+
+    if (error) {
+      toast({ title: "Erro ao atualizar status", description: error.message, variant: "destructive" });
+    } else {
+      // Update local state immediately
+      setOrders((prev) =>
+        prev.map((o) => (o.id === order.id ? { ...o, status: next } : o))
+      );
+      if (selectedOrder?.id === order.id) {
+        setSelectedOrder({ ...order, status: next });
+      }
+    }
+  };
+
+  const handleCancelOrder = async (order: StoreOrder) => {
+    const { error } = await supabase
+      .from("store_orders")
+      .update({ status: "cancelado" })
+      .eq("id", order.id);
+
+    if (error) {
+      toast({ title: "Erro ao cancelar", description: error.message, variant: "destructive" });
+    } else {
+      setOrders((prev) =>
+        prev.map((o) => (o.id === order.id ? { ...o, status: "cancelado" } : o))
+      );
+      if (selectedOrder?.id === order.id) {
+        setSelectedOrder({ ...order, status: "cancelado" });
+      }
+    }
+  };
 
   const filteredOrders = filterStatus === "todos"
     ? orders
@@ -53,14 +162,15 @@ export default function PedidosPage() {
   const ordersByStatus = KANBAN_COLUMNS.reduce((acc, status) => {
     acc[status] = filteredOrders.filter((o) => o.status === status);
     return acc;
-  }, {} as Record<OrderStatus, Order[]>);
+  }, {} as Record<OrderStatus, StoreOrder[]>);
 
-  const handleAdvanceStatus = (order: Order) => {
-    const next = NEXT_STATUS[order.status];
-    if (next) {
-      updateOrderStatus(order.id, next);
-    }
-  };
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -73,18 +183,23 @@ export default function PedidosPage() {
             {orders.filter((o) => o.status === "saiu_entrega").length} em entrega
           </p>
         </div>
-        <Select value={filterStatus} onValueChange={setFilterStatus}>
-          <SelectTrigger className="w-40">
-            <SelectValue placeholder="Filtrar" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="todos">Todos</SelectItem>
-            {KANBAN_COLUMNS.map((s) => (
-              <SelectItem key={s} value={s}>{ORDER_STATUS_LABELS[s]}</SelectItem>
-            ))}
-            <SelectItem value="cancelado">Cancelado</SelectItem>
-          </SelectContent>
-        </Select>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="icon" onClick={fetchOrders}>
+            <RefreshCw className="h-4 w-4" />
+          </Button>
+          <Select value={filterStatus} onValueChange={setFilterStatus}>
+            <SelectTrigger className="w-40">
+              <SelectValue placeholder="Filtrar" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todos">Todos</SelectItem>
+              {KANBAN_COLUMNS.map((s) => (
+                <SelectItem key={s} value={s}>{ORDER_STATUS_LABELS[s]}</SelectItem>
+              ))}
+              <SelectItem value="cancelado">Cancelado</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       {/* Kanban Board */}
@@ -109,23 +224,23 @@ export default function PedidosPage() {
                 >
                   <CardContent className="p-3 space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="font-display font-bold text-sm">#{order.number}</span>
+                      <span className="font-display font-bold text-sm">#{order.order_number}</span>
                       <span className="text-xs text-muted-foreground flex items-center gap-1">
-                        <Clock className="h-3 w-3" /> {timeAgo(order.createdAt)}
+                        <Clock className="h-3 w-3" /> {timeAgo(order.created_at)}
                       </span>
                     </div>
 
-                    <div className="text-sm font-medium">{order.customer}</div>
+                    <div className="text-sm font-medium">{order.customer_name}</div>
 
-                    <div className="text-xs text-muted-foreground">
-                      {order.items.map((i) => `${i.qty}× ${i.product.name}`).join(", ")}
+                    <div className="text-xs text-muted-foreground line-clamp-1">
+                      {(order.items as any[]).map((i: any) => `${i.qty}× ${i.name}`).join(", ")}
                     </div>
 
                     <div className="flex items-center justify-between pt-1">
                       <span className="font-display font-bold text-primary">
                         R$ {order.total.toFixed(2)}
                       </span>
-                      {NEXT_STATUS[order.status] && (
+                      {NEXT_STATUS[order.status as OrderStatus] && (
                         <Button
                           size="sm"
                           variant="outline"
@@ -135,7 +250,7 @@ export default function PedidosPage() {
                             handleAdvanceStatus(order);
                           }}
                         >
-                          {ORDER_STATUS_LABELS[NEXT_STATUS[order.status]!]}
+                          {ORDER_STATUS_LABELS[NEXT_STATUS[order.status as OrderStatus]!]}
                           <ChevronRight className="ml-1 h-3 w-3" />
                         </Button>
                       )}
@@ -161,9 +276,9 @@ export default function PedidosPage() {
             <>
               <DialogHeader>
                 <DialogTitle className="font-display flex items-center gap-2">
-                  Pedido #{selectedOrder.number}
-                  <Badge className={ORDER_STATUS_COLORS[selectedOrder.status]}>
-                    {ORDER_STATUS_LABELS[selectedOrder.status]}
+                  Pedido #{selectedOrder.order_number}
+                  <Badge className={ORDER_STATUS_COLORS[selectedOrder.status as OrderStatus] || "bg-muted"}>
+                    {ORDER_STATUS_LABELS[selectedOrder.status as OrderStatus] || selectedOrder.status}
                   </Badge>
                 </DialogTitle>
               </DialogHeader>
@@ -173,24 +288,27 @@ export default function PedidosPage() {
                 <div className="space-y-2">
                   <div className="flex items-center gap-2 text-sm">
                     <User className="h-4 w-4 text-muted-foreground" />
-                    <span className="font-medium">{selectedOrder.customer}</span>
+                    <span className="font-medium">{selectedOrder.customer_name}</span>
                   </div>
-                  {selectedOrder.phone && (
+                  {selectedOrder.customer_phone && (
                     <div className="flex items-center gap-2 text-sm">
                       <Phone className="h-4 w-4 text-muted-foreground" />
-                      <span>{selectedOrder.phone}</span>
+                      <span>{selectedOrder.customer_phone}</span>
                     </div>
                   )}
-                  {selectedOrder.address && (
+                  {selectedOrder.customer_address && (
                     <div className="flex items-center gap-2 text-sm">
                       <MapPin className="h-4 w-4 text-muted-foreground" />
-                      <span>{selectedOrder.address}</span>
+                      <span>{selectedOrder.customer_address}</span>
                     </div>
                   )}
                   <div className="flex items-center gap-2 text-sm">
                     <Clock className="h-4 w-4 text-muted-foreground" />
-                    <span>{selectedOrder.createdAt.toLocaleTimeString("pt-BR")}</span>
+                    <span>{new Date(selectedOrder.created_at).toLocaleTimeString("pt-BR")}</span>
                     <Badge variant="outline" className="text-xs">{selectedOrder.origin}</Badge>
+                    {selectedOrder.payment_method && (
+                      <Badge variant="outline" className="text-xs">{selectedOrder.payment_method}</Badge>
+                    )}
                   </div>
                 </div>
 
@@ -200,13 +318,13 @@ export default function PedidosPage() {
                     <Package className="h-4 w-4" /> Itens
                   </h4>
                   <div className="rounded-lg border divide-y">
-                    {selectedOrder.items.map((item, idx) => (
+                    {(selectedOrder.items as any[]).map((item: any, idx: number) => (
                       <div key={idx} className="flex items-center justify-between p-2.5 text-sm">
                         <div className="flex items-center gap-2">
-                          <span>{item.product.emoji}</span>
-                          <span>{item.qty}× {item.product.name}</span>
+                          <span>{item.emoji || "🍽️"}</span>
+                          <span>{item.qty}× {item.name}</span>
                         </div>
-                        <span className="font-medium">R$ {(item.product.price * item.qty).toFixed(2)}</span>
+                        <span className="font-medium">R$ {(item.price * item.qty).toFixed(2)}</span>
                       </div>
                     ))}
                   </div>
@@ -218,10 +336,10 @@ export default function PedidosPage() {
                     <span className="text-muted-foreground">Subtotal</span>
                     <span>R$ {selectedOrder.subtotal.toFixed(2)}</span>
                   </div>
-                  {selectedOrder.deliveryFee > 0 && (
+                  {selectedOrder.delivery_fee > 0 && (
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">Taxa de entrega</span>
-                      <span>R$ {selectedOrder.deliveryFee.toFixed(2)}</span>
+                      <span>R$ {selectedOrder.delivery_fee.toFixed(2)}</span>
                     </div>
                   )}
                   {selectedOrder.discount > 0 && (
@@ -245,29 +363,19 @@ export default function PedidosPage() {
 
                 {/* Actions */}
                 <div className="flex gap-2 pt-2">
-                  {NEXT_STATUS[selectedOrder.status] && (
+                  {NEXT_STATUS[selectedOrder.status as OrderStatus] && (
                     <Button
                       className="flex-1"
-                      onClick={() => {
-                        handleAdvanceStatus(selectedOrder);
-                        setSelectedOrder({
-                          ...selectedOrder,
-                          status: NEXT_STATUS[selectedOrder.status]!,
-                          updatedAt: new Date(),
-                        });
-                      }}
+                      onClick={() => handleAdvanceStatus(selectedOrder)}
                     >
-                      Avançar para {ORDER_STATUS_LABELS[NEXT_STATUS[selectedOrder.status]!]}
+                      Avançar para {ORDER_STATUS_LABELS[NEXT_STATUS[selectedOrder.status as OrderStatus]!]}
                       <ChevronRight className="ml-1 h-4 w-4" />
                     </Button>
                   )}
                   {selectedOrder.status !== "cancelado" && selectedOrder.status !== "entregue" && (
                     <Button
                       variant="destructive"
-                      onClick={() => {
-                        updateOrderStatus(selectedOrder.id, "cancelado");
-                        setSelectedOrder({ ...selectedOrder, status: "cancelado" });
-                      }}
+                      onClick={() => handleCancelOrder(selectedOrder)}
                     >
                       Cancelar
                     </Button>
