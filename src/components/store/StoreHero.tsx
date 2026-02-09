@@ -11,6 +11,7 @@ interface StoreHeroProps {
   openingHours?: string | null;
   deliveryActive?: boolean;
   pickupActive?: boolean;
+  isStoreActive?: boolean;
 }
 
 export function StoreHero({
@@ -23,6 +24,7 @@ export function StoreHero({
   openingHours,
   deliveryActive = true,
   pickupActive = true,
+  isStoreActive = true,
 }: StoreHeroProps) {
   // Simple open check based on current time vs opening_hours (e.g. "08:00 - 22:00")
   const isOpen = (() => {
@@ -111,14 +113,31 @@ export function StoreHero({
             </button>
           </div>
 
-          {/* Open/Closed status */}
-          {isOpen !== null && (
-            <div className="mt-3 flex items-center gap-1.5">
-              <div className={`h-2 w-2 rounded-full ${isOpen ? "bg-green-500" : "bg-destructive"}`} />
-              <span className={`text-sm font-medium ${isOpen ? "text-green-600" : "text-destructive"}`}>
-                {isOpen ? "Aberto agora" : "Fechado"}
+          {/* Store active status */}
+          {!isStoreActive ? (
+            <div className="mt-3 flex items-center gap-2 rounded-full bg-destructive/10 px-4 py-1.5">
+              <div className="h-2.5 w-2.5 rounded-full bg-destructive animate-pulse" />
+              <span className="text-sm font-semibold text-destructive">
+                Loja fechada no momento
               </span>
             </div>
+          ) : (
+            <>
+              {isOpen !== null && (
+                <div className="mt-3 flex items-center gap-1.5">
+                  <div className={`h-2 w-2 rounded-full ${isOpen ? "bg-green-500" : "bg-destructive"}`} />
+                  <span className={`text-sm font-medium ${isOpen ? "text-green-600" : "text-destructive"}`}>
+                    {isOpen ? "Aberto agora" : "Fechado"}
+                  </span>
+                </div>
+              )}
+              {isOpen === null && (
+                <div className="mt-3 flex items-center gap-1.5">
+                  <div className="h-2 w-2 rounded-full bg-green-500" />
+                  <span className="text-sm font-medium text-green-600">Aberto</span>
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>

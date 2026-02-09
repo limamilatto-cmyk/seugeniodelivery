@@ -25,6 +25,7 @@ interface StoreData {
   min_order: number;
   logo_url: string | null;
   banner_url: string | null;
+  is_active: boolean;
 }
 
 interface ProductData {
@@ -90,7 +91,6 @@ export default function StorePage() {
         .from("stores")
         .select("*")
         .eq("slug", slug)
-        .eq("is_active", true)
         .maybeSingle();
 
       if (error || !store) {
@@ -164,6 +164,8 @@ export default function StorePage() {
     const matchSearch = p.name.toLowerCase().includes(search.toLowerCase());
     return matchCategory && matchSearch;
   });
+
+  const isStoreClosed = storeData ? !storeData.is_active : false;
 
   const addToCart = (product: ProductData, addons: SelectedAddon[], qty: number, secondFlavor?: SecondFlavor) => {
     // Create a unique key based on product + addons + second flavor combination
@@ -263,6 +265,7 @@ export default function StorePage() {
         openingHours={storeData?.opening_hours}
         deliveryActive={storeData?.delivery_active}
         pickupActive={storeData?.pickup_active}
+        isStoreActive={storeData?.is_active ?? true}
       />
 
       {/* Categories */}
@@ -299,7 +302,8 @@ export default function StorePage() {
               <StoreProductCard
                 key={p.id}
                 product={p}
-                onAdd={() => setSelectedProduct(p)}
+                onAdd={() => !isStoreClosed && setSelectedProduct(p)}
+                disabled={isStoreClosed}
               />
             ))}
           </div>
@@ -333,7 +337,7 @@ export default function StorePage() {
       )}
 
       {/* Floating cart button */}
-      {cartCount > 0 && !showCart && (
+      {cartCount > 0 && !showCart && !isStoreClosed && (
         <div className="fixed bottom-4 left-4 right-4 z-20 mx-auto max-w-5xl">
           <Button className="w-full h-14 rounded-2xl text-base font-semibold shadow-lg" onClick={() => setShowCart(true)}>
             <ShoppingCart className="mr-2 h-5 w-5" />
