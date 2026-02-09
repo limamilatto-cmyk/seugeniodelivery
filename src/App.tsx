@@ -19,6 +19,7 @@ import DashboardPage from "@/pages/admin/DashboardPage";
 import PDVPage from "@/pages/admin/PDVPage";
 import PedidosPage from "@/pages/admin/PedidosPage";
 import ProdutosPage from "@/pages/admin/ProdutosPage";
+import CategoriasPage from "@/pages/admin/CategoriasPage";
 import EstoquePage from "@/pages/admin/EstoquePage";
 import IngredientesPage from "@/pages/admin/IngredientesPage";
 import FinanceiroPage from "@/pages/admin/FinanceiroPage";
@@ -79,6 +80,7 @@ const App = () => (
                   <Route path="pdv" element={<PDVPage />} />
                   <Route path="pedidos" element={<PedidosPage />} />
                   <Route path="produtos" element={<ProdutosPage />} />
+                  <Route path="categorias" element={<CategoriasPage />} />
                   <Route path="estoque" element={<EstoquePage />} />
                   <Route path="ingredientes" element={<IngredientesPage />} />
                   <Route path="financeiro" element={<FinanceiroPage />} />
