@@ -319,12 +319,24 @@ export default function PedidosPage() {
                   </h4>
                   <div className="rounded-lg border divide-y">
                     {(selectedOrder.items as any[]).map((item: any, idx: number) => (
-                      <div key={idx} className="flex items-center justify-between p-2.5 text-sm">
-                        <div className="flex items-center gap-2">
-                          <span>{item.emoji || "🍽️"}</span>
-                          <span>{item.qty}× {item.name}</span>
+                      <div key={idx} className="p-2.5 text-sm space-y-0.5">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <span>{item.emoji || "🍽️"}</span>
+                            <span>{item.qty}× {item.name}</span>
+                          </div>
+                          <span className="font-medium">R$ {(item.price * item.qty).toFixed(2)}</span>
                         </div>
-                        <span className="font-medium">R$ {(item.price * item.qty).toFixed(2)}</span>
+                        {item.addons && item.addons.length > 0 && (
+                          <div className="ml-8 space-y-0.5">
+                            {item.addons.map((addon: any, aIdx: number) => (
+                              <div key={aIdx} className="flex justify-between text-xs text-muted-foreground">
+                                <span>+ {addon.name} {addon.qty > 1 ? `x${addon.qty}` : ""}</span>
+                                {addon.price > 0 && <span>R$ {(addon.price * addon.qty).toFixed(2)}</span>}
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>
