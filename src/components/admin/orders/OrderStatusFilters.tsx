@@ -42,10 +42,10 @@ export function OrderStatusFilters({
               key={card.key}
               onClick={() => onStatusChange(card.key === activeStatus ? "todos" : card.key)}
               className={cn(
-                "relative flex flex-col items-center justify-center rounded-lg border-2 px-4 py-2.5 min-w-[100px] transition-all text-center cursor-pointer",
+                "relative flex flex-col items-center justify-center rounded-lg border-2 px-4 py-2.5 min-w-[100px] transition-all text-center cursor-pointer bg-card",
                 card.key === activeStatus
                   ? `${card.activeColor} shadow-sm`
-                  : `border-border bg-card hover:border-muted-foreground/30`
+                  : `${card.borderColor} hover:opacity-80`
               )}
             >
               <span className="text-xs text-muted-foreground leading-tight">{card.label}</span>
