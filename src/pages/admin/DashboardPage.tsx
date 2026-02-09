@@ -1,14 +1,81 @@
-import { LayoutDashboard, ShoppingBag, ClipboardList, Package, TrendingUp, Users } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useOutletContext } from "react-router-dom";
+import { ClipboardList, TrendingUp, Package, Users } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { supabase } from "@/integrations/supabase/client";
+import type { CurrentStore } from "@/hooks/useCurrentStore";
 
-const stats = [
-  { label: "Pedidos Hoje", value: "24", icon: ClipboardList, change: "+12%" },
-  { label: "Faturamento", value: "R$ 2.450", icon: TrendingUp, change: "+8%" },
-  { label: "Produtos Ativos", value: "48", icon: Package, change: "0" },
-  { label: "Clientes", value: "156", icon: Users, change: "+5%" },
-];
+interface DashboardStats {
+  ordersToday: number;
+  revenueToday: number;
+  activeProducts: number;
+  totalOrders: number;
+}
 
 export default function DashboardPage() {
+  const { store } = useOutletContext<{ store: CurrentStore | null }>();
+  const [stats, setStats] = useState<DashboardStats>({
+    ordersToday: 0,
+    revenueToday: 0,
+    activeProducts: 0,
+    totalOrders: 0,
+  });
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!store) {
+      setLoading(false);
+      return;
+    }
+
+    const fetchStats = async () => {
+      setLoading(true);
+
+      const todayStart = new Date();
+      todayStart.setHours(0, 0, 0, 0);
+
+      const [productsRes, totalOrdersRes, todayOrdersRes] = await Promise.all([
+        supabase
+          .from("store_products")
+          .select("id", { count: "exact", head: true })
+          .eq("store_id", store.id)
+          .eq("is_active", true),
+        supabase
+          .from("store_orders")
+          .select("id", { count: "exact", head: true })
+          .eq("store_id", store.id),
+        supabase
+          .from("store_orders")
+          .select("total")
+          .eq("store_id", store.id)
+          .gte("created_at", todayStart.toISOString()),
+      ]);
+
+      const todayOrders = todayOrdersRes.data || [];
+      const revenueToday = todayOrders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+
+      setStats({
+        ordersToday: todayOrders.length,
+        revenueToday,
+        activeProducts: productsRes.count || 0,
+        totalOrders: totalOrdersRes.count || 0,
+      });
+      setLoading(false);
+    };
+
+    fetchStats();
+  }, [store]);
+
+  const formatCurrency = (value: number) =>
+    value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+  const statCards = [
+    { label: "Pedidos Hoje", value: String(stats.ordersToday), icon: ClipboardList },
+    { label: "Faturamento Hoje", value: formatCurrency(stats.revenueToday), icon: TrendingUp },
+    { label: "Produtos Ativos", value: String(stats.activeProducts), icon: Package },
+    { label: "Total de Pedidos", value: String(stats.totalOrders), icon: Users },
+  ];
+
   return (
     <div className="space-y-6">
       <div>
@@ -17,17 +84,20 @@ export default function DashboardPage() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {stats.map((stat) => (
+        {statCards.map((stat) => (
           <Card key={stat.label}>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">{stat.label}</CardTitle>
               <stat.icon className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold font-display">{stat.value}</div>
-              <p className="text-xs text-muted-foreground">
-                <span className="text-success">{stat.change}</span> vs ontem
-              </p>
+              <div className="text-2xl font-bold font-display">
+                {loading ? (
+                  <div className="h-8 w-20 animate-pulse rounded bg-muted" />
+                ) : (
+                  stat.value
+                )}
+              </div>
             </CardContent>
           </Card>
         ))}
