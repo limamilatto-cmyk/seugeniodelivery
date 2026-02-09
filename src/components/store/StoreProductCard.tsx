@@ -13,13 +13,15 @@ interface ProductData {
 interface StoreProductCardProps {
   product: ProductData;
   onAdd: () => void;
+  disabled?: boolean;
 }
 
-export function StoreProductCard({ product, onAdd }: StoreProductCardProps) {
+export function StoreProductCard({ product, onAdd, disabled }: StoreProductCardProps) {
   return (
     <button
       onClick={onAdd}
-      className="group flex w-full items-start gap-3 rounded-2xl border bg-card p-3 text-left transition-all hover:shadow-md sm:p-4"
+      disabled={disabled}
+      className={`group flex w-full items-start gap-3 rounded-2xl border bg-card p-3 text-left transition-all sm:p-4 ${disabled ? "opacity-60 cursor-not-allowed" : "hover:shadow-md"}`}
     >
       {/* Info */}
       <div className="flex flex-1 flex-col gap-1 min-w-0">

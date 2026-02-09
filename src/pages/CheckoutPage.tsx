@@ -91,6 +91,18 @@ export default function CheckoutPage() {
       return;
     }
 
+    // Verify store is still active
+    const { data: storeCheck } = await supabase
+      .from("stores")
+      .select("is_active")
+      .eq("id", storeId)
+      .maybeSingle();
+
+    if (!storeCheck?.is_active) {
+      toast({ title: "Loja fechada", description: "Esta loja não está aceitando pedidos no momento.", variant: "destructive" });
+      return;
+    }
+
     setSubmitting(true);
 
     const items = cartFromState.map((ci) => ({
