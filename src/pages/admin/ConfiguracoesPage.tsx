@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useOutletContext } from "react-router-dom";
 import { usePhase4 } from "@/contexts/Phase4Context";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,8 +7,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import { Store, Clock, MapPin, Phone, DollarSign, Users, Bell, Shield, Link2, Copy, Check, ExternalLink } from "lucide-react";
+import { Store, Clock, MapPin, Phone, DollarSign, Users, Bell, Shield, Link2, Copy, Check, ExternalLink, Upload, ImageIcon, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
 
 export default function ConfiguracoesPage() {
@@ -17,12 +18,84 @@ export default function ConfiguracoesPage() {
   const { toast } = useToast();
   const [form, setForm] = useState(storeSettings);
   const [copied, setCopied] = useState(false);
+  const [logoUrl, setLogoUrl] = useState<string | null>(store?.logo_url || null);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [notifConfig, setNotifConfig] = useState({
     newOrder: true,
     orderReady: true,
     lowStock: true,
     newReview: false,
   });
+
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !store) return;
+
+    if (!file.type.startsWith("image/")) {
+      toast({ title: "Erro", description: "Selecione um arquivo de imagem.", variant: "destructive" });
+      return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+      toast({ title: "Erro", description: "A imagem deve ter no máximo 2MB.", variant: "destructive" });
+      return;
+    }
+
+    setUploading(true);
+    const ext = file.name.split(".").pop();
+    const filePath = `logos/${store.id}/logo.${ext}`;
+
+    // Remove old logo if exists
+    await supabase.storage.from("product-images").remove([filePath]);
+
+    const { error: uploadError } = await supabase.storage
+      .from("product-images")
+      .upload(filePath, file, { upsert: true });
+
+    if (uploadError) {
+      toast({ title: "Erro ao enviar", description: uploadError.message, variant: "destructive" });
+      setUploading(false);
+      return;
+    }
+
+    const { data: publicData } = supabase.storage
+      .from("product-images")
+      .getPublicUrl(filePath);
+
+    const url = publicData.publicUrl;
+
+    const { error: updateError } = await supabase
+      .from("stores")
+      .update({ logo_url: url })
+      .eq("id", store.id);
+
+    if (updateError) {
+      toast({ title: "Erro ao salvar", description: updateError.message, variant: "destructive" });
+    } else {
+      setLogoUrl(url);
+      toast({ title: "Logo atualizada com sucesso!" });
+    }
+    setUploading(false);
+  };
+
+  const handleRemoveLogo = async () => {
+    if (!store) return;
+    setUploading(true);
+
+    const { error } = await supabase
+      .from("stores")
+      .update({ logo_url: null })
+      .eq("id", store.id);
+
+    if (error) {
+      toast({ title: "Erro", description: error.message, variant: "destructive" });
+    } else {
+      setLogoUrl(null);
+      toast({ title: "Logo removida!" });
+    }
+    setUploading(false);
+  };
 
   const handleSave = () => {
     updateStoreSettings(form);
@@ -75,6 +148,59 @@ export default function ConfiguracoesPage() {
           </CardContent>
         </Card>
       )}
+
+      {/* Store Logo */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="font-display flex items-center gap-2"><ImageIcon className="h-5 w-5" />Logo da Loja</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm text-muted-foreground mb-4">
+            A logo aparece no cardápio público da sua loja. Recomendado: imagem quadrada, até 2MB.
+          </p>
+          <div className="flex items-center gap-6">
+            {/* Preview */}
+            <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border-2 border-dashed border-muted-foreground/30 bg-muted/50 overflow-hidden">
+              {logoUrl ? (
+                <img src={logoUrl} alt="Logo da loja" className="h-full w-full object-cover rounded-xl" />
+              ) : (
+                <ImageIcon className="h-8 w-8 text-muted-foreground/50" />
+              )}
+            </div>
+            {/* Actions */}
+            <div className="flex flex-col gap-2">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handleLogoUpload}
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploading}
+              >
+                <Upload className="mr-2 h-4 w-4" />
+                {uploading ? "Enviando..." : logoUrl ? "Trocar Logo" : "Enviar Logo"}
+              </Button>
+              {logoUrl && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleRemoveLogo}
+                  disabled={uploading}
+                  className="text-destructive hover:text-destructive"
+                >
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Remover
+                </Button>
+              )}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Store Data */}
