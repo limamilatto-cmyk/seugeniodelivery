@@ -436,6 +436,16 @@ export default function PedidosPage() {
                       {(order.items as any[]).map((i: any) => `${i.qty}× ${i.name}`).join(", ")}
                     </div>
 
+                    {order.motoboy_id && (() => {
+                      const mb = motoboys.find((m) => m.id === order.motoboy_id);
+                      return mb ? (
+                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                          <Bike className="h-3 w-3" />
+                          <span>{mb.name}</span>
+                        </div>
+                      ) : null;
+                    })()}
+
                     <div className="flex items-center justify-between pt-1">
                       <span className="font-display font-bold text-primary">
                         R$ {order.total.toFixed(2)}
