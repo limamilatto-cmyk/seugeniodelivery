@@ -22,7 +22,22 @@ import {
   Users,
   Eye,
   EyeOff,
+  Trash2,
+  Ban,
+  CheckCircle,
 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { toast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 
 interface StoreRow {
@@ -123,6 +138,64 @@ export default function SuperAdminPage() {
       setStores((prev) =>
         prev.map((s) => (s.id === storeId ? { ...s, is_active: !currentActive } : s))
       );
+    }
+  };
+
+  const handleDeleteStore = async (storeId: string, storeName: string) => {
+    // Delete related data first, then the store
+    const { error: productsError } = await supabase
+      .from("store_products")
+      .delete()
+      .eq("store_id", storeId);
+
+    if (productsError) {
+      toast({ title: "Erro ao apagar produtos da loja", variant: "destructive" });
+      return;
+    }
+
+    const { error: categoriesError } = await supabase
+      .from("store_categories")
+      .delete()
+      .eq("store_id", storeId);
+
+    if (categoriesError) {
+      toast({ title: "Erro ao apagar categorias da loja", variant: "destructive" });
+      return;
+    }
+
+    const { error: ordersError } = await supabase
+      .from("store_orders")
+      .delete()
+      .eq("store_id", storeId);
+
+    if (ordersError) {
+      toast({ title: "Erro ao apagar pedidos da loja", variant: "destructive" });
+      return;
+    }
+
+    const { error: zonesError } = await supabase
+      .from("store_delivery_zones")
+      .delete()
+      .eq("store_id", storeId);
+
+    if (zonesError) {
+      toast({ title: "Erro ao apagar zonas de entrega", variant: "destructive" });
+      return;
+    }
+
+    const { error } = await supabase
+      .from("stores")
+      .delete()
+      .eq("id", storeId);
+
+    if (error) {
+      toast({ title: "Erro ao apagar loja", variant: "destructive" });
+    } else {
+      toast({ title: `Loja "${storeName}" apagada com sucesso` });
+      setStores((prev) => prev.filter((s) => s.id !== storeId));
+      const newStats = { ...stats };
+      delete newStats[storeId];
+      setStats(newStats);
     }
   };
 
@@ -285,7 +358,7 @@ export default function SuperAdminPage() {
                         </span>
                       </TableCell>
                       <TableCell>
-                        <div className="flex items-center justify-end gap-2">
+                        <div className="flex items-center justify-end gap-1">
                           <Button
                             variant="ghost"
                             size="icon"
@@ -298,14 +371,43 @@ export default function SuperAdminPage() {
                             variant="ghost"
                             size="icon"
                             onClick={() => toggleStoreActive(store.id, store.is_active)}
-                            title={store.is_active ? "Desativar" : "Ativar"}
+                            title={store.is_active ? "Bloquear loja" : "Desbloquear loja"}
                           >
                             {store.is_active ? (
-                              <EyeOff className="h-4 w-4" />
+                              <Ban className="h-4 w-4" />
                             ) : (
-                              <Eye className="h-4 w-4" />
+                              <CheckCircle className="h-4 w-4 text-primary" />
                             )}
                           </Button>
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                title="Apagar loja"
+                                className="text-destructive hover:text-destructive"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Apagar loja "{store.name}"?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  Esta ação é irreversível. Todos os produtos, categorias, pedidos e zonas de entrega da loja serão apagados permanentemente.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                <AlertDialogAction
+                                  onClick={() => handleDeleteStore(store.id, store.name)}
+                                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                >
+                                  Apagar
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
                           <Button
                             variant="outline"
                             size="sm"
