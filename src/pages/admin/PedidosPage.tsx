@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useThermalPrinter, type OrderToPrint } from "@/hooks/useThermalPrinter";
 import type { OrderStatus } from "@/types/delivery";
+import { playOrderNotificationSound } from "@/utils/notificationSound";
 import { ORDER_STATUS_LABELS } from "@/types/delivery";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
 import { OrderStatusFilters } from "@/components/admin/orders/OrderStatusFilters";
@@ -162,6 +163,8 @@ export default function PedidosPage() {
         { event: "INSERT", schema: "public", table: "store_orders", filter: `store_id=eq.${store.id}` },
         (payload) => {
           const newOrder = payload.new as StoreOrder;
+          playOrderNotificationSound();
+          toast({ title: "🔔 Novo pedido!", description: `Pedido #${newOrder.order_number} de ${newOrder.customer_name}` });
           fetchOrders();
           if (autoPrintRef.current) {
             autoPrintOrder(newOrder);
