@@ -1,15 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { useOutletContext } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -25,82 +18,72 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { AlertTriangle, ArrowDownCircle, ArrowUpCircle, History, Package, Search, Settings2 } from "lucide-react";
-import { useStore } from "@/contexts/StoreContext";
-import type { StockMovement } from "@/types/delivery";
-import { useToast } from "@/hooks/use-toast";
+import { AlertTriangle, Package, Search, PackageOpen } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import type { CurrentStore } from "@/hooks/useCurrentStore";
+
+interface StockProduct {
+  id: string;
+  name: string;
+  emoji: string;
+  is_active: boolean;
+  category_name: string;
+}
 
 export default function EstoquePage() {
-  const { stockItems, stockMovements, updateStock, updateMinQuantity } = useStore();
-  const { toast } = useToast();
+  const { store } = useOutletContext<{ store: CurrentStore | null }>();
+  const [products, setProducts] = useState<StockProduct[]>([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [showMovementDialog, setShowMovementDialog] = useState(false);
-  const [showHistoryDialog, setShowHistoryDialog] = useState(false);
-  const [showMinDialog, setShowMinDialog] = useState(false);
-  const [selectedProductId, setSelectedProductId] = useState<number | null>(null);
-  const [movementType, setMovementType] = useState<StockMovement["type"]>("entrada");
-  const [movementQty, setMovementQty] = useState("");
-  const [movementReason, setMovementReason] = useState("");
-  const [newMinQty, setNewMinQty] = useState("");
-  const [filter, setFilter] = useState<"todos" | "baixo" | "ok">("todos");
+  const [filter, setFilter] = useState<"todos" | "ativos" | "inativos">("todos");
 
-  const lowStockItems = stockItems.filter((s) => s.quantity <= s.minQuantity);
-
-  const filtered = stockItems
-    .filter((s) => s.productName.toLowerCase().includes(search.toLowerCase()))
-    .filter((s) => {
-      if (filter === "baixo") return s.quantity <= s.minQuantity;
-      if (filter === "ok") return s.quantity > s.minQuantity;
-      return true;
-    });
-
-  const openMovement = (productId: number, type: StockMovement["type"]) => {
-    setSelectedProductId(productId);
-    setMovementType(type);
-    setMovementQty("");
-    setMovementReason("");
-    setShowMovementDialog(true);
-  };
-
-  const handleMovement = () => {
-    const qty = parseInt(movementQty);
-    if (!selectedProductId || isNaN(qty) || qty <= 0) {
-      toast({ title: "Quantidade inválida", variant: "destructive" });
+  useEffect(() => {
+    if (!store) {
+      setLoading(false);
       return;
     }
-    if (!movementReason.trim()) {
-      toast({ title: "Motivo obrigatório", variant: "destructive" });
-      return;
-    }
-    updateStock(selectedProductId, qty, movementType, movementReason.trim());
-    setShowMovementDialog(false);
-    toast({ title: "Estoque atualizado!" });
-  };
 
-  const openHistory = (productId: number) => {
-    setSelectedProductId(productId);
-    setShowHistoryDialog(true);
-  };
+    const fetchProducts = async () => {
+      setLoading(true);
+      const { data, error } = await supabase
+        .from("store_products")
+        .select("id, name, emoji, is_active, store_categories(name)")
+        .eq("store_id", store.id)
+        .order("sort_order");
 
-  const openMinEdit = (productId: number) => {
-    setSelectedProductId(productId);
-    const item = stockItems.find((s) => s.productId === productId);
-    setNewMinQty(String(item?.minQuantity ?? 10));
-    setShowMinDialog(true);
-  };
+      if (error) {
+        console.error("Error fetching products:", error);
+        setLoading(false);
+        return;
+      }
 
-  const handleMinUpdate = () => {
-    const qty = parseInt(newMinQty);
-    if (!selectedProductId || isNaN(qty) || qty < 0) {
-      toast({ title: "Valor inválido", variant: "destructive" });
-      return;
-    }
-    updateMinQuantity(selectedProductId, qty);
-    setShowMinDialog(false);
-    toast({ title: "Estoque mínimo atualizado!" });
-  };
+      const mapped: StockProduct[] = (data || []).map((p: any) => ({
+        id: p.id,
+        name: p.name,
+        emoji: p.emoji || "🍽️",
+        is_active: p.is_active,
+        category_name: p.store_categories?.name || "Sem categoria",
+      }));
 
-  const productMovements = stockMovements.filter((m) => m.productId === selectedProductId);
+      setProducts(mapped);
+      setLoading(false);
+    };
+
+    fetchProducts();
+  }, [store]);
+
+  const filtered = useMemo(() => {
+    return products
+      .filter((p) => p.name.toLowerCase().includes(search.toLowerCase()))
+      .filter((p) => {
+        if (filter === "ativos") return p.is_active;
+        if (filter === "inativos") return !p.is_active;
+        return true;
+      });
+  }, [products, search, filter]);
+
+  const activeCount = products.filter((p) => p.is_active).length;
+  const inactiveCount = products.filter((p) => !p.is_active).length;
 
   return (
     <div className="space-y-6">
@@ -109,23 +92,6 @@ export default function EstoquePage() {
         <p className="text-muted-foreground">Controle de estoque dos produtos</p>
       </div>
 
-      {/* Alert */}
-      {lowStockItems.length > 0 && (
-        <Card className="border-warning/50 bg-warning/5">
-          <CardContent className="py-4 flex items-center gap-3">
-            <AlertTriangle className="h-5 w-5 text-warning shrink-0" />
-            <div>
-              <p className="font-medium text-sm">
-                {lowStockItems.length} {lowStockItems.length === 1 ? "produto" : "produtos"} com estoque baixo
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {lowStockItems.map((s) => s.productName).join(", ")}
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
       {/* Summary */}
       <div className="grid gap-4 sm:grid-cols-3">
         <Card>
@@ -133,29 +99,30 @@ export default function EstoquePage() {
             <CardTitle className="text-sm font-medium text-muted-foreground">Total de Produtos</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold font-display">{stockItems.length}</div>
+            <div className="text-2xl font-bold font-display">
+              {loading ? <div className="h-8 w-12 animate-pulse rounded bg-muted" /> : products.length}
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">Produtos Ativos</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold font-display text-primary">
+              {loading ? <div className="h-8 w-12 animate-pulse rounded bg-muted" /> : activeCount}
+            </div>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1">
-              <AlertTriangle className="h-4 w-4 text-warning" /> Estoque Baixo
+              <AlertTriangle className="h-4 w-4 text-warning" /> Inativos
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold font-display text-warning">{lowStockItems.length}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Movimentações Hoje</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold font-display">
-              {stockMovements.filter((m) => {
-                const t = new Date();
-                return m.createdAt.toDateString() === t.toDateString();
-              }).length}
+            <div className="text-2xl font-bold font-display text-warning">
+              {loading ? <div className="h-8 w-12 animate-pulse rounded bg-muted" /> : inactiveCount}
             </div>
           </CardContent>
         </Card>
@@ -173,8 +140,8 @@ export default function EstoquePage() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="todos">Todos</SelectItem>
-            <SelectItem value="baixo">⚠️ Estoque Baixo</SelectItem>
-            <SelectItem value="ok">✅ Estoque OK</SelectItem>
+            <SelectItem value="ativos">✅ Ativos</SelectItem>
+            <SelectItem value="inativos">⚠️ Inativos</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -182,160 +149,55 @@ export default function EstoquePage() {
       {/* Table */}
       <Card>
         <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Produto</TableHead>
-                <TableHead className="text-center">Qtd Atual</TableHead>
-                <TableHead className="text-center">Mínimo</TableHead>
-                <TableHead className="text-center">Status</TableHead>
-                <TableHead className="text-right">Ações</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filtered.map((item) => {
-                const isLow = item.quantity <= item.minQuantity;
-                return (
-                  <TableRow key={item.productId} className={isLow ? "bg-warning/5" : ""}>
+          {loading ? (
+            <div className="flex items-center justify-center py-12">
+              <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-12 text-center">
+              <PackageOpen className="h-12 w-12 text-muted-foreground/30" />
+              <p className="mt-4 text-lg font-medium text-muted-foreground">
+                {products.length === 0 ? "Nenhum produto cadastrado" : "Nenhum produto encontrado"}
+              </p>
+              {products.length === 0 && (
+                <p className="text-sm text-muted-foreground">Cadastre produtos para gerenciar o estoque</p>
+              )}
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Produto</TableHead>
+                  <TableHead>Categoria</TableHead>
+                  <TableHead className="text-center">Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filtered.map((item) => (
+                  <TableRow key={item.id}>
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <span className="text-lg">{item.emoji}</span>
-                        <span className="font-medium">{item.productName}</span>
+                        <span className="font-medium">{item.name}</span>
                       </div>
                     </TableCell>
-                    <TableCell className="text-center">
-                      <span className={`font-display font-bold text-lg ${isLow ? "text-warning" : ""}`}>
-                        {item.quantity}
-                      </span>
-                      <span className="text-xs text-muted-foreground ml-1">{item.unit}</span>
-                    </TableCell>
-                    <TableCell className="text-center text-sm text-muted-foreground">
-                      {item.minQuantity} {item.unit}
+                    <TableCell>
+                      <span className="text-sm text-muted-foreground">{item.category_name}</span>
                     </TableCell>
                     <TableCell className="text-center">
-                      {isLow ? (
-                        <Badge className="bg-warning text-warning-foreground">Baixo</Badge>
+                      {item.is_active ? (
+                        <Badge className="bg-success text-success-foreground">Ativo</Badge>
                       ) : (
-                        <Badge className="bg-success text-success-foreground">OK</Badge>
+                        <Badge variant="secondary">Inativo</Badge>
                       )}
                     </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-1">
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-success" title="Entrada" onClick={() => openMovement(item.productId, "entrada")}>
-                          <ArrowDownCircle className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" title="Saída" onClick={() => openMovement(item.productId, "saida")}>
-                          <ArrowUpCircle className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8" title="Histórico" onClick={() => openHistory(item.productId)}>
-                          <History className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8" title="Config mínimo" onClick={() => openMinEdit(item.productId)}>
-                          <Settings2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </TableCell>
                   </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+                ))}
+              </TableBody>
+            </Table>
+          )}
         </CardContent>
       </Card>
-
-      {/* Movement Dialog */}
-      <Dialog open={showMovementDialog} onOpenChange={setShowMovementDialog}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="font-display">
-              {movementType === "entrada" ? "📥 Entrada de Estoque" : movementType === "saida" ? "📤 Saída de Estoque" : "📝 Ajuste de Estoque"}
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div>
-              <label className="text-sm font-medium">Produto</label>
-              <p className="text-sm text-muted-foreground">{stockItems.find((s) => s.productId === selectedProductId)?.productName}</p>
-            </div>
-            <div>
-              <label className="text-sm font-medium">Tipo</label>
-              <Select value={movementType} onValueChange={(v) => setMovementType(v as StockMovement["type"])}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="entrada">📥 Entrada</SelectItem>
-                  <SelectItem value="saida">📤 Saída</SelectItem>
-                  <SelectItem value="ajuste">📝 Ajuste (definir quantidade)</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <label className="text-sm font-medium">
-                {movementType === "ajuste" ? "Nova Quantidade" : "Quantidade"}
-              </label>
-              <Input type="number" min="0" placeholder="0" value={movementQty} onChange={(e) => setMovementQty(e.target.value)} />
-            </div>
-            <div>
-              <label className="text-sm font-medium">Motivo *</label>
-              <Input placeholder="Ex: Compra fornecedor, Vencido..." value={movementReason} onChange={(e) => setMovementReason(e.target.value)} />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowMovementDialog(false)}>Cancelar</Button>
-            <Button onClick={handleMovement}>Confirmar</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* History Dialog */}
-      <Dialog open={showHistoryDialog} onOpenChange={setShowHistoryDialog}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="font-display">
-              Histórico - {stockItems.find((s) => s.productId === selectedProductId)?.productName}
-            </DialogTitle>
-          </DialogHeader>
-          {productMovements.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-6">Nenhuma movimentação registrada</p>
-          ) : (
-            <div className="space-y-2 max-h-[400px] overflow-y-auto">
-              {productMovements.map((m) => (
-                <div key={m.id} className="flex items-center justify-between rounded-lg border p-3 text-sm">
-                  <div className="flex items-center gap-2">
-                    <Badge variant={m.type === "entrada" ? "default" : m.type === "saida" ? "destructive" : "outline"}
-                      className={m.type === "entrada" ? "bg-success text-success-foreground" : ""}>
-                      {m.type === "entrada" ? "Entrada" : m.type === "saida" ? "Saída" : "Ajuste"}
-                    </Badge>
-                    <span>{m.reason}</span>
-                  </div>
-                  <div className="text-right">
-                    <span className={`font-bold font-display ${m.type === "entrada" ? "text-success" : m.type === "saida" ? "text-destructive" : ""}`}>
-                      {m.type === "entrada" ? "+" : m.type === "saida" ? "-" : ""}{m.quantity}
-                    </span>
-                    <p className="text-xs text-muted-foreground">{m.createdAt.toLocaleString("pt-BR")}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      {/* Min Quantity Dialog */}
-      <Dialog open={showMinDialog} onOpenChange={setShowMinDialog}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="font-display">Estoque Mínimo</DialogTitle>
-          </DialogHeader>
-          <div>
-            <label className="text-sm font-medium">Quantidade mínima para alerta</label>
-            <Input type="number" min="0" value={newMinQty} onChange={(e) => setNewMinQty(e.target.value)} />
-            <p className="text-xs text-muted-foreground mt-1">Quando o estoque ficar abaixo desse valor, um alerta será exibido.</p>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowMinDialog(false)}>Cancelar</Button>
-            <Button onClick={handleMinUpdate}>Salvar</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
