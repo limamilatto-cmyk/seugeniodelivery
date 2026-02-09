@@ -1,7 +1,8 @@
-import { Navigate, Outlet, Link } from "react-router-dom";
+import { Navigate, Outlet, Link, useLocation } from "react-router-dom";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AdminSidebar } from "./AdminSidebar";
 import { PrinterStatus } from "./PrinterStatus";
+import { PageTransition } from "./PageTransition";
 import { useCurrentStore } from "@/hooks/useCurrentStore";
 import { Button } from "@/components/ui/button";
 import { Shield, X, ExternalLink } from "lucide-react";
@@ -99,7 +100,9 @@ export function AdminLayout() {
             </div>
           </header>
           <div className="p-6">
-            <Outlet context={{ store }} />
+            <PageTransition>
+              <Outlet context={{ store }} />
+            </PageTransition>
           </div>
         </main>
       </div>
