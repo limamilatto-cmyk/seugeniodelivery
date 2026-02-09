@@ -94,9 +94,9 @@ export default function ProductFormDialog({
   const [addons, setAddons] = useState<Addon[]>([]);
   const [loadingAddons, setLoadingAddons] = useState(false);
 
-  // Reset form when dialog opens
-  const handleOpenChange = (isOpen: boolean) => {
-    if (isOpen) {
+  // Populate form when dialog opens or editing changes
+  useEffect(() => {
+    if (open) {
       if (editing) {
         setFormName(editing.name);
         setFormDesc(editing.description || "");
@@ -119,8 +119,7 @@ export default function ProductFormDialog({
         setAddons([]);
       }
     }
-    onOpenChange(isOpen);
-  };
+  }, [open, editing]);
 
   const fetchAddons = async (productId: string) => {
     setLoadingAddons(true);
@@ -301,7 +300,7 @@ export default function ProductFormDialog({
   const visibleAddons = addons.filter((a) => !a._deleted);
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-xl font-bold">
