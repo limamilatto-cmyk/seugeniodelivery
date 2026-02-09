@@ -16,7 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ChevronRight, Clock, MapPin, Phone, User, Package, RefreshCw, Printer } from "lucide-react";
+import { ChevronRight, Clock, MapPin, Phone, User, Package, RefreshCw, Printer, Bike, MessageCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useThermalPrinter, type OrderToPrint } from "@/hooks/useThermalPrinter";
@@ -26,6 +26,13 @@ import {
   ORDER_STATUS_COLORS,
 } from "@/types/delivery";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
+
+interface StoreMotoboy {
+  id: string;
+  name: string;
+  phone: string;
+  vehicle: string;
+}
 
 interface StoreOrder {
   id: string;
@@ -44,6 +51,7 @@ interface StoreOrder {
   notes: string | null;
   created_at: string;
   updated_at: string;
+  motoboy_id: string | null;
 }
 
 const KANBAN_COLUMNS: OrderStatus[] = ["novo", "preparando", "saiu_entrega", "entregue"];
@@ -68,6 +76,7 @@ export default function PedidosPage() {
   const { toast } = useToast();
   const printer = useThermalPrinter();
   const [orders, setOrders] = useState<StoreOrder[]>([]);
+  const [motoboys, setMotoboys] = useState<StoreMotoboy[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedOrder, setSelectedOrder] = useState<StoreOrder | null>(null);
   const [filterStatus, setFilterStatus] = useState<string>("todos");
@@ -85,6 +94,21 @@ export default function PedidosPage() {
   useEffect(() => {
     printerRef.current = printer;
   }, [printer]);
+
+  // Fetch motoboys
+  useEffect(() => {
+    if (!store) return;
+    const fetchMotoboys = async () => {
+      const { data } = await supabase
+        .from("store_motoboys")
+        .select("id, name, phone, vehicle")
+        .eq("store_id", store.id)
+        .eq("is_active", true)
+        .order("name");
+      setMotoboys((data || []) as StoreMotoboy[]);
+    };
+    fetchMotoboys();
+  }, [store]);
 
   const fetchOrders = useCallback(async () => {
     if (!store) return;
@@ -259,6 +283,58 @@ export default function PedidosPage() {
     if (success) {
       toast({ title: "Impresso!", description: `Pedido #${order.order_number} enviado para a impressora.` });
     }
+  };
+
+  const handleAssignMotoboy = async (orderId: string, motoboyId: string | null) => {
+    const { error } = await supabase
+      .from("store_orders")
+      .update({ motoboy_id: motoboyId })
+      .eq("id", orderId);
+
+    if (error) {
+      toast({ title: "Erro ao atribuir motoboy", description: error.message, variant: "destructive" });
+    } else {
+      setOrders((prev) =>
+        prev.map((o) => (o.id === orderId ? { ...o, motoboy_id: motoboyId } : o))
+      );
+      if (selectedOrder?.id === orderId) {
+        setSelectedOrder((prev) => prev ? { ...prev, motoboy_id: motoboyId } : null);
+      }
+      const mb = motoboys.find((m) => m.id === motoboyId);
+      toast({ title: mb ? `Motoboy ${mb.name} atribuído!` : "Motoboy removido do pedido" });
+    }
+  };
+
+  const handleSendWhatsApp = (order: StoreOrder) => {
+    const motoboy = motoboys.find((m) => m.id === order.motoboy_id);
+    if (!motoboy) {
+      toast({ title: "Selecione um motoboy primeiro", variant: "destructive" });
+      return;
+    }
+
+    const itemsList = (order.items as any[])
+      .map((i: any) => {
+        let line = `${i.qty}× ${i.name}`;
+        if (i.addons && i.addons.length > 0) {
+          line += "\n" + i.addons.map((a: any) => `   + ${a.name}${a.qty > 1 ? ` x${a.qty}` : ""}`).join("\n");
+        }
+        return line;
+      })
+      .join("\n");
+
+    const message = `🛵 *PEDIDO #${order.order_number}*\n\n` +
+      `👤 *Cliente:* ${order.customer_name}\n` +
+      (order.customer_phone ? `📱 *Tel:* ${order.customer_phone}\n` : "") +
+      (order.customer_address ? `📍 *Endereço:* ${order.customer_address}\n` : "") +
+      `\n📦 *Itens:*\n${itemsList}\n` +
+      `\n💰 *Total:* R$ ${order.total.toFixed(2)}` +
+      (order.payment_method ? `\n💳 *Pagamento:* ${order.payment_method}` : "") +
+      (order.notes ? `\n📝 *Obs:* ${order.notes}` : "");
+
+    const phone = motoboy.phone.replace(/\D/g, "");
+    const fullPhone = phone.startsWith("55") ? phone : `55${phone}`;
+    const url = `https://wa.me/${fullPhone}?text=${encodeURIComponent(message)}`;
+    window.open(url, "_blank");
   };
 
   const filteredOrders = filterStatus === "todos"
@@ -496,6 +572,46 @@ export default function PedidosPage() {
                     <p className="text-sm">{selectedOrder.notes}</p>
                   </div>
                 )}
+
+                {/* Motoboy */}
+                <div className="space-y-2 border-t pt-3">
+                  <h4 className="font-display font-semibold flex items-center gap-2 text-sm">
+                    <Bike className="h-4 w-4" /> Motoboy
+                  </h4>
+                  <div className="flex items-center gap-2">
+                    <Select
+                      value={selectedOrder.motoboy_id || "none"}
+                      onValueChange={(v) => handleAssignMotoboy(selectedOrder.id, v === "none" ? null : v)}
+                    >
+                      <SelectTrigger className="flex-1">
+                        <SelectValue placeholder="Selecionar motoboy" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">Sem motoboy</SelectItem>
+                        {motoboys.map((mb) => (
+                          <SelectItem key={mb.id} value={mb.id}>
+                            {mb.name} • {mb.phone}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      disabled={!selectedOrder.motoboy_id}
+                      onClick={() => handleSendWhatsApp(selectedOrder)}
+                      title="Enviar pedido no WhatsApp"
+                      className="shrink-0"
+                    >
+                      <MessageCircle className="h-4 w-4" />
+                    </Button>
+                  </div>
+                  {motoboys.length === 0 && (
+                    <p className="text-xs text-muted-foreground">
+                      Nenhum motoboy cadastrado. Cadastre em Motoboys no menu lateral.
+                    </p>
+                  )}
+                </div>
 
                 {/* Actions */}
                 <div className="flex gap-2 pt-2">
