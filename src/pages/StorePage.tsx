@@ -45,6 +45,13 @@ interface SelectedAddon {
   qty: number;
 }
 
+interface SecondFlavor {
+  id: string;
+  name: string;
+  price: number;
+  emoji: string | null;
+}
+
 interface CartItem {
   cartKey: string;
   id: string;
@@ -54,6 +61,7 @@ interface CartItem {
   emoji: string;
   addons: SelectedAddon[];
   addonsTotal: number;
+  secondFlavor?: SecondFlavor;
 }
 
 export default function StorePage() {
@@ -154,11 +162,17 @@ export default function StorePage() {
     return matchCategory && matchSearch;
   });
 
-  const addToCart = (product: ProductData, addons: SelectedAddon[], qty: number) => {
-    // Create a unique key based on product + addons combination
+  const addToCart = (product: ProductData, addons: SelectedAddon[], qty: number, secondFlavor?: SecondFlavor) => {
+    // Create a unique key based on product + addons + second flavor combination
     const addonKey = addons.map((a) => `${a.id}:${a.qty}`).sort().join("|");
-    const cartKey = `${product.id}__${addonKey}`;
+    const flavorKey = secondFlavor ? `__sf:${secondFlavor.id}` : "";
+    const cartKey = `${product.id}__${addonKey}${flavorKey}`;
     const addonsTotal = addons.reduce((sum, a) => sum + a.price * a.qty, 0);
+
+    // If meio a meio, use the more expensive pizza price
+    const finalPrice = secondFlavor
+      ? Math.max(product.price, secondFlavor.price)
+      : product.price;
 
     setCart((prev) => {
       const existing = prev.find((i) => i.cartKey === cartKey);
@@ -173,11 +187,12 @@ export default function StorePage() {
           cartKey,
           id: product.id,
           name: product.name,
-          price: product.price,
+          price: finalPrice,
           qty,
           emoji: product.emoji || "🍽️",
           addons,
           addonsTotal,
+          secondFlavor,
         },
       ];
     });
@@ -277,6 +292,12 @@ export default function StorePage() {
       {selectedProduct && (
         <StoreProductModal
           product={selectedProduct}
+          isPizzaCategory={selectedProduct.category_name?.toLowerCase() === "pizza"}
+          sameCategoryProducts={
+            selectedProduct.category_name?.toLowerCase() === "pizza"
+              ? products.filter((p) => p.category_name?.toLowerCase() === "pizza")
+              : undefined
+          }
           onClose={() => setSelectedProduct(null)}
           onAddToCart={addToCart}
         />
