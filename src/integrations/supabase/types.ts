@@ -469,6 +469,7 @@ export type Database = {
           status: string
           store_id: string
           subtotal: number
+          table_id: string | null
           total: number
           updated_at: string
         }
@@ -489,6 +490,7 @@ export type Database = {
           status?: string
           store_id: string
           subtotal?: number
+          table_id?: string | null
           total?: number
           updated_at?: string
         }
@@ -509,6 +511,7 @@ export type Database = {
           status?: string
           store_id?: string
           subtotal?: number
+          table_id?: string | null
           total?: number
           updated_at?: string
         }
@@ -525,6 +528,13 @@ export type Database = {
             columns: ["store_id"]
             isOneToOne: false
             referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_orders_table_id_fkey"
+            columns: ["table_id"]
+            isOneToOne: false
+            referencedRelation: "store_tables"
             referencedColumns: ["id"]
           },
         ]
@@ -639,6 +649,47 @@ export type Database = {
           },
           {
             foreignKeyName: "store_products_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      store_tables: {
+        Row: {
+          created_at: string
+          current_order_id: string | null
+          id: string
+          name: string | null
+          number: number
+          status: string
+          store_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          current_order_id?: string | null
+          id?: string
+          name?: string | null
+          number: number
+          status?: string
+          store_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          current_order_id?: string | null
+          id?: string
+          name?: string | null
+          number?: number
+          status?: string
+          store_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_tables_store_id_fkey"
             columns: ["store_id"]
             isOneToOne: false
             referencedRelation: "stores"

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ShoppingCart, Store, Search, ClipboardList } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -66,7 +66,10 @@ interface CartItem {
 
 export default function StorePage() {
   const { slug } = useParams<{ slug: string }>();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const tableNumber = searchParams.get("mesa");
+  const tableId = searchParams.get("table_id");
   const [storeData, setStoreData] = useState<StoreData | null>(null);
   const [products, setProducts] = useState<ProductData[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
@@ -206,7 +209,15 @@ export default function StorePage() {
 
   const goToCheckout = () => {
     setShowCart(false);
-    navigate(`/${slug}/checkout`, { state: { cart, storeId: storeData?.id, storeName: storeData?.name } });
+    navigate(`/${slug}/checkout`, {
+      state: {
+        cart,
+        storeId: storeData?.id,
+        storeName: storeData?.name,
+        tableNumber,
+        tableId,
+      },
+    });
   };
 
   const cartTotal = cart.reduce((sum, i) => sum + (i.price + i.addonsTotal) * i.qty, 0);
@@ -217,7 +228,14 @@ export default function StorePage() {
       {/* Header */}
       <header className="sticky top-0 z-20 border-b bg-background/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
-          <span className="text-base font-bold text-foreground">{storeData?.name || "Loja"}</span>
+          <span className="text-base font-bold text-foreground">
+            {storeData?.name || "Loja"}
+            {tableNumber && (
+              <span className="ml-2 inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                Mesa {tableNumber}
+              </span>
+            )}
+          </span>
           <div className="flex items-center gap-1">
             <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => navigate(`/${slug}/meus-pedidos`)}>
               <ClipboardList className="h-4.5 w-4.5" />

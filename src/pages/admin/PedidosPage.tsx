@@ -50,6 +50,7 @@ const NEXT_STATUS: Partial<Record<OrderStatus, OrderStatus>> = {
 
 const ORIGIN_LABELS: Record<string, string> = {
   loja: "Loja",
+  mesa: "Mesa",
   pdv: "PDV",
   telefone: "Telefone",
   whatsapp: "WhatsApp",

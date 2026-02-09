@@ -35,6 +35,7 @@ import RelatoriosPage from "@/pages/admin/RelatoriosPage";
 import AvaliacoesPage from "@/pages/admin/AvaliacoesPage";
 import IntegracoesPage from "@/pages/admin/IntegracoesPage";
 import ConfiguracoesPage from "@/pages/admin/ConfiguracoesPage";
+import MesasPage from "@/pages/admin/MesasPage";
 import SuperAdminPage from "@/pages/superadmin/SuperAdminPage";
 import SuperAdminProfilesPage from "@/pages/superadmin/SuperAdminProfilesPage";
 import NotFound from "@/pages/NotFound";
@@ -84,6 +85,7 @@ const App = () => (
                   <Route path="pedidos" element={<PedidosPage />} />
                   <Route path="produtos" element={<ProdutosPage />} />
                   <Route path="categorias" element={<CategoriasPage />} />
+                  <Route path="mesas" element={<MesasPage />} />
                   <Route path="estoque" element={<EstoquePage />} />
                   <Route path="ingredientes" element={<IngredientesPage />} />
                   <Route path="financeiro" element={<FinanceiroPage />} />
