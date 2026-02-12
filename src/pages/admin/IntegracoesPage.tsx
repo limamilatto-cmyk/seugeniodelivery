@@ -161,11 +161,9 @@ export default function IntegracoesPage() {
                   <CheckCircle2 className="h-5 w-5 text-primary" />
                 </div>
                 <div className="flex-1">
-                  <p className="text-sm font-semibold">{printer.printerInfo?.name || "Impressora Serial"}</p>
+                  <p className="text-sm font-semibold">{printer.printerInfo?.name || "Impressora"}</p>
                   <p className="text-xs text-muted-foreground">
-                    {printer.printerInfo?.vendorId
-                      ? `Vendor: 0x${printer.printerInfo.vendorId.toString(16).toUpperCase()} | Product: 0x${(printer.printerInfo.productId || 0).toString(16).toUpperCase()}`
-                      : "Conectada via porta serial"}
+                    Conectada via driver do sistema
                   </p>
                 </div>
                 <div className="h-3 w-3 rounded-full bg-primary animate-pulse" />
