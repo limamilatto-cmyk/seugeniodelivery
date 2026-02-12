@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { useOutletContext } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { ShoppingBag, Plus, Minus, Search, Trash2, User, Phone, Check, PackageOpen } from "lucide-react";
+import { ShoppingBag, Plus, Minus, Search, Trash2, User, Phone, Check, PackageOpen, Maximize, Minimize } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
@@ -16,6 +16,7 @@ interface PDVProduct {
   name: string;
   price: number;
   emoji: string;
+  image_url: string | null;
   category_name: string;
 }
 
@@ -50,6 +51,21 @@ export default function PDVPage() {
   const [notes, setNotes] = useState("");
   const [orderCompleted, setOrderCompleted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  const toggleFullscreen = useCallback(() => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().then(() => setIsFullscreen(true)).catch(() => {});
+    } else {
+      document.exitFullscreen().then(() => setIsFullscreen(false)).catch(() => {});
+    }
+  }, []);
+
+  useEffect(() => {
+    const handleChange = () => setIsFullscreen(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange", handleChange);
+    return () => document.removeEventListener("fullscreenchange", handleChange);
+  }, []);
 
   useEffect(() => {
     if (!store) {
@@ -61,7 +77,7 @@ export default function PDVPage() {
       setLoadingProducts(true);
       const { data, error } = await supabase
         .from("store_products")
-        .select("id, name, price, emoji, category_id, store_categories(name)")
+        .select("id, name, price, emoji, image_url, category_id, store_categories(name)")
         .eq("store_id", store.id)
         .eq("is_active", true)
         .order("sort_order");
@@ -77,6 +93,7 @@ export default function PDVPage() {
         name: p.name,
         price: Number(p.price),
         emoji: p.emoji || "🍽️",
+        image_url: p.image_url || null,
         category_name: p.store_categories?.name || "Sem categoria",
       }));
 
@@ -185,6 +202,10 @@ export default function PDVPage() {
           <h1 className="font-display text-3xl font-bold">PDV</h1>
           <p className="text-muted-foreground">Ponto de venda rápido</p>
         </div>
+        <Button variant="outline" size="sm" onClick={toggleFullscreen} className="gap-2">
+          {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
+          {isFullscreen ? "Sair" : "Tela Cheia"}
+        </Button>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-5">
@@ -234,7 +255,15 @@ export default function PDVPage() {
                   onClick={() => addToCart(p)}
                 >
                   <CardContent className="p-3 flex items-center gap-3">
-                    <span className="text-2xl">{p.emoji}</span>
+                    {p.image_url ? (
+                      <img
+                        src={p.image_url}
+                        alt={p.name}
+                        className="h-12 w-12 rounded-lg object-cover shrink-0"
+                      />
+                    ) : (
+                      <span className="text-2xl shrink-0">{p.emoji}</span>
+                    )}
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-medium truncate">{p.name}</div>
                       <div className="font-display text-sm font-bold text-primary">R$ {p.price.toFixed(2)}</div>
