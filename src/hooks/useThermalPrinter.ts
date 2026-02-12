@@ -1,10 +1,7 @@
-/// <reference path="../types/web-serial.d.ts" />
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback } from "react";
 
 interface PrinterInfo {
   name: string;
-  vendorId?: number;
-  productId?: number;
 }
 
 interface ThermalPrinterState {
@@ -12,42 +9,6 @@ interface ThermalPrinterState {
   connecting: boolean;
   printerInfo: PrinterInfo | null;
   error: string | null;
-}
-
-// ESC/POS Commands
-const ESC = 0x1b;
-const GS = 0x1d;
-const LF = 0x0a;
-
-const CMD = {
-  INIT: new Uint8Array([ESC, 0x40]),
-  BOLD_ON: new Uint8Array([ESC, 0x45, 0x01]),
-  BOLD_OFF: new Uint8Array([ESC, 0x45, 0x00]),
-  CENTER: new Uint8Array([ESC, 0x61, 0x01]),
-  LEFT: new Uint8Array([ESC, 0x61, 0x00]),
-  RIGHT: new Uint8Array([ESC, 0x61, 0x02]),
-  DOUBLE_HEIGHT: new Uint8Array([ESC, 0x21, 0x10]),
-  NORMAL_SIZE: new Uint8Array([ESC, 0x21, 0x00]),
-  CUT: new Uint8Array([GS, 0x56, 0x00]),
-  PARTIAL_CUT: new Uint8Array([GS, 0x56, 0x01]),
-  FEED: new Uint8Array([ESC, 0x64, 0x04]),
-  LINE: new Uint8Array([LF]),
-};
-
-function textToBytes(text: string): Uint8Array {
-  const encoder = new TextEncoder();
-  return encoder.encode(text);
-}
-
-function concatBytes(...arrays: Uint8Array[]): Uint8Array {
-  const totalLength = arrays.reduce((sum, arr) => sum + arr.length, 0);
-  const result = new Uint8Array(totalLength);
-  let offset = 0;
-  for (const arr of arrays) {
-    result.set(arr, offset);
-    offset += arr.length;
-  }
-  return result;
 }
 
 export interface OrderToPrint {
@@ -65,253 +26,190 @@ export interface OrderToPrint {
   storeName?: string;
 }
 
-function buildOrderReceipt(order: OrderToPrint): Uint8Array {
-  const separator = "--------------------------------";
+function buildOrderReceiptHTML(order: OrderToPrint): string {
   const now = new Date().toLocaleString("pt-BR");
 
-  const parts: Uint8Array[] = [
-    CMD.INIT,
-    // Header
-    CMD.CENTER,
-    CMD.BOLD_ON,
-    CMD.DOUBLE_HEIGHT,
-    textToBytes(order.storeName || "PEDIDO"),
-    CMD.LINE,
-    CMD.NORMAL_SIZE,
-    CMD.BOLD_OFF,
-    textToBytes(separator),
-    CMD.LINE,
-    CMD.BOLD_ON,
-    textToBytes(`PEDIDO #${order.orderNumber}`),
-    CMD.LINE,
-    CMD.BOLD_OFF,
-    textToBytes(now),
-    CMD.LINE,
-    textToBytes(separator),
-    CMD.LINE,
+  const itemsHTML = order.items
+    .map(
+      (item) => `
+      <tr>
+        <td style="text-align:left;padding:2px 0;">${item.qty}x ${item.name}</td>
+        <td style="text-align:right;padding:2px 0;">R$ ${(item.price * item.qty).toFixed(2)}</td>
+      </tr>`
+    )
+    .join("");
 
-    // Customer
-    CMD.LEFT,
-    CMD.BOLD_ON,
-    textToBytes(`Cliente: ${order.customerName}`),
-    CMD.LINE,
-    CMD.BOLD_OFF,
-  ];
+  return `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Pedido #${order.orderNumber}</title>
+  <style>
+    @page {
+      margin: 0;
+      size: 80mm auto;
+    }
+    body {
+      font-family: 'Courier New', monospace;
+      font-size: 12px;
+      width: 72mm;
+      margin: 4mm;
+      padding: 0;
+      color: #000;
+    }
+    .center { text-align: center; }
+    .bold { font-weight: bold; }
+    .big { font-size: 16px; font-weight: bold; }
+    .separator { border-top: 1px dashed #000; margin: 6px 0; }
+    table { width: 100%; border-collapse: collapse; }
+    .total-row td { font-size: 14px; font-weight: bold; padding-top: 4px; }
+  </style>
+</head>
+<body>
+  <div class="center big">${order.storeName || "PEDIDO"}</div>
+  <div class="separator"></div>
+  <div class="center bold">PEDIDO #${order.orderNumber}</div>
+  <div class="center">${now}</div>
+  <div class="separator"></div>
 
-  if (order.customerPhone) {
-    parts.push(textToBytes(`Tel: ${order.customerPhone}`), CMD.LINE);
-  }
-  if (order.origin) {
-    parts.push(textToBytes(`Origem: ${order.origin}`), CMD.LINE);
-  }
-  if (order.paymentMethod) {
-    parts.push(textToBytes(`Pagamento: ${order.paymentMethod}`), CMD.LINE);
-  }
+  <div class="bold">Cliente: ${order.customerName}</div>
+  ${order.customerPhone ? `<div>Tel: ${order.customerPhone}</div>` : ""}
+  ${order.origin ? `<div>Origem: ${order.origin}</div>` : ""}
+  ${order.paymentMethod ? `<div>Pagamento: ${order.paymentMethod}</div>` : ""}
+  <div class="separator"></div>
 
-  parts.push(textToBytes(separator), CMD.LINE);
+  <div class="bold">ITENS:</div>
+  <table>${itemsHTML}</table>
+  <div class="separator"></div>
 
-  // Items
-  parts.push(CMD.BOLD_ON, textToBytes("ITENS:"), CMD.LINE, CMD.BOLD_OFF);
+  <table>
+    <tr>
+      <td>Subtotal:</td>
+      <td style="text-align:right">R$ ${order.subtotal.toFixed(2)}</td>
+    </tr>
+    ${order.deliveryFee > 0 ? `<tr><td>Entrega:</td><td style="text-align:right">R$ ${order.deliveryFee.toFixed(2)}</td></tr>` : ""}
+    ${order.discount > 0 ? `<tr><td>Desconto:</td><td style="text-align:right">-R$ ${order.discount.toFixed(2)}</td></tr>` : ""}
+    <tr class="total-row">
+      <td>TOTAL:</td>
+      <td style="text-align:right">R$ ${order.total.toFixed(2)}</td>
+    </tr>
+  </table>
 
-  for (const item of order.items) {
-    const itemTotal = (item.price * item.qty).toFixed(2);
-    parts.push(
-      textToBytes(`${item.qty}x ${item.name}`),
-      CMD.LINE,
-      CMD.RIGHT,
-      textToBytes(`R$ ${itemTotal}`),
-      CMD.LINE,
-      CMD.LEFT
-    );
-  }
+  ${order.notes ? `<div class="separator"></div><div class="bold">OBS:</div><div>${order.notes}</div>` : ""}
 
-  parts.push(textToBytes(separator), CMD.LINE);
+  <div class="separator"></div>
+  <div class="center">Obrigado pela preferencia!</div>
+  <br><br>
+</body>
+</html>`;
+}
 
-  // Totals
-  parts.push(
-    textToBytes(`Subtotal:      R$ ${order.subtotal.toFixed(2)}`),
-    CMD.LINE
-  );
-  if (order.deliveryFee > 0) {
-    parts.push(
-      textToBytes(`Entrega:       R$ ${order.deliveryFee.toFixed(2)}`),
-      CMD.LINE
-    );
-  }
-  if (order.discount > 0) {
-    parts.push(
-      textToBytes(`Desconto:     -R$ ${order.discount.toFixed(2)}`),
-      CMD.LINE
-    );
-  }
+function printHTML(html: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const printWindow = window.open("", "_blank", "width=350,height=600");
+    if (!printWindow) {
+      resolve(false);
+      return;
+    }
 
-  parts.push(
-    CMD.BOLD_ON,
-    CMD.DOUBLE_HEIGHT,
-    textToBytes(`TOTAL: R$ ${order.total.toFixed(2)}`),
-    CMD.LINE,
-    CMD.NORMAL_SIZE,
-    CMD.BOLD_OFF
-  );
+    printWindow.document.open();
+    printWindow.document.write(html);
+    printWindow.document.close();
 
-  // Notes
-  if (order.notes) {
-    parts.push(
-      textToBytes(separator),
-      CMD.LINE,
-      CMD.BOLD_ON,
-      textToBytes("OBS: "),
-      CMD.BOLD_OFF,
-      textToBytes(order.notes),
-      CMD.LINE
-    );
-  }
+    printWindow.onafterprint = () => {
+      printWindow.close();
+      resolve(true);
+    };
 
-  // Footer
-  parts.push(
-    textToBytes(separator),
-    CMD.LINE,
-    CMD.CENTER,
-    textToBytes("Obrigado pela preferencia!"),
-    CMD.LINE,
-    CMD.FEED,
-    CMD.PARTIAL_CUT
-  );
-
-  return concatBytes(...parts);
+    // Give the browser time to render before printing
+    setTimeout(() => {
+      printWindow.print();
+      // Fallback close after 30s if onafterprint doesn't fire
+      setTimeout(() => {
+        try { printWindow.close(); } catch { /* already closed */ }
+        resolve(true);
+      }, 30000);
+    }, 300);
+  });
 }
 
 export function useThermalPrinter() {
   const [state, setState] = useState<ThermalPrinterState>({
-    connected: false,
+    connected: true, // Always "connected" since we use OS drivers
     connecting: false,
-    printerInfo: null,
+    printerInfo: { name: "Driver do Sistema" },
     error: null,
   });
 
-  const portRef = useRef<SerialPort | null>(null);
-  const writerRef = useRef<WritableStreamDefaultWriter<Uint8Array> | null>(null);
-
-  const isSupported = typeof navigator !== "undefined" && "serial" in navigator;
+  const isSupported = true; // Always supported via window.print
 
   const connect = useCallback(async () => {
-    if (!isSupported) {
-      setState((prev) => ({ ...prev, error: "Web Serial API não suportada neste navegador. Use Chrome ou Edge." }));
-      return;
-    }
-
-    setState((prev) => ({ ...prev, connecting: true, error: null }));
-
-    try {
-      const port = await navigator.serial.requestPort();
-      await port.open({ baudRate: 9600 });
-
-      const info = port.getInfo();
-      portRef.current = port;
-
-      if (port.writable) {
-        writerRef.current = port.writable.getWriter();
-      }
-
-      setState({
-        connected: true,
-        connecting: false,
-        printerInfo: {
-          name: `Impressora ${info.usbVendorId ? `(${info.usbVendorId.toString(16).toUpperCase()})` : "Serial"}`,
-          vendorId: info.usbVendorId,
-          productId: info.usbProductId,
-        },
-        error: null,
-      });
-    } catch (err: any) {
-      if (err.name === "NotFoundError") {
-        // User cancelled the dialog
-        setState((prev) => ({ ...prev, connecting: false }));
-        return;
-      }
-      setState({
-        connected: false,
-        connecting: false,
-        printerInfo: null,
-        error: err.message || "Erro ao conectar impressora",
-      });
-    }
-  }, [isSupported]);
+    setState({
+      connected: true,
+      connecting: false,
+      printerInfo: { name: "Driver do Sistema" },
+      error: null,
+    });
+  }, []);
 
   const disconnect = useCallback(async () => {
-    try {
-      if (writerRef.current) {
-        writerRef.current.releaseLock();
-        writerRef.current = null;
-      }
-      if (portRef.current) {
-        await portRef.current.close();
-        portRef.current = null;
-      }
-    } catch {
-      // Ignore close errors
-    }
     setState({
-      connected: false,
+      connected: true,
       connecting: false,
-      printerInfo: null,
+      printerInfo: { name: "Driver do Sistema" },
       error: null,
     });
   }, []);
 
   const printOrder = useCallback(async (order: OrderToPrint): Promise<boolean> => {
-    if (!writerRef.current || !state.connected) {
-      setState((prev) => ({ ...prev, error: "Impressora não conectada" }));
-      return false;
-    }
-
     try {
-      const data = buildOrderReceipt(order);
-      await writerRef.current.write(data);
-      return true;
+      const html = buildOrderReceiptHTML(order);
+      const success = await printHTML(html);
+      if (!success) {
+        setState((prev) => ({ ...prev, error: "Não foi possível abrir a janela de impressão. Verifique se pop-ups estão permitidos." }));
+      }
+      return success;
     } catch (err: any) {
       setState((prev) => ({ ...prev, error: err.message || "Erro ao imprimir" }));
-      // Try to reconnect
-      await disconnect();
       return false;
     }
-  }, [state.connected, disconnect]);
+  }, []);
 
   const printTest = useCallback(async (): Promise<boolean> => {
-    if (!writerRef.current || !state.connected) {
-      setState((prev) => ({ ...prev, error: "Impressora não conectada" }));
-      return false;
-    }
-
     try {
-      const data = concatBytes(
-        CMD.INIT,
-        CMD.CENTER,
-        CMD.BOLD_ON,
-        CMD.DOUBLE_HEIGHT,
-        textToBytes("TESTE DE IMPRESSAO"),
-        CMD.LINE,
-        CMD.NORMAL_SIZE,
-        CMD.BOLD_OFF,
-        textToBytes("--------------------------------"),
-        CMD.LINE,
-        textToBytes("Impressora conectada!"),
-        CMD.LINE,
-        textToBytes(new Date().toLocaleString("pt-BR")),
-        CMD.LINE,
-        textToBytes("--------------------------------"),
-        CMD.LINE,
-        CMD.FEED,
-        CMD.PARTIAL_CUT
-      );
-      await writerRef.current.write(data);
-      return true;
+      const html = `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Teste de Impressão</title>
+  <style>
+    @page { margin: 0; size: 80mm auto; }
+    body { font-family: 'Courier New', monospace; font-size: 12px; width: 72mm; margin: 4mm; text-align: center; }
+    .big { font-size: 16px; font-weight: bold; }
+    .separator { border-top: 1px dashed #000; margin: 6px 0; }
+  </style>
+</head>
+<body>
+  <div class="big">TESTE DE IMPRESSAO</div>
+  <div class="separator"></div>
+  <div>Impressora conectada!</div>
+  <div>${new Date().toLocaleString("pt-BR")}</div>
+  <div class="separator"></div>
+  <br><br>
+</body>
+</html>`;
+      const success = await printHTML(html);
+      if (!success) {
+        setState((prev) => ({ ...prev, error: "Pop-up bloqueado. Permita pop-ups para imprimir." }));
+      }
+      return success;
     } catch (err: any) {
       setState((prev) => ({ ...prev, error: err.message || "Erro ao imprimir teste" }));
-      await disconnect();
       return false;
     }
-  }, [state.connected, disconnect]);
+  }, []);
 
   return {
     ...state,
