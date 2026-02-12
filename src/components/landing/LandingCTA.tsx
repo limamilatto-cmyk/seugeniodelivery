@@ -1,34 +1,52 @@
-import { MessageCircle } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { ArrowRight, Sparkles } from "lucide-react";
 
 export function LandingCTA() {
   return (
-    <section className="relative py-16 sm:py-20">
-      {/* Background wave */}
-      <div className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-br from-[hsl(25,95%,50%)] via-[hsl(35,95%,55%)] to-[hsl(45,100%,55%)]" />
+    <section id="planos" className="bg-muted/30 py-20 sm:py-28">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary via-primary to-accent p-10 sm:p-16">
+          {/* Decorative circles */}
+          <div className="pointer-events-none absolute -right-20 -top-20 h-60 w-60 rounded-full bg-white/10 blur-2xl" />
+          <div className="pointer-events-none absolute -bottom-10 -left-10 h-40 w-40 rounded-full bg-white/5 blur-xl" />
 
-      <div className="mx-auto max-w-2xl px-4 text-center sm:px-6 lg:px-8">
-        <h2 className="font-display text-3xl font-extrabold italic text-white drop-shadow-md sm:text-4xl lg:text-5xl">
-          Seu gênio,{" "}
-          <span className="block">faça seu pedido!</span>
-        </h2>
+          <div className="relative mx-auto max-w-2xl text-center">
+            <div className="mb-6 inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-1.5 text-sm font-medium text-primary-foreground">
+              <Sparkles className="h-4 w-4" />
+              Comece grátis, sem cartão de crédito
+            </div>
 
-        <div className="mt-8">
-          <Button
-            asChild
-            size="lg"
-            className="rounded-full bg-[hsl(140,60%,42%)] px-8 py-6 text-lg font-bold text-white shadow-xl hover:bg-[hsl(140,60%,48%)] border-0"
-          >
-            <a
-              href="https://wa.me/5500000000000"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-3"
-            >
-              <MessageCircle className="h-6 w-6" />
-              Chame no WhatsApp!
-            </a>
-          </Button>
+            <h2 className="font-display text-3xl font-bold text-primary-foreground sm:text-4xl lg:text-5xl">
+              Pronto para transformar seu negócio?
+            </h2>
+
+            <p className="mt-6 text-lg text-primary-foreground/80">
+              Junte-se a milhares de empreendedores que já estão economizando tempo e aumentando seus lucros com o DeliveryJoy.
+            </p>
+
+            <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
+              <Button
+                size="lg"
+                variant="secondary"
+                className="h-12 px-8 text-base font-semibold"
+                asChild
+              >
+                <Link to="/auth">
+                  Criar Conta Grátis
+                  <ArrowRight className="ml-2 h-5 w-5" />
+                </Link>
+              </Button>
+              <Button
+                size="lg"
+                variant="outline"
+                className="h-12 border-primary-foreground/20 px-8 text-base text-primary-foreground hover:bg-white/10 hover:text-primary-foreground"
+                asChild
+              >
+                <a href="#funcionalidades">Ver Funcionalidades</a>
+              </Button>
+            </div>
+          </div>
         </div>
       </div>
     </section>
