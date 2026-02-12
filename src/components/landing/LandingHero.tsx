@@ -1,84 +1,168 @@
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Play, CheckCircle2 } from "lucide-react";
-import heroImage from "@/assets/landing-hero.jpg";
+import { Input } from "@/components/ui/input";
+import { User, Mail, Phone, Lock, AlertCircle } from "lucide-react";
+import { z } from "zod";
+import genioHero from "@/assets/genio-hero.jpeg";
 
-const highlights = [
-  "Cardápio digital personalizado",
-  "PDV completo e intuitivo",
-  "Gestão de entregas em tempo real",
-];
+const signupSchema = z.object({
+  fullName: z.string().min(2, "Nome deve ter no mínimo 2 caracteres"),
+  email: z.string().email("Email inválido"),
+  password: z.string().min(6, "Mínimo 6 caracteres"),
+});
 
 export function LandingHero() {
+  const navigate = useNavigate();
+  const { signUp, signIn, user } = useAuth();
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState("");
+
+  if (user) {
+    navigate("/admin", { replace: true });
+    return null;
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setSuccess("");
+
+    try {
+      const parsed = signupSchema.parse({ fullName, email, password });
+      setLoading(true);
+      const { error } = await signUp(parsed.email, parsed.password, parsed.fullName);
+      if (error) {
+        if (error.message.includes("already registered")) {
+          setError("Este email já está cadastrado. Tente fazer login.");
+        } else {
+          setError(error.message);
+        }
+        return;
+      }
+      setSuccess("Conta criada! Verifique seu email ou faça login.");
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        setError(err.errors[0].message);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <section className="relative overflow-hidden">
-      {/* Background decoration */}
+    <section className="relative">
+      {/* Background decorations */}
       <div className="pointer-events-none absolute inset-0 -z-10">
-        <div className="absolute -right-40 -top-40 h-[500px] w-[500px] rounded-full bg-primary/5 blur-3xl" />
-        <div className="absolute -left-20 bottom-0 h-[400px] w-[400px] rounded-full bg-accent/5 blur-3xl" />
+        <div className="absolute inset-0 bg-gradient-to-br from-[hsl(220,80%,25%)] via-[hsl(350,75%,45%)] to-[hsl(220,80%,20%)]" />
+        <div className="absolute -right-20 top-10 h-[500px] w-[500px] rounded-full bg-[hsl(350,80%,50%)] opacity-30 blur-[120px]" />
+        <div className="absolute -left-20 bottom-0 h-[300px] w-[300px] rounded-full bg-[hsl(220,80%,40%)] opacity-40 blur-[100px]" />
+        {/* Sparkle dots */}
+        <div className="absolute left-[10%] top-[20%] h-2 w-2 animate-pulse rounded-full bg-[hsl(45,100%,70%)]" />
+        <div className="absolute right-[15%] top-[30%] h-1.5 w-1.5 animate-pulse rounded-full bg-[hsl(45,100%,80%)] delay-300" />
+        <div className="absolute left-[30%] top-[60%] h-1 w-1 animate-pulse rounded-full bg-white/60 delay-700" />
+        <div className="absolute right-[40%] top-[15%] h-2 w-2 animate-pulse rounded-full bg-[hsl(45,100%,65%)] delay-500" />
       </div>
 
-      <div className="mx-auto max-w-7xl px-4 pb-16 pt-12 sm:px-6 sm:pb-24 sm:pt-20 lg:px-8">
-        <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
-          {/* Text */}
-          <div className="space-y-8">
-            <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-4 py-1.5 text-sm font-medium text-primary">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
-              </span>
-              +100 mil empreendedores confiam
+      <div className="mx-auto max-w-7xl px-4 pb-16 pt-8 sm:px-6 sm:pb-24 sm:pt-12 lg:px-8">
+        <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
+          {/* Left: Text + Form */}
+          <div className="space-y-6">
+            <div>
+              <h1 className="font-display text-3xl font-extrabold leading-tight text-white sm:text-4xl lg:text-5xl">
+                Crie seu perfil{" "}
+                <span className="block italic text-[hsl(45,100%,65%)]">e faça seu pedido!</span>
+              </h1>
+              <p className="mt-4 max-w-md text-base text-white/80">
+                Cadastre-se agora para pedir seus lanches favoritos e aproveitar promoções exclusivas.
+              </p>
             </div>
 
-            <h1 className="font-display text-4xl font-extrabold leading-tight tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-              Gerencie seu{" "}
-              <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-                negócio
-              </span>{" "}
-              em um único lugar
-            </h1>
+            {/* Registration card */}
+            <div className="rounded-2xl bg-white/95 p-6 shadow-2xl backdrop-blur-sm sm:p-8">
+              <h2 className="mb-5 font-display text-xl font-bold text-[hsl(220,25%,15%)]">Cadastre-se!</h2>
+              <form onSubmit={handleSubmit} className="space-y-3.5">
+                <div className="relative">
+                  <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[hsl(220,15%,55%)]" />
+                  <Input
+                    placeholder="Nome completo"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    className="border-[hsl(220,20%,85%)] bg-white pl-10 text-[hsl(220,25%,15%)] placeholder:text-[hsl(220,10%,60%)]"
+                  />
+                </div>
+                <div className="relative">
+                  <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[hsl(220,15%,55%)]" />
+                  <Input
+                    type="email"
+                    placeholder="E-mail"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="border-[hsl(220,20%,85%)] bg-white pl-10 text-[hsl(220,25%,15%)] placeholder:text-[hsl(220,10%,60%)]"
+                  />
+                </div>
+                <div className="relative">
+                  <Phone className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[hsl(220,15%,55%)]" />
+                  <Input
+                    type="tel"
+                    placeholder="Celular / WhatsApp"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    className="border-[hsl(220,20%,85%)] bg-white pl-10 text-[hsl(220,25%,15%)] placeholder:text-[hsl(220,10%,60%)]"
+                  />
+                </div>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[hsl(220,15%,55%)]" />
+                  <Input
+                    type="password"
+                    placeholder="Crie uma senha"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="border-[hsl(220,20%,85%)] bg-white pl-10 text-[hsl(220,25%,15%)] placeholder:text-[hsl(220,10%,60%)]"
+                  />
+                </div>
 
-            <p className="max-w-lg text-lg text-muted-foreground">
-              Solução completa para restaurantes, lanchonetes e delivery. Controle pedidos, estoque, financeiro e muito mais — tudo integrado.
-            </p>
+                {error && (
+                  <div className="flex items-center gap-2 rounded-lg bg-red-50 p-3 text-sm text-red-600">
+                    <AlertCircle className="h-4 w-4 shrink-0" />
+                    {error}
+                  </div>
+                )}
 
-            <ul className="space-y-3">
-              {highlights.map((item) => (
-                <li key={item} className="flex items-center gap-3 text-sm text-foreground">
-                  <CheckCircle2 className="h-5 w-5 shrink-0 text-success" />
-                  {item}
-                </li>
-              ))}
-            </ul>
+                {success && (
+                  <div className="rounded-lg bg-green-50 p-3 text-sm text-green-700">{success}</div>
+                )}
 
-            <div className="flex flex-wrap items-center gap-4">
-              <Button size="lg" className="h-12 px-8 text-base" asChild>
-                <Link to="/auth">
-                  Começar Grátis
-                  <ArrowRight className="ml-2 h-5 w-5" />
-                </Link>
-              </Button>
-              <Button
-                size="lg"
-                variant="outline"
-                className="h-12 px-8 text-base"
-                asChild
-              >
-                <a href="#funcionalidades">
-                  <Play className="mr-2 h-4 w-4" />
-                  Ver Demonstração
+                <Button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full rounded-full bg-[hsl(45,100%,55%)] py-6 text-base font-bold text-[hsl(220,70%,15%)] shadow-lg hover:bg-[hsl(45,100%,60%)] border-0"
+                >
+                  {loading ? "Criando..." : "Criar minha conta"}
+                </Button>
+              </form>
+
+              <p className="mt-4 text-center text-sm text-[hsl(220,10%,45%)]">
+                Já tem uma conta?{" "}
+                <a href="/auth" className="font-semibold text-[hsl(220,70%,40%)] hover:underline">
+                  Entrar
                 </a>
-              </Button>
+              </p>
             </div>
           </div>
 
-          {/* Hero image */}
-          <div className="relative">
-            <div className="absolute -inset-4 rounded-3xl bg-gradient-to-tr from-primary/10 via-transparent to-accent/10 blur-2xl" />
+          {/* Right: Hero image */}
+          <div className="relative hidden lg:block">
             <img
-              src={heroImage}
-              alt="Dashboard de gerenciamento de restaurante mostrando pedidos, produtos e entregas"
-              className="relative w-full rounded-2xl border border-border/50 shadow-2xl shadow-primary/10"
+              src={genioHero}
+              alt="Seu Gênio Delivery - Peça seus lanches favoritos"
+              className="w-full max-w-lg mx-auto rounded-3xl"
               loading="eager"
             />
           </div>
