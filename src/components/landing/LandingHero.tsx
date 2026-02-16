@@ -7,10 +7,10 @@ import heroDevices from "@/assets/landing-hero-real.jpg";
 
 function TypewriterHeading() {
   const parts = [
-    { text: "Gestão simples, ", className: "text-foreground" },
-    { text: "fácil e rápida", className: "bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent" },
-    { text: " para seu negócio", className: "text-foreground" },
-  ];
+  { text: "Gestão simples, ", className: "text-foreground" },
+  { text: "fácil e rápida", className: "bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent" },
+  { text: " para seu negócio", className: "text-foreground" }];
+
   const fullText = parts.map((p) => p.text).join("");
   const [charCount, setCharCount] = useState(0);
   const [showCursor, setShowCursor] = useState(true);
@@ -36,12 +36,12 @@ function TypewriterHeading() {
         return (
           <span key={i} className={part.className}>
             {part.text.slice(0, visible)}
-          </span>
-        );
+          </span>);
+
       })}
       {showCursor && <span className="animate-pulse text-primary">|</span>}
-    </h1>
-  );
+    </h1>);
+
 }
 
 export function LandingHero() {
@@ -52,8 +52,8 @@ export function LandingHero() {
           {/* Text */}
           <div className="space-y-8">
             <ScrollReveal delay={0}>
-              <span className="inline-block rounded-full bg-primary/10 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-primary">
-                Sistema para deliveries e restaurantes
+              <span className="inline-block rounded-full bg-primary/10 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-primary">SISTEMA PA
+
               </span>
             </ScrollReveal>
 
@@ -85,12 +85,12 @@ export function LandingHero() {
                 src={heroDevices}
                 alt="Dashboard de gerenciamento de restaurante em múltiplos dispositivos"
                 className="relative w-full drop-shadow-2xl"
-                loading="eager"
-              />
+                loading="eager" />
+
             </div>
           </ScrollReveal>
         </div>
       </div>
-    </section>
-  );
+    </section>);
+
 }
