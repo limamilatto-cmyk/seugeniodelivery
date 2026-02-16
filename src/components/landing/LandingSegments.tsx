@@ -2,16 +2,24 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
 import { ScrollReveal, StaggerContainer, StaggerItem } from "./ScrollReveal";
+import acaiteria from "@/assets/segments/acaiteria.jpg";
+import adega from "@/assets/segments/adega.jpg";
+import padaria from "@/assets/segments/padaria.jpg";
+import pizzaria from "@/assets/segments/pizzaria.jpg";
+import hamburgueria from "@/assets/segments/hamburgueria.jpg";
+import pastelaria from "@/assets/segments/pastelaria.jpg";
+import sorveteria from "@/assets/segments/sorveteria.jpg";
+import sushiteria from "@/assets/segments/sushiteria.jpg";
 
 const segments = [
-  { emoji: "🍨", label: "Açaiteria" },
-  { emoji: "🍷", label: "Adega" },
-  { emoji: "🥖", label: "Padaria" },
-  { emoji: "🍕", label: "Pizzaria" },
-  { emoji: "🍔", label: "Hamburgueria" },
-  { emoji: "🥟", label: "Pastelaria" },
-  { emoji: "🍦", label: "Sorveteria" },
-  { emoji: "🍣", label: "Sushiteria" },
+  { image: acaiteria, label: "Açaiteria" },
+  { image: adega, label: "Adega" },
+  { image: padaria, label: "Padaria" },
+  { image: pizzaria, label: "Pizzaria" },
+  { image: hamburgueria, label: "Hamburgueria" },
+  { image: pastelaria, label: "Pastelaria" },
+  { image: sorveteria, label: "Sorveteria" },
+  { image: sushiteria, label: "Sushiteria" },
 ];
 
 export function LandingSegments() {
@@ -27,12 +35,22 @@ export function LandingSegments() {
           </div>
         </ScrollReveal>
 
-        <StaggerContainer className="mt-12 flex flex-wrap items-center justify-center gap-4">
+        <StaggerContainer className="mt-12 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {segments.map((s) => (
             <StaggerItem key={s.label}>
-              <div className="flex items-center gap-2 rounded-full border border-border bg-card px-5 py-3 text-sm font-medium text-foreground shadow-sm transition-all hover:border-primary/30 hover:shadow-md">
-                <span className="text-xl">{s.emoji}</span>
-                {s.label}
+              <div className="group relative overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all hover:border-primary/30 hover:shadow-lg">
+                <div className="aspect-square overflow-hidden">
+                  <img
+                    src={s.image}
+                    alt={s.label}
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-110"
+                    loading="lazy"
+                  />
+                </div>
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+                <span className="absolute bottom-3 left-3 font-display text-sm font-bold text-white">
+                  {s.label}
+                </span>
               </div>
             </StaggerItem>
           ))}
