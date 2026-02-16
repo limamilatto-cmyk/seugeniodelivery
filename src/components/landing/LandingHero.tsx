@@ -29,7 +29,7 @@ export function LandingHero() {
 
             <ScrollReveal delay={0.2}>
               <p className="max-w-lg text-lg leading-relaxed text-muted-foreground">
-                Melhore a gestão do seu negócio e faça mais vendas com o DeliveryJoy!
+                Melhore a gestão do seu negócio e faça mais vendas com o Seu Genio!
               </p>
             </ScrollReveal>
 

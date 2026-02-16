@@ -35,7 +35,7 @@ export function LandingFooter() {
                 <Store className="h-4 w-4 text-primary-foreground" />
               </div>
               <span className="font-display text-lg font-bold text-foreground">
-                Delivery<span className="text-primary">Joy</span>
+                Seu <span className="text-primary">Genio</span>
               </span>
             </Link>
             <p className="mt-3 text-sm text-muted-foreground">
@@ -64,7 +64,7 @@ export function LandingFooter() {
         </div>
 
         <div className="mt-12 border-t border-border pt-8 text-center text-sm text-muted-foreground">
-          © {new Date().getFullYear()} DeliveryJoy. Todos os direitos reservados.
+          © {new Date().getFullYear()} Seu Genio. Todos os direitos reservados.
         </div>
       </div>
     </footer>
