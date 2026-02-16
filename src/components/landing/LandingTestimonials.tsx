@@ -1,24 +1,27 @@
 import { Star } from "lucide-react";
 import { ScrollReveal, StaggerContainer, StaggerItem } from "./ScrollReveal";
+import testimonial1 from "@/assets/testimonial-1.jpg";
+import testimonial2 from "@/assets/testimonial-2.jpg";
+import testimonial3 from "@/assets/testimonial-3.jpg";
 
 const testimonials = [
   {
     quote: "Sistema intuitivo, prático, o preço é justo e atende todas as minhas necessidades. O suporte é sensacional, sempre prestativos e muito educados!",
     name: "Viviane Freitas",
     business: "Açaí Sabores do Brasil",
-    emoji: "🍨",
+    avatar: testimonial1,
   },
   {
     quote: "Essa empresa tem um excelente projeto de cardápio para cada cliente, fácil de usar e uma equipe TOP em atender! Recomendo demais.",
     name: "Elizete Matos",
     business: "Panini Pizzaria",
-    emoji: "🍕",
+    avatar: testimonial2,
   },
   {
     quote: "Simplesmente sensacional, salvou meu atendimento! Direcionando para o site de pedidos ficou muito mais ágil e eficiente nosso atendimento.",
     name: "Josemar Uebel",
     business: "Food Express",
-    emoji: "🍔",
+    avatar: testimonial3,
   },
 ];
 
@@ -48,9 +51,7 @@ export function LandingTestimonials() {
                   "{t.quote}"
                 </p>
                 <div className="mt-6 flex items-center gap-3 border-t border-border pt-4">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-xl">
-                    {t.emoji}
-                  </div>
+                  <img src={t.avatar} alt={t.name} className="h-10 w-10 rounded-full object-cover" />
                   <div>
                     <p className="text-sm font-semibold text-foreground">{t.name}</p>
                     <p className="text-xs text-muted-foreground">{t.business}</p>

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
 import { ScrollReveal } from "./ScrollReveal";
-import heroDevices from "@/assets/hero-devices.png";
+import heroDevices from "@/assets/landing-hero-real.jpg";
 
 function TypewriterHeading() {
   const parts = [

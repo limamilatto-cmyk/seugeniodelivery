@@ -11,6 +11,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { ScrollReveal, StaggerContainer, StaggerItem } from "./ScrollReveal";
+import pixPayment from "@/assets/pix-payment.jpg";
 
 const controlFeatures = [
   { icon: Smartphone, label: "Cardápio digital" },
@@ -115,17 +116,12 @@ export function LandingFeatures() {
 
           <ScrollReveal variant="scale-in" delay={0.2}>
             <div className="flex justify-center">
-              <div className="relative h-80 w-44 rounded-[2rem] border-4 border-border bg-card shadow-2xl">
-                <div className="absolute inset-x-0 top-0 mx-auto h-6 w-24 rounded-b-2xl bg-border" />
-                <div className="flex h-full flex-col items-center justify-center gap-3 p-4">
-                  <div className="text-4xl">💳</div>
-                  <span className="font-display text-lg font-bold text-primary">PIX</span>
-                  <span className="text-center text-xs text-muted-foreground">Pagamento confirmado automaticamente</span>
-                  <div className="h-2 w-full rounded-full bg-primary/20">
-                    <div className="h-2 w-4/5 rounded-full bg-primary" />
-                  </div>
-                </div>
-              </div>
+              <img
+                src={pixPayment}
+                alt="Pagamento PIX com QR Code no smartphone"
+                className="w-full max-w-md rounded-2xl shadow-2xl"
+                loading="lazy"
+              />
             </div>
           </ScrollReveal>
         </div>
