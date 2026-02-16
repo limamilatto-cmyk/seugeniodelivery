@@ -64,7 +64,7 @@ export function LandingFeatures() {
                 <span className="text-primary">pedidos</span>
               </h2>
               <p className="mt-4 text-lg text-muted-foreground">
-                O DeliveryJoy conecta todas as formas de atendimento em um único sistema, garantindo uma operação contínua e organizada.
+                O Seu Genio conecta todas as formas de atendimento em um único sistema, garantindo uma operação contínua e organizada.
               </p>
             </div>
           </ScrollReveal>

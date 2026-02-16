@@ -158,7 +158,7 @@ export default function AffiliatePage() {
         </div>
         <h1 className="font-display text-2xl font-bold text-foreground">Programa de Afiliados</h1>
         <p className="text-center text-muted-foreground max-w-sm">
-          Indique o DeliveryJoy e ganhe 10% de comissão por cada novo cadastro. Clique abaixo para ativar.
+          Indique o Seu Genio e ganhe 10% de comissão por cada novo cadastro. Clique abaixo para ativar.
         </p>
         <div className="flex gap-3">
           <Button variant="outline" asChild>

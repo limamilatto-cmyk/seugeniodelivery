@@ -37,7 +37,7 @@ export function LandingAffiliate() {
               </span>
             </h2>
             <p className="mt-4 text-lg text-muted-foreground">
-              Indique o DeliveryJoy para outros negócios e ganhe comissão por cada indicação. É simples, rápido e sem custo.
+              Indique o Seu Genio para outros negócios e ganhe comissão por cada indicação. É simples, rápido e sem custo.
             </p>
           </div>
         </ScrollReveal>

@@ -31,7 +31,7 @@ export function LandingTransformation() {
               <span className="text-primary">caótico</span>
             </h2>
             <p className="mt-4 text-lg text-muted-foreground">
-              O futuro é integrado, rápido e automatizado. O DeliveryJoy se adapta ao novo comportamento do cliente.
+              O futuro é integrado, rápido e automatizado. O Seu Genio se adapta ao novo comportamento do cliente.
             </p>
           </div>
         </ScrollReveal>
@@ -40,7 +40,7 @@ export function LandingTransformation() {
           <ScrollReveal variant="slide-left" delay={0.1}>
             <div className="h-full rounded-3xl border-2 border-destructive/20 bg-destructive/5 p-8">
               <span className="inline-block rounded-full bg-destructive/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-destructive">
-                Sem o DeliveryJoy
+                Sem o Seu Genio
               </span>
               <h3 className="mt-4 font-display text-xl font-bold text-foreground">O jeito antigo</h3>
               <ul className="mt-6 space-y-4">
@@ -59,7 +59,7 @@ export function LandingTransformation() {
           <ScrollReveal variant="slide-right" delay={0.2}>
             <div className="h-full rounded-3xl border-2 border-primary/20 bg-primary/5 p-8">
               <span className="inline-block rounded-full bg-primary/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-primary">
-                Com o DeliveryJoy
+                Com o Seu Genio
               </span>
               <h3 className="mt-4 font-display text-xl font-bold text-foreground">O jeito novo</h3>
               <ul className="mt-6 space-y-4">
