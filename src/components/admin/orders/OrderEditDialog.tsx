@@ -6,6 +6,16 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -47,6 +57,7 @@ export function OrderEditDialog({ order, open, onOpenChange, onSave }: OrderEdit
   const [discount, setDiscount] = useState("");
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
 
   useEffect(() => {
     if (order) {
@@ -67,7 +78,7 @@ export function OrderEditDialog({ order, open, onOpenChange, onSave }: OrderEdit
   const disc = parseFloat(discount) || 0;
   const newTotal = subtotal + fee - disc;
 
-  const handleSave = () => {
+  const handleConfirmSave = () => {
     setSaving(true);
     onSave(order.id, {
       customer_name: customerName,
@@ -80,6 +91,7 @@ export function OrderEditDialog({ order, open, onOpenChange, onSave }: OrderEdit
       notes: notes || null,
     });
     setSaving(false);
+    setShowConfirm(false);
     onOpenChange(false);
   };
 
@@ -153,11 +165,26 @@ export function OrderEditDialog({ order, open, onOpenChange, onSave }: OrderEdit
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-          <Button onClick={handleSave} disabled={saving || !customerName.trim()}>
+          <Button onClick={() => setShowConfirm(true)} disabled={saving || !customerName.trim()}>
             Salvar Alterações
           </Button>
         </DialogFooter>
       </DialogContent>
+
+      <AlertDialog open={showConfirm} onOpenChange={setShowConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmar alterações</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja salvar as alterações no pedido #{order.order_number}? Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={handleConfirmSave}>Confirmar</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   );
 }

@@ -51,11 +51,6 @@ export function LandingHero() {
         <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
           {/* Text */}
           <div className="space-y-8">
-            <ScrollReveal delay={0}>
-              
-
-
-            </ScrollReveal>
 
             <ScrollReveal delay={0.1}>
               <TypewriterHeading />
