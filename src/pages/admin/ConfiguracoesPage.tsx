@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Store, Clock, MapPin, Phone, DollarSign, Bell, Shield, Link2, Copy, Check, ExternalLink, Upload, ImageIcon, Trash2, Loader2, Image as ImageLucide, Palette, LayoutGrid, LayoutList, Rows3 } from "lucide-react";
+import { Store, Clock, MapPin, Phone, DollarSign, Bell, Shield, Link2, Copy, Check, ExternalLink, Upload, ImageIcon, Trash2, Loader2, Image as ImageLucide, Palette, LayoutGrid, LayoutList, Rows3, Type, Square, CircleDot, Sparkles } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
@@ -49,6 +49,9 @@ export default function ConfiguracoesPage() {
   const bannerInputRef = useRef<HTMLInputElement>(null);
   const [menuLayout, setMenuLayout] = useState<string>((store as any)?.menu_layout || "grid");
   const [menuColor, setMenuColor] = useState<string>((store as any)?.menu_color || "default");
+  const [menuFont, setMenuFont] = useState<string>((store as any)?.menu_font || "default");
+  const [menuBorderRadius, setMenuBorderRadius] = useState<string>((store as any)?.menu_border_radius || "medium");
+  const [menuButtonStyle, setMenuButtonStyle] = useState<string>((store as any)?.menu_button_style || "filled");
   const [notifConfig, setNotifConfig] = useState({
     newOrder: true,
     orderReady: true,
@@ -74,6 +77,9 @@ export default function ConfiguracoesPage() {
       setBannerUrl((store as any).banner_url || null);
       setMenuLayout((store as any).menu_layout || "grid");
       setMenuColor((store as any).menu_color || "default");
+      setMenuFont((store as any).menu_font || "default");
+      setMenuBorderRadius((store as any).menu_border_radius || "medium");
+      setMenuButtonStyle((store as any).menu_button_style || "filled");
     }
   }, [store]);
 
@@ -245,7 +251,7 @@ export default function ConfiguracoesPage() {
     setSavingTheme(true);
     const { error } = await supabase
       .from("stores")
-      .update({ menu_layout: menuLayout, menu_color: menuColor } as any)
+      .update({ menu_layout: menuLayout, menu_color: menuColor, menu_font: menuFont, menu_border_radius: menuBorderRadius, menu_button_style: menuButtonStyle } as any)
       .eq("id", store.id);
     if (error) {
       toast({ title: "Erro ao salvar tema", description: error.message, variant: "destructive" });
@@ -278,6 +284,43 @@ export default function ConfiguracoesPage() {
     { id: "nature", label: "Natural", colors: ["hsl(142,60%,35%)", "hsl(85,50%,45%)"] },
     { id: "purple", label: "Roxo", colors: ["hsl(270,70%,50%)", "hsl(290,60%,55%)"] },
   ];
+
+  const FONT_OPTIONS = [
+    { id: "default", label: "Padrão", family: "Inter", sample: "Aa" },
+    { id: "modern", label: "Moderna", family: "Plus Jakarta Sans", sample: "Aa" },
+    { id: "elegant", label: "Elegante", family: "Georgia", sample: "Aa" },
+    { id: "rounded", label: "Arredondada", family: "Nunito", sample: "Aa" },
+  ];
+
+  const BORDER_OPTIONS = [
+    { id: "none", label: "Reto", radius: "0", preview: "rounded-none" },
+    { id: "small", label: "Sutil", radius: "0.375rem", preview: "rounded-md" },
+    { id: "medium", label: "Médio", radius: "0.75rem", preview: "rounded-xl" },
+    { id: "large", label: "Pílula", radius: "1.5rem", preview: "rounded-3xl" },
+  ];
+
+  const BUTTON_STYLE_OPTIONS = [
+    { id: "filled", label: "Preenchido", desc: "Botão sólido com cor" },
+    { id: "outline", label: "Contorno", desc: "Apenas borda colorida" },
+    { id: "soft", label: "Suave", desc: "Fundo translúcido" },
+  ];
+
+  const THEME_PRESETS = [
+    { id: "classico", label: "🍕 Clássico", desc: "Estilo tradicional", layout: "grid", color: "default", font: "default", border: "medium", button: "filled" },
+    { id: "moderno", label: "🍔 Moderno", desc: "Clean e minimalista", layout: "list", color: "cool", font: "modern", border: "large", button: "soft" },
+    { id: "elegante", label: "🍷 Elegante", desc: "Sofisticado e escuro", layout: "grid", color: "dark", font: "elegant", border: "small", button: "outline" },
+    { id: "natural", label: "🥗 Natural", desc: "Orgânico e verde", layout: "list", color: "nature", font: "rounded", border: "large", button: "filled" },
+    { id: "rapido", label: "🚀 Fast Food", desc: "Vibrante e compacto", layout: "compact", color: "warm", font: "modern", border: "medium", button: "filled" },
+    { id: "roxo", label: "💜 Premium", desc: "Exclusivo e chique", layout: "grid", color: "purple", font: "elegant", border: "small", button: "outline" },
+  ];
+
+  const applyPreset = (preset: typeof THEME_PRESETS[0]) => {
+    setMenuLayout(preset.layout);
+    setMenuColor(preset.color);
+    setMenuFont(preset.font);
+    setMenuBorderRadius(preset.border);
+    setMenuButtonStyle(preset.button);
+  };
 
   return (
     <div className="space-y-6">
@@ -548,6 +591,43 @@ export default function ConfiguracoesPage() {
         </TabsContent>
 
         <TabsContent value="tema" className="space-y-6 mt-4">
+          {/* Theme Presets */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-display flex items-center gap-2">
+                <Sparkles className="h-5 w-5" /> Temas Prontos
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground mb-4">
+                Escolha um tema pronto ou personalize abaixo.
+              </p>
+              <div className="grid gap-3 grid-cols-2 sm:grid-cols-3">
+                {THEME_PRESETS.map((preset) => {
+                  const isActive = menuLayout === preset.layout && menuColor === preset.color && menuFont === preset.font && menuBorderRadius === preset.border && menuButtonStyle === preset.button;
+                  return (
+                    <button
+                      key={preset.id}
+                      onClick={() => applyPreset(preset)}
+                      className={`flex flex-col items-center gap-2 rounded-xl border-2 p-4 transition-all ${
+                        isActive
+                          ? "border-primary bg-primary/5 shadow-sm"
+                          : "border-border hover:border-muted-foreground/30"
+                      }`}
+                    >
+                      <span className="text-2xl">{preset.label.split(" ")[0]}</span>
+                      <div className="text-center">
+                        <p className={`font-medium text-sm ${isActive ? "text-primary" : ""}`}>{preset.label.split(" ").slice(1).join(" ")}</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">{preset.desc}</p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Layout */}
           <Card>
             <CardHeader>
               <CardTitle className="font-display flex items-center gap-2">
@@ -555,25 +635,18 @@ export default function ConfiguracoesPage() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-muted-foreground mb-4">
-                Escolha como os produtos aparecem no cardápio público da sua loja.
-              </p>
               <div className="grid gap-3 sm:grid-cols-3">
                 {LAYOUT_OPTIONS.map((opt) => (
                   <button
                     key={opt.id}
                     onClick={() => setMenuLayout(opt.id)}
-                    className={`flex flex-col items-center gap-3 rounded-xl border-2 p-6 transition-all ${
+                    className={`flex flex-col items-center gap-3 rounded-xl border-2 p-5 transition-all ${
                       menuLayout === opt.id
                         ? "border-primary bg-primary/5 shadow-sm"
                         : "border-border hover:border-muted-foreground/30"
                     }`}
                   >
-                    <div className={`flex h-14 w-14 items-center justify-center rounded-xl ${
-                      menuLayout === opt.id ? "bg-primary/10" : "bg-muted"
-                    }`}>
-                      <opt.icon className={`h-7 w-7 ${menuLayout === opt.id ? "text-primary" : "text-muted-foreground"}`} />
-                    </div>
+                    <opt.icon className={`h-7 w-7 ${menuLayout === opt.id ? "text-primary" : "text-muted-foreground"}`} />
                     <div className="text-center">
                       <p className={`font-medium text-sm ${menuLayout === opt.id ? "text-primary" : ""}`}>{opt.label}</p>
                       <p className="text-xs text-muted-foreground mt-0.5">{opt.desc}</p>
@@ -584,70 +657,175 @@ export default function ConfiguracoesPage() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="font-display flex items-center gap-2">
-                <Palette className="h-5 w-5" /> Cor do Cardápio
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground mb-4">
-                Defina o esquema de cores dos botões e destaques do cardápio.
-              </p>
-              <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
-                {COLOR_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.id}
-                    onClick={() => setMenuColor(opt.id)}
-                    className={`flex flex-col items-center gap-2 rounded-xl border-2 p-4 transition-all ${
-                      menuColor === opt.id
-                        ? "border-primary bg-primary/5 shadow-sm"
-                        : "border-border hover:border-muted-foreground/30"
-                    }`}
-                  >
-                    <div className="flex gap-1">
-                      <div className="h-6 w-6 rounded-full" style={{ backgroundColor: opt.colors[0] }} />
-                      <div className="h-6 w-6 rounded-full" style={{ backgroundColor: opt.colors[1] }} />
-                    </div>
-                    <p className={`text-xs font-medium ${menuColor === opt.id ? "text-primary" : "text-muted-foreground"}`}>{opt.label}</p>
-                  </button>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
+          <div className="grid gap-6 sm:grid-cols-2">
+            {/* Colors */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="font-display flex items-center gap-2 text-base">
+                  <Palette className="h-5 w-5" /> Cores
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-3 gap-3">
+                  {COLOR_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.id}
+                      onClick={() => setMenuColor(opt.id)}
+                      className={`flex flex-col items-center gap-2 rounded-xl border-2 p-3 transition-all ${
+                        menuColor === opt.id
+                          ? "border-primary bg-primary/5 shadow-sm"
+                          : "border-border hover:border-muted-foreground/30"
+                      }`}
+                    >
+                      <div className="flex gap-1">
+                        <div className="h-5 w-5 rounded-full" style={{ backgroundColor: opt.colors[0] }} />
+                        <div className="h-5 w-5 rounded-full" style={{ backgroundColor: opt.colors[1] }} />
+                      </div>
+                      <p className={`text-xs font-medium ${menuColor === opt.id ? "text-primary" : "text-muted-foreground"}`}>{opt.label}</p>
+                    </button>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
 
-          {/* Preview mock */}
+            {/* Fonts */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="font-display flex items-center gap-2 text-base">
+                  <Type className="h-5 w-5" /> Fonte
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-2 gap-3">
+                  {FONT_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.id}
+                      onClick={() => setMenuFont(opt.id)}
+                      className={`flex flex-col items-center gap-2 rounded-xl border-2 p-3 transition-all ${
+                        menuFont === opt.id
+                          ? "border-primary bg-primary/5 shadow-sm"
+                          : "border-border hover:border-muted-foreground/30"
+                      }`}
+                    >
+                      <span className="text-2xl font-bold" style={{ fontFamily: opt.family }}>{opt.sample}</span>
+                      <p className={`text-xs font-medium ${menuFont === opt.id ? "text-primary" : "text-muted-foreground"}`}>{opt.label}</p>
+                    </button>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Border Radius */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="font-display flex items-center gap-2 text-base">
+                  <Square className="h-5 w-5" /> Bordas
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-2 gap-3">
+                  {BORDER_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.id}
+                      onClick={() => setMenuBorderRadius(opt.id)}
+                      className={`flex flex-col items-center gap-2 rounded-xl border-2 p-3 transition-all ${
+                        menuBorderRadius === opt.id
+                          ? "border-primary bg-primary/5 shadow-sm"
+                          : "border-border hover:border-muted-foreground/30"
+                      }`}
+                    >
+                      <div className={`h-10 w-14 border-2 border-muted-foreground/40 bg-muted/50 ${opt.preview}`} />
+                      <p className={`text-xs font-medium ${menuBorderRadius === opt.id ? "text-primary" : "text-muted-foreground"}`}>{opt.label}</p>
+                    </button>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Button Style */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="font-display flex items-center gap-2 text-base">
+                  <CircleDot className="h-5 w-5" /> Estilo dos Botões
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid gap-3">
+                  {BUTTON_STYLE_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.id}
+                      onClick={() => setMenuButtonStyle(opt.id)}
+                      className={`flex items-center gap-3 rounded-xl border-2 p-3 text-left transition-all ${
+                        menuButtonStyle === opt.id
+                          ? "border-primary bg-primary/5 shadow-sm"
+                          : "border-border hover:border-muted-foreground/30"
+                      }`}
+                    >
+                      <div className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold ${
+                        opt.id === "filled" ? "bg-primary text-primary-foreground" :
+                        opt.id === "outline" ? "border-2 border-primary text-primary bg-transparent" :
+                        "bg-primary/15 text-primary"
+                      }`}>+</div>
+                      <div>
+                        <p className={`text-sm font-medium ${menuButtonStyle === opt.id ? "text-primary" : ""}`}>{opt.label}</p>
+                        <p className="text-xs text-muted-foreground">{opt.desc}</p>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Preview */}
           <Card>
             <CardHeader>
               <CardTitle className="font-display text-sm">Pré-visualização</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className={`rounded-xl border bg-muted/30 p-4 ${menuLayout === "list" ? "space-y-2" : menuLayout === "compact" ? "space-y-1" : "grid grid-cols-2 gap-2"}`}>
+              <div className={`p-4 ${menuLayout === "list" ? "space-y-2" : menuLayout === "compact" ? "space-y-1" : "grid grid-cols-2 gap-2"}`}>
                 {[
                   { name: "X-Burger Clássico", price: "R$ 25,90", emoji: "🍔" },
                   { name: "Pizza Margherita", price: "R$ 45,00", emoji: "🍕" },
                   { name: "Batata Frita", price: "R$ 18,00", emoji: "🍟" },
                   { name: "Coca-Cola 350ml", price: "R$ 6,00", emoji: "🥤" },
-                ].map((item) => (
-                  <div
-                    key={item.name}
-                    className={`rounded-lg border bg-card transition-all ${
-                      menuLayout === "compact"
-                        ? "flex items-center gap-2 px-3 py-2"
-                        : menuLayout === "list"
-                        ? "flex items-center gap-3 p-3"
-                        : "p-3"
-                    }`}
-                  >
-                    <span className={menuLayout === "compact" ? "text-lg" : "text-2xl"}>{item.emoji}</span>
-                    <div className={menuLayout === "grid" ? "mt-2" : "flex-1"}>
-                      <p className={`font-medium ${menuLayout === "compact" ? "text-xs" : "text-sm"}`}>{item.name}</p>
-                      <p className={`font-bold ${menuLayout === "compact" ? "text-xs" : "text-sm"}`} style={{ color: COLOR_OPTIONS.find(c => c.id === menuColor)?.colors[0] }}>
-                        {item.price}
-                      </p>
+                ].map((item) => {
+                  const borderClass = BORDER_OPTIONS.find(b => b.id === menuBorderRadius)?.preview || "rounded-xl";
+                  const fontFamily = FONT_OPTIONS.find(f => f.id === menuFont)?.family || "Inter";
+                  const priceColor = COLOR_OPTIONS.find(c => c.id === menuColor)?.colors[0];
+                  const btnStyle = menuButtonStyle;
+
+                  return (
+                    <div
+                      key={item.name}
+                      className={`border bg-card transition-all ${borderClass} ${
+                        menuLayout === "compact"
+                          ? "flex items-center gap-2 px-3 py-2"
+                          : menuLayout === "list"
+                          ? "flex items-center gap-3 p-3"
+                          : "p-3"
+                      }`}
+                      style={{ fontFamily }}
+                    >
+                      <span className={menuLayout === "compact" ? "text-lg" : "text-2xl"}>{item.emoji}</span>
+                      <div className={menuLayout === "grid" ? "mt-2 flex-1" : "flex-1"}>
+                        <p className={`font-medium ${menuLayout === "compact" ? "text-xs" : "text-sm"}`}>{item.name}</p>
+                        <p className={`font-bold ${menuLayout === "compact" ? "text-xs" : "text-sm"}`} style={{ color: priceColor }}>
+                          {item.price}
+                        </p>
+                      </div>
+                      <div className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${
+                        btnStyle === "filled" ? "text-white" :
+                        btnStyle === "outline" ? "border-2 bg-transparent" :
+                        ""
+                      }`} style={{
+                        backgroundColor: btnStyle === "filled" ? priceColor : btnStyle === "soft" ? `${priceColor}22` : "transparent",
+                        borderColor: btnStyle === "outline" ? priceColor : undefined,
+                        color: btnStyle !== "filled" ? priceColor : "white",
+                      }}>+</div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </CardContent>
           </Card>

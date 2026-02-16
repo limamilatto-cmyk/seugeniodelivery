@@ -21,6 +21,9 @@ export interface CurrentStore {
   auto_print: boolean;
   menu_layout: string;
   menu_color: string;
+  menu_font: string;
+  menu_border_radius: string;
+  menu_button_style: string;
 }
 
 const OVERRIDE_KEY = "admin_store_override";
