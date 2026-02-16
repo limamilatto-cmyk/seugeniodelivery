@@ -61,7 +61,9 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
   const [sizes, setSizes] = useState<PizzaSize[]>([]);
   const [prices, setPrices] = useState<ProductPrice[]>([]);
   const [pizzaProducts, setPizzaProducts] = useState<Product[]>([]);
+  const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [pizzaCategories, setPizzaCategories] = useState<Category[]>([]);
+  const [allCategories, setAllCategories] = useState<Category[]>([]);
   const [categoryAddons, setCategoryAddons] = useState<CategoryAddon[]>([]);
   const [loading, setLoading] = useState(true);
   const [newSizeName, setNewSizeName] = useState("");
@@ -81,28 +83,34 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
       .eq("store_id", storeId)
       .order("sort_order");
 
-    // Fetch categories with allow_half (pizza categories)
-    const { data: catsData } = await supabase
+    // Fetch all store categories
+    const { data: allCatsData } = await supabase
       .from("store_categories")
       .select("*")
       .eq("store_id", storeId)
-      .eq("allow_half", true);
+      .eq("is_active", true)
+      .order("sort_order");
 
-    const catIds = (catsData || []).map((c: any) => c.id);
-    setPizzaCategories((catsData || []) as Category[]);
+    // Pizza categories = those with allow_half
+    const pizzaCats = (allCatsData || []).filter((c: any) => c.allow_half);
+    const catIds = pizzaCats.map((c: any) => c.id);
+    setPizzaCategories(pizzaCats as Category[]);
 
-    // Fetch products in pizza categories
-    let prodsData: any[] = [];
-    if (catIds.length > 0) {
-      const { data } = await supabase
-        .from("store_products")
-        .select("id, name, emoji, category_id")
-        .eq("store_id", storeId)
-        .in("category_id", catIds)
-        .eq("is_active", true)
-        .order("name");
-      prodsData = data || [];
-    }
+    // Store all categories for the sabores section
+    setAllCategories((allCatsData || []) as Category[]);
+
+    // Fetch ALL products for sabores section
+    const { data: allProdsData } = await supabase
+      .from("store_products")
+      .select("id, name, emoji, category_id")
+      .eq("store_id", storeId)
+      .eq("is_active", true)
+      .order("name");
+
+    setAllProducts((allProdsData || []) as Product[]);
+
+    // Fetch products in pizza categories only (for pricing grid)
+    const prodsData = (allProdsData || []).filter((p: any) => catIds.includes(p.category_id));
 
     // Fetch product prices
     const { data: pricesData } = await supabase
@@ -267,7 +275,7 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
       </Card>
 
       {/* Add pizza flavors */}
-      {pizzaCategories.length > 0 && (
+      {allCategories.length > 0 && (
         <Card>
           <CardContent className="p-4">
             <h3 className="font-display font-bold text-lg mb-3 flex items-center gap-2">
@@ -279,7 +287,7 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
                   <SelectValue placeholder="Categoria" />
                 </SelectTrigger>
                 <SelectContent>
-                  {pizzaCategories.map((cat) => (
+                  {allCategories.map((cat) => (
                     <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
                   ))}
                 </SelectContent>
@@ -329,14 +337,14 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
               </Button>
             </div>
 
-            {pizzaProducts.length === 0 ? (
+            {allProducts.length === 0 ? (
               <p className="text-sm text-muted-foreground text-center py-2">
                 Nenhum sabor cadastrado. Adicione sabores acima.
               </p>
             ) : (
               <div className="space-y-2">
-                {pizzaCategories.map((cat) => {
-                  const prods = pizzaProducts.filter((p) => p.category_id === cat.id);
+                {allCategories.map((cat) => {
+                  const prods = allProducts.filter((p) => p.category_id === cat.id);
                   if (prods.length === 0) return null;
                   return (
                     <div key={cat.id}>
