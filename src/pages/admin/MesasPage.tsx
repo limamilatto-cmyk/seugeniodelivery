@@ -1,9 +1,10 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { useOutletContext } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -19,7 +20,12 @@ import {
   CheckCircle,
   RefreshCw,
   Download,
-  X,
+  Search,
+  Clock,
+  UtensilsCrossed,
+  ArrowRightLeft,
+  Receipt,
+  Filter,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { supabase } from "@/integrations/supabase/client";
@@ -42,6 +48,7 @@ interface TableOrder {
   total: number;
   status: string;
   created_at: string;
+  items: any[];
 }
 
 export default function MesasPage() {
@@ -53,6 +60,9 @@ export default function MesasPage() {
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [qrTable, setQrTable] = useState<StoreTable | null>(null);
   const [tableOrders, setTableOrders] = useState<Record<string, TableOrder>>({});
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "free" | "occupied">("all");
+  const [transferFrom, setTransferFrom] = useState<StoreTable | null>(null);
 
   const baseUrl = window.location.origin;
 
@@ -68,15 +78,14 @@ export default function MesasPage() {
       toast({ title: "Erro ao carregar mesas", description: error.message, variant: "destructive" });
     } else {
       setTables((data || []) as StoreTable[]);
-      // Fetch current orders for occupied tables
       const occupiedTables = (data || []).filter((t: any) => t.current_order_id);
       if (occupiedTables.length > 0) {
         const orderIds = occupiedTables.map((t: any) => t.current_order_id);
         const { data: orders } = await supabase
           .from("store_orders")
-          .select("id, order_number, customer_name, total, status, created_at")
+          .select("id, order_number, customer_name, total, status, created_at, items")
           .in("id", orderIds);
-        
+
         const orderMap: Record<string, TableOrder> = {};
         (orders || []).forEach((o: any) => { orderMap[o.id] = o as TableOrder; });
         setTableOrders(orderMap);
@@ -85,36 +94,27 @@ export default function MesasPage() {
     setLoading(false);
   }, [store, toast]);
 
-  useEffect(() => {
-    fetchTables();
-  }, [fetchTables]);
+  useEffect(() => { fetchTables(); }, [fetchTables]);
 
-  // Realtime subscription
+  // Realtime
   useEffect(() => {
     if (!store) return;
     const channel = supabase
       .channel(`admin-tables-${store.id}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "store_tables", filter: `store_id=eq.${store.id}` },
-        () => fetchTables()
-      )
+      .on("postgres_changes", { event: "*", schema: "public", table: "store_tables", filter: `store_id=eq.${store.id}` }, () => fetchTables())
       .subscribe();
-
     return () => { supabase.removeChannel(channel); };
   }, [store, fetchTables]);
 
   const handleAddTables = async () => {
     if (!store || newTableCount < 1) return;
     const maxNumber = tables.length > 0 ? Math.max(...tables.map((t) => t.number)) : 0;
-    
     const newTables = Array.from({ length: newTableCount }, (_, i) => ({
       store_id: store.id,
       number: maxNumber + i + 1,
       name: `Mesa ${maxNumber + i + 1}`,
       status: "free",
     }));
-
     const { error } = await supabase.from("store_tables").insert(newTables);
     if (error) {
       toast({ title: "Erro ao criar mesas", description: error.message, variant: "destructive" });
@@ -153,18 +153,43 @@ export default function MesasPage() {
     }
   };
 
+  const handleTransferTable = async (targetTable: StoreTable) => {
+    if (!transferFrom || !transferFrom.current_order_id) return;
+    if (targetTable.status === "occupied") {
+      toast({ title: "Mesa destino ocupada", description: "Escolha uma mesa livre.", variant: "destructive" });
+      return;
+    }
+
+    // Move order to target table
+    const { error: orderError } = await supabase
+      .from("store_orders")
+      .update({ table_id: targetTable.id })
+      .eq("id", transferFrom.current_order_id);
+
+    if (orderError) {
+      toast({ title: "Erro ao transferir", description: orderError.message, variant: "destructive" });
+      return;
+    }
+
+    // Update table statuses
+    await supabase.from("store_tables").update({ status: "occupied", current_order_id: transferFrom.current_order_id }).eq("id", targetTable.id);
+    await supabase.from("store_tables").update({ status: "free", current_order_id: null }).eq("id", transferFrom.id);
+
+    toast({ title: `Mesa ${transferFrom.number} → Mesa ${targetTable.number}`, description: "Pedido transferido com sucesso!" });
+    setTransferFrom(null);
+    fetchTables();
+  };
+
   const getQrUrl = (table: StoreTable) =>
     `${baseUrl}/${store.slug}?mesa=${table.number}&table_id=${table.id}`;
 
   const handleDownloadQR = (table: StoreTable) => {
     const svg = document.getElementById(`qr-${table.id}`);
     if (!svg) return;
-
     const svgData = new XMLSerializer().serializeToString(svg);
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d");
     const img = new Image();
-
     img.onload = () => {
       canvas.width = 512;
       canvas.height = 612;
@@ -186,9 +211,29 @@ export default function MesasPage() {
       link.href = canvas.toDataURL("image/png");
       link.click();
     };
-
     img.src = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svgData)));
   };
+
+  const getElapsedTime = (createdAt: string) => {
+    const diff = Date.now() - new Date(createdAt).getTime();
+    const mins = Math.floor(diff / 60000);
+    if (mins < 60) return `${mins}min`;
+    const hrs = Math.floor(mins / 60);
+    return `${hrs}h${mins % 60}min`;
+  };
+
+  // Filtered tables
+  const filteredTables = useMemo(() => {
+    let result = tables;
+    if (statusFilter !== "all") {
+      result = result.filter((t) => t.status === statusFilter);
+    }
+    if (searchQuery.trim()) {
+      const q = searchQuery.trim();
+      result = result.filter((t) => String(t.number).includes(q) || (t.name || "").toLowerCase().includes(q.toLowerCase()));
+    }
+    return result;
+  }, [tables, statusFilter, searchQuery]);
 
   const freeTables = tables.filter((t) => t.status === "free").length;
   const occupiedTables = tables.filter((t) => t.status === "occupied").length;
@@ -202,7 +247,7 @@ export default function MesasPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
@@ -248,39 +293,72 @@ export default function MesasPage() {
 
       {/* Stats */}
       <div className="grid grid-cols-3 gap-4">
-        <Card>
+        <Card
+          className={`cursor-pointer transition-all ${statusFilter === "all" ? "ring-2 ring-primary" : ""}`}
+          onClick={() => setStatusFilter("all")}
+        >
           <CardContent className="flex items-center gap-3 p-4">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted">
-              <Users className="h-5 w-5 text-muted-foreground" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
+              <UtensilsCrossed className="h-5 w-5 text-primary" />
             </div>
             <div>
-              <p className="text-2xl font-bold">{tables.length}</p>
+              <p className="text-2xl font-display font-bold">{tables.length}</p>
               <p className="text-xs text-muted-foreground">Total</p>
             </div>
           </CardContent>
         </Card>
-        <Card>
+        <Card
+          className={`cursor-pointer transition-all ${statusFilter === "free" ? "ring-2 ring-success" : ""}`}
+          onClick={() => setStatusFilter(statusFilter === "free" ? "all" : "free")}
+        >
           <CardContent className="flex items-center gap-3 p-4">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-100 dark:bg-emerald-900/30">
-              <CheckCircle className="h-5 w-5 text-emerald-600" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-success/10">
+              <CheckCircle className="h-5 w-5 text-success" />
             </div>
             <div>
-              <p className="text-2xl font-bold text-emerald-600">{freeTables}</p>
+              <p className="text-2xl font-display font-bold text-success">{freeTables}</p>
               <p className="text-xs text-muted-foreground">Livres</p>
             </div>
           </CardContent>
         </Card>
-        <Card>
+        <Card
+          className={`cursor-pointer transition-all ${statusFilter === "occupied" ? "ring-2 ring-warning" : ""}`}
+          onClick={() => setStatusFilter(statusFilter === "occupied" ? "all" : "occupied")}
+        >
           <CardContent className="flex items-center gap-3 p-4">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-orange-100 dark:bg-orange-900/30">
-              <Users className="h-5 w-5 text-orange-600" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-warning/10">
+              <Users className="h-5 w-5 text-warning" />
             </div>
             <div>
-              <p className="text-2xl font-bold text-orange-600">{occupiedTables}</p>
+              <p className="text-2xl font-display font-bold text-warning">{occupiedTables}</p>
               <p className="text-xs text-muted-foreground">Ocupadas</p>
             </div>
           </CardContent>
         </Card>
+      </div>
+
+      {/* Transfer mode banner */}
+      {transferFrom && (
+        <div className="flex items-center gap-3 rounded-lg border border-primary bg-primary/5 px-4 py-3">
+          <ArrowRightLeft className="h-5 w-5 text-primary" />
+          <span className="text-sm font-medium">
+            Transferindo <strong>Mesa {transferFrom.number}</strong> — clique na mesa de destino
+          </span>
+          <Button variant="ghost" size="sm" className="ml-auto" onClick={() => setTransferFrom(null)}>
+            Cancelar
+          </Button>
+        </div>
+      )}
+
+      {/* Search */}
+      <div className="relative max-w-xs">
+        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          placeholder="Buscar mesa por número..."
+          className="pl-9 h-9"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+        />
       </div>
 
       {/* Tables Grid */}
@@ -292,73 +370,106 @@ export default function MesasPage() {
             Crie mesas para gerar QR codes e receber pedidos presenciais.
           </p>
         </div>
+      ) : filteredTables.length === 0 ? (
+        <div className="flex items-center justify-center rounded-lg border-2 border-dashed py-12 text-sm text-muted-foreground">
+          Nenhuma mesa encontrada com esse filtro.
+        </div>
       ) : (
         <div className="grid gap-4 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-          {tables.map((table) => {
+          {filteredTables.map((table) => {
             const order = table.current_order_id ? tableOrders[table.current_order_id] : null;
             const isOccupied = table.status === "occupied";
+            const isTransferTarget = transferFrom && !isOccupied && transferFrom.id !== table.id;
 
             return (
               <Card
                 key={table.id}
-                className={`relative overflow-hidden transition-all ${
+                onClick={() => {
+                  if (transferFrom && isTransferTarget) handleTransferTable(table);
+                }}
+                className={`relative overflow-hidden transition-all hover:shadow-md ${
                   isOccupied
-                    ? "border-orange-400 bg-orange-50 dark:bg-orange-950/20"
-                    : "border-emerald-300 bg-emerald-50 dark:bg-emerald-950/20"
-                }`}
+                    ? "border-warning/50 bg-warning/5"
+                    : "border-success/30 bg-success/5"
+                } ${isTransferTarget ? "ring-2 ring-primary ring-offset-2 cursor-pointer animate-pulse" : ""}`}
               >
                 <CardContent className="p-4 space-y-3">
-                  {/* Table Number */}
+                  {/* Header */}
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <span className="text-2xl font-bold">{table.number}</span>
-                      <span
-                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                          isOccupied
-                            ? "bg-orange-200 text-orange-800 dark:bg-orange-800 dark:text-orange-200"
-                            : "bg-emerald-200 text-emerald-800 dark:bg-emerald-800 dark:text-emerald-200"
-                        }`}
-                      >
-                        {isOccupied ? "Ocupada" : "Livre"}
-                      </span>
+                      <div className={`flex h-10 w-10 items-center justify-center rounded-xl font-display text-lg font-bold ${
+                        isOccupied ? "bg-warning/15 text-warning" : "bg-success/15 text-success"
+                      }`}>
+                        {table.number}
+                      </div>
                     </div>
+                    <Badge variant="outline" className={`text-[10px] ${
+                      isOccupied
+                        ? "border-warning/40 text-warning bg-warning/10"
+                        : "border-success/40 text-success bg-success/10"
+                    }`}>
+                      {isOccupied ? "Ocupada" : "Livre"}
+                    </Badge>
                   </div>
 
-                  {/* Order info */}
+                  {/* Order details */}
                   {isOccupied && order && (
-                    <div className="rounded-lg bg-background/80 p-2 text-xs space-y-0.5">
-                      <p className="font-medium">Pedido #{order.order_number}</p>
-                      <p className="text-muted-foreground">{order.customer_name}</p>
-                      <p className="font-semibold text-primary">R$ {order.total.toFixed(2)}</p>
+                    <div className="rounded-lg border bg-card p-2.5 space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold font-display">#{order.order_number}</span>
+                        <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                          <Clock className="h-3 w-3" />
+                          {getElapsedTime(order.created_at)}
+                        </div>
+                      </div>
+                      <p className="text-xs text-muted-foreground truncate">{order.customer_name}</p>
+                      {Array.isArray(order.items) && order.items.length > 0 && (
+                        <div className="text-[10px] text-muted-foreground truncate">
+                          {order.items.slice(0, 3).map((i: any) => `${i.qty}× ${i.name}`).join(", ")}
+                          {order.items.length > 3 && ` +${order.items.length - 3}`}
+                        </div>
+                      )}
+                      <div className="flex items-center gap-1 pt-1 border-t">
+                        <Receipt className="h-3 w-3 text-primary" />
+                        <span className="text-sm font-display font-bold text-primary">
+                          R$ {order.total.toFixed(2)}
+                        </span>
+                      </div>
                     </div>
                   )}
 
                   {/* Actions */}
-                  <div className="flex gap-1.5">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="flex-1 text-xs h-8"
-                      onClick={() => setQrTable(table)}
-                    >
+                  <div className="flex flex-wrap gap-1.5">
+                    <Button variant="outline" size="sm" className="flex-1 text-xs h-8" onClick={(e) => { e.stopPropagation(); setQrTable(table); }}>
                       <QrCode className="mr-1 h-3 w-3" />
                       QR
                     </Button>
                     {isOccupied ? (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="flex-1 text-xs h-8 border-orange-300 text-orange-700 hover:bg-orange-100"
-                        onClick={() => handleFreeTable(table)}
-                      >
-                        Liberar
-                      </Button>
+                      <>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="text-xs h-8"
+                          title="Transferir mesa"
+                          onClick={(e) => { e.stopPropagation(); setTransferFrom(table); }}
+                        >
+                          <ArrowRightLeft className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="flex-1 text-xs h-8 border-warning/40 text-warning hover:bg-warning/10"
+                          onClick={(e) => { e.stopPropagation(); handleFreeTable(table); }}
+                        >
+                          Liberar
+                        </Button>
+                      </>
                     ) : (
                       <Button
                         variant="outline"
                         size="sm"
                         className="h-8 text-xs text-destructive hover:bg-destructive/10"
-                        onClick={() => handleDeleteTable(table)}
+                        onClick={(e) => { e.stopPropagation(); handleDeleteTable(table); }}
                       >
                         <Trash2 className="h-3 w-3" />
                       </Button>
