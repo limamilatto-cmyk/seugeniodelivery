@@ -51,6 +51,11 @@ interface SecondFlavor {
   price: number;
   emoji: string | null;
 }
+interface PizzaSize {
+  id: string;
+  name: string;
+  price: number;
+}
 interface CartItem {
   cartKey: string;
   id: string;
@@ -61,6 +66,7 @@ interface CartItem {
   addons: SelectedAddon[];
   addonsTotal: number;
   secondFlavor?: SecondFlavor;
+  sizeName?: string;
 }
 export default function StorePage() {
   const {
@@ -147,15 +153,17 @@ export default function StorePage() {
     return matchCategory && matchSearch;
   });
   const isStoreClosed = storeData ? !storeData.is_active : false;
-  const addToCart = (product: ProductData, addons: SelectedAddon[], qty: number, secondFlavor?: SecondFlavor) => {
-    // Create a unique key based on product + addons + second flavor combination
+  const addToCart = (product: ProductData, addons: SelectedAddon[], qty: number, secondFlavor?: SecondFlavor, selectedSize?: PizzaSize) => {
     const addonKey = addons.map(a => `${a.id}:${a.qty}`).sort().join("|");
     const flavorKey = secondFlavor ? `__sf:${secondFlavor.id}` : "";
-    const cartKey = `${product.id}__${addonKey}${flavorKey}`;
+    const sizeKey = selectedSize ? `__sz:${selectedSize.id}` : "";
+    const cartKey = `${product.id}__${addonKey}${flavorKey}${sizeKey}`;
     const addonsTotal = addons.reduce((sum, a) => sum + a.price * a.qty, 0);
 
-    // If meio a meio, use the more expensive pizza price
-    const finalPrice = secondFlavor ? Math.max(product.price, secondFlavor.price) : product.price;
+    // Use size price if available, otherwise product price
+    const productPrice = selectedSize ? selectedSize.price : product.price;
+    const finalPrice = secondFlavor ? Math.max(productPrice, secondFlavor.price) : productPrice;
+    
     setCart(prev => {
       const existing = prev.find(i => i.cartKey === cartKey);
       if (existing) {
@@ -173,7 +181,8 @@ export default function StorePage() {
         emoji: product.emoji || "🍽️",
         addons,
         addonsTotal,
-        secondFlavor
+        secondFlavor,
+        sizeName: selectedSize?.name,
       }];
     });
   };
@@ -237,7 +246,7 @@ export default function StorePage() {
       </div>
 
       {/* Product detail modal */}
-      {selectedProduct && <StoreProductModal product={selectedProduct} isPizzaCategory={selectedProduct.allow_half} sameCategoryProducts={selectedProduct.allow_half ? products.filter(p => p.category_id === selectedProduct.category_id) : undefined} onClose={() => setSelectedProduct(null)} onAddToCart={addToCart} />}
+      {selectedProduct && <StoreProductModal product={selectedProduct} isPizzaCategory={selectedProduct.allow_half} sameCategoryProducts={selectedProduct.allow_half ? products.filter(p => p.category_id === selectedProduct.category_id) : undefined} storeId={storeData?.id} onClose={() => setSelectedProduct(null)} onAddToCart={addToCart} />}
 
       {/* Cart overlay */}
       {showCart && <StoreCartOverlay cart={cart} cartTotal={cartTotal} onUpdateQty={updateQty} onClose={() => setShowCart(false)} onCheckout={goToCheckout} />}

@@ -4,13 +4,15 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Search, LayoutList, LayoutGrid } from "lucide-react";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Plus, Search, Pizza, ShoppingBag } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import ProductFormDialog from "@/components/admin/ProductFormDialog";
 import { ProductStats } from "@/components/admin/ProductStats";
 import { InlineCategories, type Category } from "@/components/admin/InlineCategories";
 import { ProductTable } from "@/components/admin/ProductTable";
+import { PizzaSizesTab } from "@/components/admin/PizzaSizesTab";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
 
 interface Product {
@@ -180,52 +182,71 @@ export default function ProdutosPage() {
       {/* Stats */}
       <ProductStats {...stats} />
 
-      {/* Categories inline */}
-      <InlineCategories
-        categories={categories}
-        storeId={store.id}
-        selectedCategory={selectedCategory}
-        onSelectCategory={setSelectedCategory}
-        onCategoriesChanged={refetchData}
-      />
+      <Tabs defaultValue="products" className="w-full">
+        <TabsList>
+          <TabsTrigger value="products" className="gap-1.5">
+            <ShoppingBag className="h-4 w-4" />
+            Produtos
+          </TabsTrigger>
+          <TabsTrigger value="pizza" className="gap-1.5">
+            <Pizza className="h-4 w-4" />
+            Pizza / Tamanhos
+          </TabsTrigger>
+        </TabsList>
 
-      {/* Search & filter toolbar */}
-      <div className="flex items-center gap-4 flex-wrap">
-        <div className="relative flex-1 min-w-[200px] max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Pesquisar produtos..."
-            className="pl-9"
-          />
-        </div>
-        <div className="flex items-center gap-2">
-          <Switch
-            checked={hideUnavailable}
-            onCheckedChange={setHideUnavailable}
-            id="hide-unavailable"
-          />
-          <label htmlFor="hide-unavailable" className="text-sm text-muted-foreground cursor-pointer">
-            Ocultar indisponíveis
-          </label>
-        </div>
-      </div>
-
-      {/* Product table */}
-      <Card>
-        <CardContent className="p-0">
-          <ProductTable
-            products={filteredProducts}
+        <TabsContent value="products" className="space-y-6 mt-4">
+          {/* Categories inline */}
+          <InlineCategories
             categories={categories}
-            onEdit={openEdit}
-            onDelete={handleDelete}
-            onToggleActive={handleToggleActive}
-            onChangeCategory={handleChangeCategory}
-            onToggleFeatured={handleToggleFeatured}
+            storeId={store.id}
+            selectedCategory={selectedCategory}
+            onSelectCategory={setSelectedCategory}
+            onCategoriesChanged={refetchData}
           />
-        </CardContent>
-      </Card>
+
+          {/* Search & filter toolbar */}
+          <div className="flex items-center gap-4 flex-wrap">
+            <div className="relative flex-1 min-w-[200px] max-w-md">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Pesquisar produtos..."
+                className="pl-9"
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <Switch
+                checked={hideUnavailable}
+                onCheckedChange={setHideUnavailable}
+                id="hide-unavailable"
+              />
+              <label htmlFor="hide-unavailable" className="text-sm text-muted-foreground cursor-pointer">
+                Ocultar indisponíveis
+              </label>
+            </div>
+          </div>
+
+          {/* Product table */}
+          <Card>
+            <CardContent className="p-0">
+              <ProductTable
+                products={filteredProducts}
+                categories={categories}
+                onEdit={openEdit}
+                onDelete={handleDelete}
+                onToggleActive={handleToggleActive}
+                onChangeCategory={handleChangeCategory}
+                onToggleFeatured={handleToggleFeatured}
+              />
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="pizza" className="mt-4">
+          <PizzaSizesTab storeId={store.id} />
+        </TabsContent>
+      </Tabs>
 
       <ProductFormDialog
         open={dialogOpen}

@@ -1,0 +1,305 @@
+import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent } from "@/components/ui/card";
+import { Switch } from "@/components/ui/switch";
+import { Plus, Trash2, GripVertical, Pizza } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+
+interface PizzaSize {
+  id: string;
+  name: string;
+  sort_order: number;
+  is_active: boolean;
+}
+
+interface ProductPrice {
+  id: string;
+  product_id: string;
+  size_id: string;
+  price: number;
+}
+
+interface Product {
+  id: string;
+  name: string;
+  emoji: string | null;
+  category_id: string | null;
+}
+
+interface Category {
+  id: string;
+  name: string;
+  allow_half: boolean;
+}
+
+interface PizzaSizesTabProps {
+  storeId: string;
+}
+
+export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
+  const { toast } = useToast();
+  const [sizes, setSizes] = useState<PizzaSize[]>([]);
+  const [prices, setPrices] = useState<ProductPrice[]>([]);
+  const [pizzaProducts, setPizzaProducts] = useState<Product[]>([]);
+  const [pizzaCategories, setPizzaCategories] = useState<Category[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [newSizeName, setNewSizeName] = useState("");
+
+  const fetchAll = async () => {
+    setLoading(true);
+
+    // Fetch pizza sizes
+    const { data: sizesData } = await supabase
+      .from("store_pizza_sizes")
+      .select("*")
+      .eq("store_id", storeId)
+      .order("sort_order");
+
+    // Fetch categories with allow_half (pizza categories)
+    const { data: catsData } = await supabase
+      .from("store_categories")
+      .select("*")
+      .eq("store_id", storeId)
+      .eq("allow_half", true);
+
+    const catIds = (catsData || []).map((c: any) => c.id);
+    setPizzaCategories((catsData || []) as Category[]);
+
+    // Fetch products in pizza categories
+    let prodsData: any[] = [];
+    if (catIds.length > 0) {
+      const { data } = await supabase
+        .from("store_products")
+        .select("id, name, emoji, category_id")
+        .eq("store_id", storeId)
+        .in("category_id", catIds)
+        .eq("is_active", true)
+        .order("name");
+      prodsData = data || [];
+    }
+
+    // Fetch product prices
+    const { data: pricesData } = await supabase
+      .from("store_product_prices")
+      .select("*")
+      .eq("store_id", storeId);
+
+    setSizes((sizesData || []) as PizzaSize[]);
+    setPizzaProducts(prodsData as Product[]);
+    setPrices((pricesData || []) as ProductPrice[]);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    fetchAll();
+  }, [storeId]);
+
+  const handleAddSize = async () => {
+    if (!newSizeName.trim()) return;
+
+    const { error } = await supabase.from("store_pizza_sizes").insert({
+      store_id: storeId,
+      name: newSizeName.trim(),
+      sort_order: sizes.length,
+    });
+
+    if (error) {
+      toast({ title: "Erro ao criar tamanho", description: error.message, variant: "destructive" });
+    } else {
+      setNewSizeName("");
+      fetchAll();
+    }
+  };
+
+  const handleDeleteSize = async (id: string) => {
+    const { error } = await supabase.from("store_pizza_sizes").delete().eq("id", id);
+    if (error) {
+      toast({ title: "Erro ao excluir", description: error.message, variant: "destructive" });
+    } else {
+      fetchAll();
+    }
+  };
+
+  const handleToggleSize = async (size: PizzaSize) => {
+    await supabase
+      .from("store_pizza_sizes")
+      .update({ is_active: !size.is_active })
+      .eq("id", size.id);
+    fetchAll();
+  };
+
+  const handlePriceChange = async (productId: string, sizeId: string, value: string) => {
+    const price = parseFloat(value) || 0;
+    const existing = prices.find((p) => p.product_id === productId && p.size_id === sizeId);
+
+    if (existing) {
+      await supabase
+        .from("store_product_prices")
+        .update({ price })
+        .eq("id", existing.id);
+    } else {
+      await supabase.from("store_product_prices").insert({
+        store_id: storeId,
+        product_id: productId,
+        size_id: sizeId,
+        price,
+      });
+    }
+
+    // Update local state
+    setPrices((prev) => {
+      const idx = prev.findIndex((p) => p.product_id === productId && p.size_id === sizeId);
+      if (idx >= 0) {
+        const updated = [...prev];
+        updated[idx] = { ...updated[idx], price };
+        return updated;
+      }
+      return [...prev, { id: "temp", product_id: productId, size_id: sizeId, price }];
+    });
+  };
+
+  const getPrice = (productId: string, sizeId: string) => {
+    const p = prices.find((pr) => pr.product_id === productId && pr.size_id === sizeId);
+    return p ? String(p.price) : "";
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Add size */}
+      <Card>
+        <CardContent className="p-4">
+          <h3 className="font-display font-bold text-lg mb-3 flex items-center gap-2">
+            <Pizza className="h-5 w-5 text-primary" />
+            Tamanhos de Pizza
+          </h3>
+          <div className="flex items-center gap-2 mb-4">
+            <Input
+              placeholder="Nome do tamanho (ex: Média, Família, Maracanã)"
+              value={newSizeName}
+              onChange={(e) => setNewSizeName(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && handleAddSize()}
+              className="max-w-sm"
+            />
+            <Button size="sm" onClick={handleAddSize} disabled={!newSizeName.trim()}>
+              <Plus className="h-4 w-4 mr-1" /> Adicionar
+            </Button>
+          </div>
+
+          {sizes.length === 0 ? (
+            <p className="text-sm text-muted-foreground py-4 text-center">
+              Nenhum tamanho cadastrado. Adicione tamanhos como Média, Família, Maracanã.
+            </p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {sizes.map((size) => (
+                <div
+                  key={size.id}
+                  className={`flex items-center gap-2 rounded-lg border px-3 py-2 transition-colors ${
+                    size.is_active ? "border-primary bg-primary/5" : "border-border opacity-50"
+                  }`}
+                >
+                  <span className="font-medium text-sm">{size.name}</span>
+                  <Switch
+                    checked={size.is_active}
+                    onCheckedChange={() => handleToggleSize(size)}
+                    className="scale-75"
+                  />
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 w-6 p-0 text-destructive hover:text-destructive"
+                    onClick={() => handleDeleteSize(size.id)}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Prices grid */}
+      {sizes.length > 0 && pizzaProducts.length > 0 && (
+        <Card>
+          <CardContent className="p-4">
+            <h3 className="font-display font-bold text-lg mb-3">Preços por Tamanho</h3>
+            <p className="text-sm text-muted-foreground mb-4">
+              Defina o preço de cada sabor por tamanho. Apenas produtos de categorias com "múltiplos sabores" ativado aparecem aqui.
+            </p>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="min-w-[200px]">Sabor</TableHead>
+                    {sizes.filter((s) => s.is_active).map((size) => (
+                      <TableHead key={size.id} className="text-center min-w-[120px]">
+                        {size.name}
+                      </TableHead>
+                    ))}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {pizzaProducts.map((product) => (
+                    <TableRow key={product.id}>
+                      <TableCell className="font-medium">
+                        <span className="mr-2">{product.emoji || "🍕"}</span>
+                        {product.name}
+                      </TableCell>
+                      {sizes.filter((s) => s.is_active).map((size) => (
+                        <TableCell key={size.id} className="text-center">
+                          <div className="flex items-center gap-1 justify-center">
+                            <span className="text-xs text-muted-foreground">R$</span>
+                            <Input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              className="h-8 w-24 text-center text-sm"
+                              value={getPrice(product.id, size.id)}
+                              placeholder="0.00"
+                              onChange={(e) => handlePriceChange(product.id, size.id, e.target.value)}
+                              onBlur={() => fetchAll()}
+                            />
+                          </div>
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {sizes.length > 0 && pizzaProducts.length === 0 && (
+        <Card>
+          <CardContent className="p-6 text-center text-muted-foreground">
+            <Pizza className="h-10 w-10 mx-auto mb-3 opacity-40" />
+            <p className="text-sm">
+              Nenhum produto de pizza encontrado. Ative "Múltiplos sabores" em uma categoria e adicione produtos nela.
+            </p>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}
