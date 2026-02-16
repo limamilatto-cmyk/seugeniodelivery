@@ -37,6 +37,7 @@ interface ProductData {
   image_url: string | null;
   category_name: string | null;
   category_id: string | null;
+  allow_half: boolean;
 }
 interface SelectedAddon {
   id: string;
@@ -97,9 +98,13 @@ export default function StorePage() {
       setStoreData(store as StoreData);
       const {
         data: cats
-      } = await supabase.from("store_categories").select("id, name").eq("store_id", store.id).eq("is_active", true).order("sort_order");
+      } = await supabase.from("store_categories").select("id, name, allow_half").eq("store_id", store.id).eq("is_active", true).order("sort_order");
       const categoryMap = new Map<string, string>();
-      (cats || []).forEach((c: any) => categoryMap.set(c.id, c.name));
+      const halfCatIds = new Set<string>();
+      (cats || []).forEach((c: any) => {
+        categoryMap.set(c.id, c.name);
+        if (c.allow_half) halfCatIds.add(c.id);
+      });
       const {
         data: prods
       } = await supabase.from("store_products").select("*").eq("store_id", store.id).eq("is_active", true).order("sort_order");
@@ -111,7 +116,8 @@ export default function StorePage() {
         emoji: p.emoji || "🍽️",
         image_url: p.image_url,
         category_name: p.category_id ? categoryMap.get(p.category_id) || null : null,
-        category_id: p.category_id
+        category_id: p.category_id,
+        allow_half: p.category_id ? halfCatIds.has(p.category_id) : false
       }));
       setProducts(mappedProducts);
       const uniqueCats = Array.from(new Set(mappedProducts.map(p => p.category_name).filter(Boolean))) as string[];
@@ -231,7 +237,7 @@ export default function StorePage() {
       </div>
 
       {/* Product detail modal */}
-      {selectedProduct && <StoreProductModal product={selectedProduct} isPizzaCategory={selectedProduct.category_name?.toLowerCase() === "pizza"} sameCategoryProducts={selectedProduct.category_name?.toLowerCase() === "pizza" ? products.filter(p => p.category_name?.toLowerCase() === "pizza") : undefined} onClose={() => setSelectedProduct(null)} onAddToCart={addToCart} />}
+      {selectedProduct && <StoreProductModal product={selectedProduct} isPizzaCategory={selectedProduct.allow_half} sameCategoryProducts={selectedProduct.allow_half ? products.filter(p => p.category_id === selectedProduct.category_id) : undefined} onClose={() => setSelectedProduct(null)} onAddToCart={addToCart} />}
 
       {/* Cart overlay */}
       {showCart && <StoreCartOverlay cart={cart} cartTotal={cartTotal} onUpdateQty={updateQty} onClose={() => setShowCart(false)} onCheckout={goToCheckout} />}

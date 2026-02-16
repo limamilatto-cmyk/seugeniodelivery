@@ -40,6 +40,7 @@ interface Category {
   name: string;
   is_active: boolean;
   sort_order: number;
+  allow_half: boolean;
 }
 
 interface SortableCategoryItemProps {
@@ -79,7 +80,12 @@ function SortableCategoryItem({ category, onEdit, onDelete, onToggle }: Sortable
             <GripVertical className="h-5 w-5 text-muted-foreground/40 shrink-0" />
           </button>
           <div className="flex-1 min-w-0">
-            <div className="font-medium truncate">{category.name}</div>
+            <div className="font-medium truncate">
+              {category.name}
+              {category.allow_half && (
+                <span className="ml-2 inline-block text-[10px] font-semibold text-primary bg-primary/10 px-1.5 py-0.5 rounded-full">🍕 2 sabores</span>
+              )}
+            </div>
           </div>
           <Switch
             checked={category.is_active}
@@ -114,6 +120,7 @@ export default function CategoriasPage() {
 
   const [formName, setFormName] = useState("");
   const [formActive, setFormActive] = useState(true);
+  const [formAllowHalf, setFormAllowHalf] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const sensors = useSensors(
@@ -152,6 +159,7 @@ export default function CategoriasPage() {
     setEditing(null);
     setFormName("");
     setFormActive(true);
+    setFormAllowHalf(false);
     setDialogOpen(true);
   };
 
@@ -159,6 +167,7 @@ export default function CategoriasPage() {
     setEditing(c);
     setFormName(c.name);
     setFormActive(c.is_active);
+    setFormAllowHalf(c.allow_half);
     setDialogOpen(true);
   };
 
@@ -169,7 +178,7 @@ export default function CategoriasPage() {
     if (editing) {
       const { error } = await supabase
         .from("store_categories")
-        .update({ name: formName.trim(), is_active: formActive })
+        .update({ name: formName.trim(), is_active: formActive, allow_half: formAllowHalf } as any)
         .eq("id", editing.id);
       if (error) {
         toast({ title: "Erro ao atualizar", description: error.message, variant: "destructive" });
@@ -184,8 +193,9 @@ export default function CategoriasPage() {
         store_id: store.id,
         name: formName.trim(),
         is_active: formActive,
+        allow_half: formAllowHalf,
         sort_order: nextOrder,
-      }]);
+      }] as any);
       if (error) {
         toast({ title: "Erro ao criar", description: error.message, variant: "destructive" });
       } else {
@@ -280,6 +290,13 @@ export default function CategoriasPage() {
             <div className="flex items-center gap-3">
               <Switch checked={formActive} onCheckedChange={setFormActive} />
               <Label>Categoria ativa</Label>
+            </div>
+            <div className="flex items-center gap-3 rounded-lg bg-muted/50 p-3">
+              <Switch checked={formAllowHalf} onCheckedChange={setFormAllowHalf} />
+              <div>
+                <Label className="font-medium">🍕 Permitir 2 sabores</Label>
+                <p className="text-xs text-muted-foreground mt-0.5">Clientes podem escolher até 2 sabores (meio a meio)</p>
+              </div>
             </div>
           </div>
           <DialogFooter>
