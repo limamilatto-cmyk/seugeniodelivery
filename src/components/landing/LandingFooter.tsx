@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Store } from "lucide-react";
+import logoSeuGenio from "@/assets/logo-seu-genio.png";
 
 const footerLinks = {
   Produto: [
@@ -31,9 +31,7 @@ export function LandingFooter() {
           {/* Brand */}
           <div className="lg:col-span-1">
             <Link to="/" className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
-                <Store className="h-4 w-4 text-primary-foreground" />
-              </div>
+              <img src={logoSeuGenio} alt="Seu Genio" className="h-8 w-8 rounded-lg object-contain" />
               <span className="font-display text-lg font-bold text-foreground">
                 Seu <span className="text-primary">Genio</span>
               </span>
