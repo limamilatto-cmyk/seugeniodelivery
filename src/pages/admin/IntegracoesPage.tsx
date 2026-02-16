@@ -153,20 +153,34 @@ export default function IntegracoesPage() {
                 Use o Google Chrome ou Microsoft Edge para conectar impressoras térmicas.
               </p>
             </div>
-          ) : printer.connected ? (
+          ) : (
             <>
-              {/* Connected state */}
+              {/* Connected state - always connected via OS driver */}
               <div className="flex items-center gap-3 rounded-lg border border-primary/20 bg-primary/5 p-4">
                 <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
                   <CheckCircle2 className="h-5 w-5 text-primary" />
                 </div>
                 <div className="flex-1">
-                  <p className="text-sm font-semibold">{printer.printerInfo?.name || "Impressora"}</p>
+                  <p className="text-sm font-semibold">{printer.printerInfo?.name || "Driver do Sistema"}</p>
                   <p className="text-xs text-muted-foreground">
-                    Conectada via driver do sistema
+                    Conectada automaticamente via driver do sistema
                   </p>
                 </div>
                 <div className="h-3 w-3 rounded-full bg-primary animate-pulse" />
+              </div>
+
+              {/* Auto-print toggle */}
+              <div className="flex items-center justify-between rounded-lg border p-4">
+                <div>
+                  <p className="text-sm font-semibold">Impressão automática</p>
+                  <p className="text-xs text-muted-foreground">
+                    Imprimir pedidos novos automaticamente ao receber
+                  </p>
+                </div>
+                <Switch
+                  checked={printer.autoPrint}
+                  onCheckedChange={(v) => printer.toggleAutoPrint(v)}
+                />
               </div>
 
               <div className="flex gap-2">
@@ -174,57 +188,6 @@ export default function IntegracoesPage() {
                   <TestTube className="mr-1.5 h-4 w-4" />
                   Imprimir Teste
                 </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="text-destructive hover:text-destructive"
-                  onClick={handlePrinterDisconnect}
-                >
-                  <Unplug className="mr-1.5 h-4 w-4" />
-                  Desconectar
-                </Button>
-              </div>
-            </>
-          ) : (
-            <>
-              {/* Disconnected state */}
-              <div className="rounded-lg border border-dashed p-6 text-center space-y-3">
-                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-muted">
-                  <Printer className="h-8 w-8 text-muted-foreground" />
-                </div>
-                <div>
-                  <p className="text-sm font-medium">Nenhuma impressora conectada</p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Clique no botão abaixo para procurar e conectar uma impressora térmica USB
-                  </p>
-                </div>
-                <Button
-                  onClick={handlePrinterConnect}
-                  disabled={printer.connecting}
-                  className="mx-auto"
-                >
-                  {printer.connecting ? (
-                    <>
-                      <div className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />
-                      Procurando...
-                    </>
-                  ) : (
-                    <>
-                      <Search className="mr-2 h-4 w-4" />
-                      Procurar Impressora
-                    </>
-                  )}
-                </Button>
-              </div>
-
-              <div className="rounded-lg bg-muted/50 p-3 space-y-1.5">
-                <p className="text-xs font-medium">Como conectar:</p>
-                <ol className="text-xs text-muted-foreground space-y-1 list-decimal list-inside">
-                  <li>Conecte a impressora térmica via cabo USB ao computador</li>
-                  <li>Clique em "Procurar Impressora" acima</li>
-                  <li>Selecione a impressora na janela do navegador</li>
-                  <li>Pronto! Os pedidos serão impressos automaticamente</li>
-                </ol>
               </div>
             </>
           )}

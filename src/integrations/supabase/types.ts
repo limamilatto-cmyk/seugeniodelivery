@@ -834,6 +834,7 @@ export type Database = {
       stores: {
         Row: {
           address: string | null
+          auto_print: boolean | null
           banner_url: string | null
           created_at: string
           delivery_active: boolean
@@ -848,11 +849,13 @@ export type Database = {
           owner_id: string
           phone: string | null
           pickup_active: boolean
+          printer_name: string | null
           slug: string
           updated_at: string
         }
         Insert: {
           address?: string | null
+          auto_print?: boolean | null
           banner_url?: string | null
           created_at?: string
           delivery_active?: boolean
@@ -867,11 +870,13 @@ export type Database = {
           owner_id: string
           phone?: string | null
           pickup_active?: boolean
+          printer_name?: string | null
           slug: string
           updated_at?: string
         }
         Update: {
           address?: string | null
+          auto_print?: boolean | null
           banner_url?: string | null
           created_at?: string
           delivery_active?: boolean
@@ -886,6 +891,7 @@ export type Database = {
           owner_id?: string
           phone?: string | null
           pickup_active?: boolean
+          printer_name?: string | null
           slug?: string
           updated_at?: string
         }
