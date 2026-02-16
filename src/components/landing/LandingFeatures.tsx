@@ -78,7 +78,7 @@ export function LandingFeatures() {
             {controlFeatures.map((f) => (
               <StaggerItem key={f.label}>
                 <div className="group relative overflow-hidden rounded-2xl border border-border/50 bg-card transition-all hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5">
-                  <div className="aspect-[4/3] overflow-hidden">
+                  <div className="aspect-[16/9] overflow-hidden">
                     <img
                       src={f.image}
                       alt={f.label}
