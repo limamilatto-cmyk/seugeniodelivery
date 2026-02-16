@@ -68,6 +68,8 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
   const [newAddonName, setNewAddonName] = useState("");
   const [newAddonPrice, setNewAddonPrice] = useState("");
   const [newAddonCategoryId, setNewAddonCategoryId] = useState("");
+  const [newPizzaName, setNewPizzaName] = useState("");
+  const [newPizzaCategoryId, setNewPizzaCategoryId] = useState("");
 
   const fetchAll = async () => {
     setLoading(true);
@@ -263,6 +265,112 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
           )}
         </CardContent>
       </Card>
+
+      {/* Add pizza flavors */}
+      {pizzaCategories.length > 0 && (
+        <Card>
+          <CardContent className="p-4">
+            <h3 className="font-display font-bold text-lg mb-3 flex items-center gap-2">
+              🍕 Sabores de Pizza
+            </h3>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 mb-4">
+              <Select value={newPizzaCategoryId} onValueChange={setNewPizzaCategoryId}>
+                <SelectTrigger className="w-48">
+                  <SelectValue placeholder="Categoria" />
+                </SelectTrigger>
+                <SelectContent>
+                  {pizzaCategories.map((cat) => (
+                    <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Input
+                placeholder="Nome do sabor (ex: Calabresa)"
+                value={newPizzaName}
+                onChange={(e) => setNewPizzaName(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && newPizzaName.trim() && newPizzaCategoryId && (async () => {
+                  const { error } = await supabase.from("store_products").insert({
+                    store_id: storeId,
+                    category_id: newPizzaCategoryId,
+                    name: newPizzaName.trim(),
+                    emoji: "🍕",
+                    price: 0,
+                  });
+                  if (error) {
+                    toast({ title: "Erro", description: error.message, variant: "destructive" });
+                  } else {
+                    setNewPizzaName("");
+                    fetchAll();
+                  }
+                })()}
+                className="max-w-[250px]"
+              />
+              <Button
+                size="sm"
+                onClick={async () => {
+                  if (!newPizzaName.trim() || !newPizzaCategoryId) return;
+                  const { error } = await supabase.from("store_products").insert({
+                    store_id: storeId,
+                    category_id: newPizzaCategoryId,
+                    name: newPizzaName.trim(),
+                    emoji: "🍕",
+                    price: 0,
+                  });
+                  if (error) {
+                    toast({ title: "Erro", description: error.message, variant: "destructive" });
+                  } else {
+                    setNewPizzaName("");
+                    fetchAll();
+                  }
+                }}
+                disabled={!newPizzaName.trim() || !newPizzaCategoryId}
+              >
+                <Plus className="h-4 w-4 mr-1" /> Adicionar
+              </Button>
+            </div>
+
+            {pizzaProducts.length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-2">
+                Nenhum sabor cadastrado. Adicione sabores acima.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {pizzaCategories.map((cat) => {
+                  const prods = pizzaProducts.filter((p) => p.category_id === cat.id);
+                  if (prods.length === 0) return null;
+                  return (
+                    <div key={cat.id}>
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">{cat.name}</p>
+                      <div className="flex flex-wrap gap-2">
+                        {prods.map((p) => (
+                          <div
+                            key={p.id}
+                            className="flex items-center gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2"
+                          >
+                            <span className="text-sm">{p.emoji || "🍕"}</span>
+                            <span className="font-medium text-sm">{p.name}</span>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-6 w-6 p-0 text-destructive hover:text-destructive"
+                              onClick={async () => {
+                                await supabase.from("store_products").delete().eq("id", p.id);
+                                fetchAll();
+                              }}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {/* Prices grid */}
       {sizes.length > 0 && pizzaProducts.length > 0 && (
