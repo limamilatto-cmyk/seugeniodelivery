@@ -843,6 +843,8 @@ export type Database = {
           id: string
           is_active: boolean
           logo_url: string | null
+          menu_color: string
+          menu_layout: string
           min_order: number
           name: string
           opening_hours: string | null
@@ -864,6 +866,8 @@ export type Database = {
           id?: string
           is_active?: boolean
           logo_url?: string | null
+          menu_color?: string
+          menu_layout?: string
           min_order?: number
           name: string
           opening_hours?: string | null
@@ -885,6 +889,8 @@ export type Database = {
           id?: string
           is_active?: boolean
           logo_url?: string | null
+          menu_color?: string
+          menu_layout?: string
           min_order?: number
           name?: string
           opening_hours?: string | null

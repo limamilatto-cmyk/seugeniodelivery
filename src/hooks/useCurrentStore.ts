@@ -19,6 +19,8 @@ export interface CurrentStore {
   is_active: boolean;
   printer_name: string | null;
   auto_print: boolean;
+  menu_layout: string;
+  menu_color: string;
 }
 
 const OVERRIDE_KEY = "admin_store_override";

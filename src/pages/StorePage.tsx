@@ -25,6 +25,8 @@ interface StoreData {
   logo_url: string | null;
   banner_url: string | null;
   is_active: boolean;
+  menu_layout: string;
+  menu_color: string;
 }
 interface ProductData {
   id: string;
@@ -215,8 +217,12 @@ export default function StorePage() {
       <div className="mx-auto max-w-5xl px-4 pt-4">
         {filtered.length === 0 ? <div className="py-16 text-center">
             <p className="text-sm text-muted-foreground">Nenhum produto encontrado.</p>
-          </div> : <div className="grid gap-3 sm:grid-cols-2">
-            {filtered.map(p => <StoreProductCard key={p.id} product={p} onAdd={() => !isStoreClosed && setSelectedProduct(p)} disabled={isStoreClosed} />)}
+          </div> : <div className={
+            storeData?.menu_layout === "list" ? "space-y-2" :
+            storeData?.menu_layout === "compact" ? "space-y-1" :
+            "grid gap-3 sm:grid-cols-2"
+          }>
+            {filtered.map(p => <StoreProductCard key={p.id} product={p} onAdd={() => !isStoreClosed && setSelectedProduct(p)} disabled={isStoreClosed} layout={(storeData?.menu_layout as any) || "grid"} menuColor={storeData?.menu_color || "default"} />)}
           </div>}
       </div>
 

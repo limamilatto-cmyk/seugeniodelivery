@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Store, Clock, MapPin, Phone, DollarSign, Bell, Shield, Link2, Copy, Check, ExternalLink, Upload, ImageIcon, Trash2, Loader2, Image as ImageLucide } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Store, Clock, MapPin, Phone, DollarSign, Bell, Shield, Link2, Copy, Check, ExternalLink, Upload, ImageIcon, Trash2, Loader2, Image as ImageLucide, Palette, LayoutGrid, LayoutList, Rows3 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
@@ -43,8 +44,11 @@ export default function ConfiguracoesPage() {
   const [bannerUrl, setBannerUrl] = useState<string | null>((store as any)?.banner_url || null);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [savingTheme, setSavingTheme] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const bannerInputRef = useRef<HTMLInputElement>(null);
+  const [menuLayout, setMenuLayout] = useState<string>((store as any)?.menu_layout || "grid");
+  const [menuColor, setMenuColor] = useState<string>((store as any)?.menu_color || "default");
   const [notifConfig, setNotifConfig] = useState({
     newOrder: true,
     orderReady: true,
@@ -68,6 +72,8 @@ export default function ConfiguracoesPage() {
       });
       setLogoUrl(store.logo_url || null);
       setBannerUrl((store as any).banner_url || null);
+      setMenuLayout((store as any).menu_layout || "grid");
+      setMenuColor((store as any).menu_color || "default");
     }
   }, [store]);
 
@@ -234,6 +240,21 @@ export default function ConfiguracoesPage() {
     setSaving(false);
   };
 
+  const handleSaveTheme = async () => {
+    if (!store) return;
+    setSavingTheme(true);
+    const { error } = await supabase
+      .from("stores")
+      .update({ menu_layout: menuLayout, menu_color: menuColor } as any)
+      .eq("id", store.id);
+    if (error) {
+      toast({ title: "Erro ao salvar tema", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Tema salvo com sucesso!", description: "O cardápio público já está com o novo visual." });
+    }
+    setSavingTheme(false);
+  };
+
   const storeUrl = store ? `${window.location.origin}/${store.slug}` : "";
 
   const handleCopyLink = () => {
@@ -243,12 +264,35 @@ export default function ConfiguracoesPage() {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const LAYOUT_OPTIONS = [
+    { id: "grid", label: "Grade", icon: LayoutGrid, desc: "Produtos em grade 2 colunas" },
+    { id: "list", label: "Lista", icon: LayoutList, desc: "Produtos em lista expandida" },
+    { id: "compact", label: "Compacto", icon: Rows3, desc: "Lista compacta, mais itens visíveis" },
+  ];
+
+  const COLOR_OPTIONS = [
+    { id: "default", label: "Padrão", colors: ["hsl(222,47%,31%)", "hsl(0,84%,60%)"] },
+    { id: "warm", label: "Quente", colors: ["hsl(20,90%,48%)", "hsl(38,92%,50%)"] },
+    { id: "cool", label: "Frio", colors: ["hsl(210,80%,50%)", "hsl(190,80%,42%)"] },
+    { id: "dark", label: "Escuro", colors: ["hsl(0,0%,15%)", "hsl(0,0%,30%)"] },
+    { id: "nature", label: "Natural", colors: ["hsl(142,60%,35%)", "hsl(85,50%,45%)"] },
+    { id: "purple", label: "Roxo", colors: ["hsl(270,70%,50%)", "hsl(290,60%,55%)"] },
+  ];
+
   return (
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-3xl font-bold">⚙️ Configurações</h1>
-        <p className="text-muted-foreground">Dados da loja, notificações e permissões</p>
+        <p className="text-muted-foreground">Dados da loja, tema e permissões</p>
       </div>
+
+      <Tabs defaultValue="geral">
+        <TabsList>
+          <TabsTrigger value="geral" className="gap-1.5"><Store className="h-4 w-4" />Geral</TabsTrigger>
+          <TabsTrigger value="tema" className="gap-1.5"><Palette className="h-4 w-4" />Tema</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="geral" className="space-y-6 mt-4">
 
       {/* Store Public Link */}
       {store && (
@@ -501,6 +545,121 @@ export default function ConfiguracoesPage() {
           {saving ? "Salvando..." : "Salvar Configurações"}
         </Button>
       </div>
+        </TabsContent>
+
+        <TabsContent value="tema" className="space-y-6 mt-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-display flex items-center gap-2">
+                <LayoutGrid className="h-5 w-5" /> Layout do Cardápio
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground mb-4">
+                Escolha como os produtos aparecem no cardápio público da sua loja.
+              </p>
+              <div className="grid gap-3 sm:grid-cols-3">
+                {LAYOUT_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    onClick={() => setMenuLayout(opt.id)}
+                    className={`flex flex-col items-center gap-3 rounded-xl border-2 p-6 transition-all ${
+                      menuLayout === opt.id
+                        ? "border-primary bg-primary/5 shadow-sm"
+                        : "border-border hover:border-muted-foreground/30"
+                    }`}
+                  >
+                    <div className={`flex h-14 w-14 items-center justify-center rounded-xl ${
+                      menuLayout === opt.id ? "bg-primary/10" : "bg-muted"
+                    }`}>
+                      <opt.icon className={`h-7 w-7 ${menuLayout === opt.id ? "text-primary" : "text-muted-foreground"}`} />
+                    </div>
+                    <div className="text-center">
+                      <p className={`font-medium text-sm ${menuLayout === opt.id ? "text-primary" : ""}`}>{opt.label}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">{opt.desc}</p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-display flex items-center gap-2">
+                <Palette className="h-5 w-5" /> Cor do Cardápio
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground mb-4">
+                Defina o esquema de cores dos botões e destaques do cardápio.
+              </p>
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
+                {COLOR_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    onClick={() => setMenuColor(opt.id)}
+                    className={`flex flex-col items-center gap-2 rounded-xl border-2 p-4 transition-all ${
+                      menuColor === opt.id
+                        ? "border-primary bg-primary/5 shadow-sm"
+                        : "border-border hover:border-muted-foreground/30"
+                    }`}
+                  >
+                    <div className="flex gap-1">
+                      <div className="h-6 w-6 rounded-full" style={{ backgroundColor: opt.colors[0] }} />
+                      <div className="h-6 w-6 rounded-full" style={{ backgroundColor: opt.colors[1] }} />
+                    </div>
+                    <p className={`text-xs font-medium ${menuColor === opt.id ? "text-primary" : "text-muted-foreground"}`}>{opt.label}</p>
+                  </button>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Preview mock */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-display text-sm">Pré-visualização</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className={`rounded-xl border bg-muted/30 p-4 ${menuLayout === "list" ? "space-y-2" : menuLayout === "compact" ? "space-y-1" : "grid grid-cols-2 gap-2"}`}>
+                {[
+                  { name: "X-Burger Clássico", price: "R$ 25,90", emoji: "🍔" },
+                  { name: "Pizza Margherita", price: "R$ 45,00", emoji: "🍕" },
+                  { name: "Batata Frita", price: "R$ 18,00", emoji: "🍟" },
+                  { name: "Coca-Cola 350ml", price: "R$ 6,00", emoji: "🥤" },
+                ].map((item) => (
+                  <div
+                    key={item.name}
+                    className={`rounded-lg border bg-card transition-all ${
+                      menuLayout === "compact"
+                        ? "flex items-center gap-2 px-3 py-2"
+                        : menuLayout === "list"
+                        ? "flex items-center gap-3 p-3"
+                        : "p-3"
+                    }`}
+                  >
+                    <span className={menuLayout === "compact" ? "text-lg" : "text-2xl"}>{item.emoji}</span>
+                    <div className={menuLayout === "grid" ? "mt-2" : "flex-1"}>
+                      <p className={`font-medium ${menuLayout === "compact" ? "text-xs" : "text-sm"}`}>{item.name}</p>
+                      <p className={`font-bold ${menuLayout === "compact" ? "text-xs" : "text-sm"}`} style={{ color: COLOR_OPTIONS.find(c => c.id === menuColor)?.colors[0] }}>
+                        {item.price}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <div className="flex justify-end">
+            <Button size="lg" onClick={handleSaveTheme} disabled={savingTheme}>
+              {savingTheme && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {savingTheme ? "Salvando..." : "Salvar Tema"}
+            </Button>
+          </div>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
