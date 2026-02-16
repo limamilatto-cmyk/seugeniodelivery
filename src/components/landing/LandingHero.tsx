@@ -52,7 +52,7 @@ export function LandingHero() {
           {/* Text */}
           <div className="space-y-8">
             <ScrollReveal delay={0}>
-              <span className="inline-block rounded-full bg-primary/10 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-primary">SISTEMA PA
+              <span className="inline-block rounded-full bg-primary/10 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-primary">
 
               </span>
             </ScrollReveal>
