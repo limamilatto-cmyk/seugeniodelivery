@@ -65,7 +65,7 @@ export function LandingNavbar() {
 
         {/* Desktop actions */}
         <div className="hidden items-center gap-3 lg:flex">
-          <Button variant="ghost" asChild className="rounded-full">
+          <Button variant="ghost" asChild className="rounded-full bg-accent text-accent-foreground hover:bg-accent/90">
             <Link to="/auth" className="flex items-center gap-2">
               <LogIn className="h-4 w-4" />
               Acessar gestor
