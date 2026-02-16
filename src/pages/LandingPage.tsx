@@ -14,6 +14,7 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen bg-background">
       <LandingNavbar />
+      <div className="h-16" /> {/* spacer for fixed navbar */}
       <LandingHero />
       <LandingClients />
       <LandingTransformation />
