@@ -3,6 +3,12 @@ import { X, Plus, Minus, ShoppingCart, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 
+interface PizzaSize {
+  id: string;
+  name: string;
+  price: number;
+}
+
 interface ProductData {
   id: string;
   name: string;
@@ -11,6 +17,7 @@ interface ProductData {
   emoji: string | null;
   image_url: string | null;
   category_name?: string | null;
+  store_id?: string;
 }
 
 interface Addon {
@@ -39,11 +46,12 @@ interface StoreProductModalProps {
   product: ProductData;
   sameCategoryProducts?: ProductData[];
   isPizzaCategory?: boolean;
+  storeId?: string;
   onClose: () => void;
-  onAddToCart: (product: ProductData, addons: SelectedAddon[], qty: number, secondFlavor?: SecondFlavor) => void;
+  onAddToCart: (product: ProductData, addons: SelectedAddon[], qty: number, secondFlavor?: SecondFlavor, selectedSize?: PizzaSize) => void;
 }
 
-export function StoreProductModal({ product, sameCategoryProducts, isPizzaCategory, onClose, onAddToCart }: StoreProductModalProps) {
+export function StoreProductModal({ product, sameCategoryProducts, isPizzaCategory, storeId, onClose, onAddToCart }: StoreProductModalProps) {
   const [addons, setAddons] = useState<Addon[]>([]);
   const [selectedAddons, setSelectedAddons] = useState<Record<string, number>>({});
   const [qty, setQty] = useState(1);
@@ -53,25 +61,66 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
   const [flavorMode, setFlavorMode] = useState<1 | 2>(1);
   const [secondFlavor, setSecondFlavor] = useState<ProductData | null>(null);
 
+  // Pizza sizes state
+  const [pizzaSizes, setPizzaSizes] = useState<PizzaSize[]>([]);
+  const [selectedSize, setSelectedSize] = useState<PizzaSize | null>(null);
+
   const otherPizzas = (sameCategoryProducts || []).filter((p) => p.id !== product.id);
   const showHalfOption = isPizzaCategory && otherPizzas.length > 0;
 
   useEffect(() => {
-    const fetchAddons = async () => {
+    const fetchData = async () => {
       setLoading(true);
-      const { data } = await supabase
+
+      // Fetch addons
+      const { data: addonsData } = await supabase
         .from("store_product_addons")
         .select("id, name, price, is_charged, max_items")
         .eq("product_id", product.id)
         .eq("is_active", true)
         .order("created_at");
 
-      setAddons(data || []);
+      setAddons(addonsData || []);
+
+      // Fetch pizza sizes if this is a pizza category
+      if (isPizzaCategory && storeId) {
+        const { data: sizesData } = await supabase
+          .from("store_pizza_sizes")
+          .select("id, name")
+          .eq("store_id", storeId)
+          .eq("is_active", true)
+          .order("sort_order");
+
+        if (sizesData && sizesData.length > 0) {
+          // Fetch prices for this product
+          const { data: pricesData } = await supabase
+            .from("store_product_prices")
+            .select("size_id, price")
+            .eq("product_id", product.id);
+
+          const priceMap = new Map<string, number>();
+          (pricesData || []).forEach((p: any) => priceMap.set(p.size_id, p.price));
+
+          const mappedSizes: PizzaSize[] = (sizesData || [])
+            .map((s: any) => ({
+              id: s.id,
+              name: s.name,
+              price: priceMap.get(s.id) || product.price,
+            }))
+            .filter((s: PizzaSize) => s.price > 0);
+
+          setPizzaSizes(mappedSizes);
+          if (mappedSizes.length > 0) {
+            setSelectedSize(mappedSizes[0]);
+          }
+        }
+      }
+
       setLoading(false);
     };
 
-    fetchAddons();
-  }, [product.id]);
+    fetchData();
+  }, [product.id, isPizzaCategory, storeId]);
 
   const toggleAddon = (addon: Addon) => {
     setSelectedAddons((prev) => {
@@ -114,15 +163,16 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
         ? { id: secondFlavor.id, name: secondFlavor.name, price: secondFlavor.price, emoji: secondFlavor.emoji }
         : undefined;
 
-    onAddToCart(product, selected, qty, sf);
+    onAddToCart(product, selected, qty, sf, selectedSize || undefined);
     onClose();
   };
 
-  // Price calculation: if meio a meio, use the more expensive pizza
+  // Price calculation
+  const sizePrice = selectedSize ? selectedSize.price : product.price;
   const basePrice =
     flavorMode === 2 && secondFlavor
-      ? Math.max(product.price, secondFlavor.price)
-      : product.price;
+      ? Math.max(sizePrice, secondFlavor.price)
+      : sizePrice;
 
   const addonsTotal = addons
     .filter((a) => selectedAddons[a.id])
@@ -174,10 +224,35 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
             {product.description && (
               <p className="mt-1 text-sm text-muted-foreground">{product.description}</p>
             )}
-            <span className="mt-2 inline-block text-base font-bold text-foreground">
-              R$ {product.price.toFixed(2)}
-            </span>
+            {pizzaSizes.length === 0 && (
+              <span className="mt-2 inline-block text-base font-bold text-foreground">
+                R$ {product.price.toFixed(2)}
+              </span>
+            )}
           </div>
+
+          {/* Pizza sizes selector */}
+          {pizzaSizes.length > 0 && (
+            <div className="space-y-2">
+              <h3 className="text-sm font-semibold text-foreground">Escolha o tamanho</h3>
+              <div className="flex gap-2 flex-wrap">
+                {pizzaSizes.map((size) => (
+                  <button
+                    key={size.id}
+                    onClick={() => setSelectedSize(size)}
+                    className={`flex-1 min-w-[100px] rounded-xl border-2 px-3 py-2.5 text-center transition-colors ${
+                      selectedSize?.id === size.id
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border text-muted-foreground hover:border-primary/30"
+                    }`}
+                  >
+                    <div className="text-sm font-medium">{size.name}</div>
+                    <div className="text-xs font-bold">R$ {size.price.toFixed(2)}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Half-and-half pizza option */}
           {showHalfOption && (
