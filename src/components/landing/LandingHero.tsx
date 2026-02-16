@@ -1,8 +1,48 @@
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
 import { ScrollReveal } from "./ScrollReveal";
 import heroDevices from "@/assets/hero-devices.png";
+
+function TypewriterHeading() {
+  const parts = [
+    { text: "Gestão simples, ", className: "text-foreground" },
+    { text: "fácil e rápida", className: "bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent" },
+    { text: " para seu negócio", className: "text-foreground" },
+  ];
+  const fullText = parts.map((p) => p.text).join("");
+  const [charCount, setCharCount] = useState(0);
+  const [showCursor, setShowCursor] = useState(true);
+
+  useEffect(() => {
+    if (charCount < fullText.length) {
+      const timeout = setTimeout(() => setCharCount((c) => c + 1), 50);
+      return () => clearTimeout(timeout);
+    } else {
+      const timeout = setTimeout(() => setShowCursor(false), 600);
+      return () => clearTimeout(timeout);
+    }
+  }, [charCount, fullText.length]);
+
+  let rendered = 0;
+  return (
+    <h1 className="font-display text-4xl font-extrabold leading-[1.1] tracking-tight sm:text-5xl lg:text-6xl">
+      {parts.map((part, i) => {
+        const start = rendered;
+        rendered += part.text.length;
+        const visible = Math.max(0, Math.min(part.text.length, charCount - start));
+        if (visible === 0) return null;
+        return (
+          <span key={i} className={part.className}>
+            {part.text.slice(0, visible)}
+          </span>
+        );
+      })}
+      {showCursor && <span className="animate-pulse text-primary">|</span>}
+    </h1>
+  );
+}
 
 export function LandingHero() {
   return (
@@ -18,13 +58,7 @@ export function LandingHero() {
             </ScrollReveal>
 
             <ScrollReveal delay={0.1}>
-              <h1 className="font-display text-4xl font-extrabold leading-[1.1] tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-                Gestão simples,{" "}
-                <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-                  fácil e rápida
-                </span>{" "}
-                para seu negócio
-              </h1>
+              <TypewriterHeading />
             </ScrollReveal>
 
             <ScrollReveal delay={0.2}>
