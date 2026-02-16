@@ -18,6 +18,7 @@ const COLOR_MAP: Record<string, string> = {
   dark: "hsl(0,0%,15%)",
   nature: "hsl(142,60%,35%)",
   purple: "hsl(270,70%,50%)",
+  custom: "", // handled separately
 };
 
 const FONT_MAP: Record<string, string> = {
@@ -43,10 +44,11 @@ interface StoreProductCardProps {
   menuFont?: string;
   menuBorderRadius?: string;
   menuButtonStyle?: string;
+  menuCustomColor?: string;
 }
 
-export function StoreProductCard({ product, onAdd, disabled, layout = "grid", menuColor = "default", menuFont = "default", menuBorderRadius = "medium", menuButtonStyle = "filled" }: StoreProductCardProps) {
-  const priceColor = COLOR_MAP[menuColor] || undefined;
+export function StoreProductCard({ product, onAdd, disabled, layout = "grid", menuColor = "default", menuFont = "default", menuBorderRadius = "medium", menuButtonStyle = "filled", menuCustomColor }: StoreProductCardProps) {
+  const priceColor = menuColor === "custom" && menuCustomColor ? menuCustomColor : (COLOR_MAP[menuColor] || undefined);
   const fontFamily = FONT_MAP[menuFont] || undefined;
   const borderClass = BORDER_MAP[menuBorderRadius] || "rounded-xl";
 

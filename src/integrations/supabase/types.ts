@@ -843,9 +843,11 @@ export type Database = {
           id: string
           is_active: boolean
           logo_url: string | null
+          menu_bg_image: string | null
           menu_border_radius: string
           menu_button_style: string
           menu_color: string
+          menu_custom_color: string | null
           menu_font: string
           menu_layout: string
           min_order: number
@@ -869,9 +871,11 @@ export type Database = {
           id?: string
           is_active?: boolean
           logo_url?: string | null
+          menu_bg_image?: string | null
           menu_border_radius?: string
           menu_button_style?: string
           menu_color?: string
+          menu_custom_color?: string | null
           menu_font?: string
           menu_layout?: string
           min_order?: number
@@ -895,9 +899,11 @@ export type Database = {
           id?: string
           is_active?: boolean
           logo_url?: string | null
+          menu_bg_image?: string | null
           menu_border_radius?: string
           menu_button_style?: string
           menu_color?: string
+          menu_custom_color?: string | null
           menu_font?: string
           menu_layout?: string
           min_order?: number

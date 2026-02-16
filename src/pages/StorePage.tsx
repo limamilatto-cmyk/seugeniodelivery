@@ -191,7 +191,11 @@ export default function StorePage() {
   };
   const cartTotal = cart.reduce((sum, i) => sum + (i.price + i.addonsTotal) * i.qty, 0);
   const cartCount = cart.reduce((sum, i) => sum + i.qty, 0);
-  return <div className="min-h-screen bg-background pb-24">
+  const bgImageUrl = (storeData as any)?.menu_bg_image;
+
+  return <div className="min-h-screen pb-24 relative" style={bgImageUrl ? { backgroundImage: `url(${bgImageUrl})`, backgroundSize: "cover", backgroundPosition: "center", backgroundAttachment: "fixed" } : undefined}>
+      {bgImageUrl && <div className="fixed inset-0 bg-background/85 backdrop-blur-sm -z-10" />}
+      {!bgImageUrl && <div className="fixed inset-0 bg-background -z-10" />}
       {/* Header */}
       <header className="sticky top-0 z-20 border-b bg-background/95 backdrop-blur-sm">
         
@@ -222,7 +226,7 @@ export default function StorePage() {
             storeData?.menu_layout === "compact" ? "space-y-1" :
             "grid gap-3 sm:grid-cols-2"
           }>
-            {filtered.map(p => <StoreProductCard key={p.id} product={p} onAdd={() => !isStoreClosed && setSelectedProduct(p)} disabled={isStoreClosed} layout={(storeData?.menu_layout as any) || "grid"} menuColor={storeData?.menu_color || "default"} menuFont={(storeData as any)?.menu_font || "default"} menuBorderRadius={(storeData as any)?.menu_border_radius || "medium"} menuButtonStyle={(storeData as any)?.menu_button_style || "filled"} />)}
+            {filtered.map(p => <StoreProductCard key={p.id} product={p} onAdd={() => !isStoreClosed && setSelectedProduct(p)} disabled={isStoreClosed} layout={(storeData?.menu_layout as any) || "grid"} menuColor={storeData?.menu_color || "default"} menuFont={(storeData as any)?.menu_font || "default"} menuBorderRadius={(storeData as any)?.menu_border_radius || "medium"} menuButtonStyle={(storeData as any)?.menu_button_style || "filled"} menuCustomColor={(storeData as any)?.menu_custom_color || undefined} />)}
           </div>}
       </div>
 

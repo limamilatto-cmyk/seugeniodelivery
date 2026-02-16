@@ -52,6 +52,10 @@ export default function ConfiguracoesPage() {
   const [menuFont, setMenuFont] = useState<string>((store as any)?.menu_font || "default");
   const [menuBorderRadius, setMenuBorderRadius] = useState<string>((store as any)?.menu_border_radius || "medium");
   const [menuButtonStyle, setMenuButtonStyle] = useState<string>((store as any)?.menu_button_style || "filled");
+  const [menuBgImage, setMenuBgImage] = useState<string | null>((store as any)?.menu_bg_image || null);
+  const [menuCustomColor, setMenuCustomColor] = useState<string>((store as any)?.menu_custom_color || "#e53e3e");
+  const [uploadingBg, setUploadingBg] = useState(false);
+  const bgInputRef = useRef<HTMLInputElement>(null);
   const [notifConfig, setNotifConfig] = useState({
     newOrder: true,
     orderReady: true,
@@ -80,6 +84,8 @@ export default function ConfiguracoesPage() {
       setMenuFont((store as any).menu_font || "default");
       setMenuBorderRadius((store as any).menu_border_radius || "medium");
       setMenuButtonStyle((store as any).menu_button_style || "filled");
+      setMenuBgImage((store as any).menu_bg_image || null);
+      setMenuCustomColor((store as any).menu_custom_color || "#e53e3e");
     }
   }, [store]);
 
@@ -251,7 +257,7 @@ export default function ConfiguracoesPage() {
     setSavingTheme(true);
     const { error } = await supabase
       .from("stores")
-      .update({ menu_layout: menuLayout, menu_color: menuColor, menu_font: menuFont, menu_border_radius: menuBorderRadius, menu_button_style: menuButtonStyle } as any)
+      .update({ menu_layout: menuLayout, menu_color: menuColor, menu_font: menuFont, menu_border_radius: menuBorderRadius, menu_button_style: menuButtonStyle, menu_bg_image: menuBgImage, menu_custom_color: menuCustomColor === "#e53e3e" ? null : menuCustomColor } as any)
       .eq("id", store.id);
     if (error) {
       toast({ title: "Erro ao salvar tema", description: error.message, variant: "destructive" });
@@ -777,13 +783,147 @@ export default function ConfiguracoesPage() {
             </Card>
           </div>
 
+          {/* Custom Color + Background Image */}
+          <div className="grid gap-6 sm:grid-cols-2">
+            {/* Custom Color Picker */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="font-display flex items-center gap-2 text-base">
+                  <Palette className="h-5 w-5" /> Cor Personalizada
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground mb-4">
+                  Escolha uma cor exata para preços e botões. Sobrescreve o preset de cores.
+                </p>
+                <div className="flex items-center gap-4">
+                  <div className="relative">
+                    <input
+                      type="color"
+                      value={menuCustomColor}
+                      onChange={(e) => {
+                        setMenuCustomColor(e.target.value);
+                        setMenuColor("custom");
+                      }}
+                      className="h-12 w-12 cursor-pointer rounded-xl border-2 border-border bg-transparent p-0.5"
+                    />
+                  </div>
+                  <div className="flex-1 space-y-2">
+                    <Input
+                      value={menuCustomColor}
+                      onChange={(e) => {
+                        setMenuCustomColor(e.target.value);
+                        setMenuColor("custom");
+                      }}
+                      placeholder="#e53e3e"
+                      className="font-mono text-sm"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      {menuColor === "custom" ? "✅ Cor personalizada ativa" : "Selecione uma cor para ativar"}
+                    </p>
+                  </div>
+                  {menuColor === "custom" && (
+                    <Button variant="ghost" size="sm" onClick={() => setMenuColor("default")} className="text-xs text-muted-foreground">
+                      Resetar
+                    </Button>
+                  )}
+                </div>
+                {/* Color swatches */}
+                <div className="flex gap-2 mt-4">
+                  {["#e53e3e", "#dd6b20", "#d69e2e", "#38a169", "#3182ce", "#805ad5", "#d53f8c", "#1a202c"].map(c => (
+                    <button
+                      key={c}
+                      onClick={() => { setMenuCustomColor(c); setMenuColor("custom"); }}
+                      className={`h-7 w-7 rounded-full border-2 transition-transform hover:scale-110 ${menuCustomColor === c && menuColor === "custom" ? "border-foreground scale-110" : "border-transparent"}`}
+                      style={{ backgroundColor: c }}
+                    />
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Background Image */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="font-display flex items-center gap-2 text-base">
+                  <ImageLucide className="h-5 w-5" /> Imagem de Fundo
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground mb-4">
+                  Adicione uma imagem de fundo ao cardápio. Recomendado: imagem sutil, até 3MB.
+                </p>
+                <div className="flex flex-col gap-3">
+                  <div className="flex h-28 w-full items-center justify-center rounded-xl border-2 border-dashed border-muted-foreground/30 bg-muted/50 overflow-hidden">
+                    {menuBgImage ? (
+                      <img src={menuBgImage} alt="Fundo do cardápio" className="h-full w-full object-cover" />
+                    ) : (
+                      <div className="flex flex-col items-center gap-1 text-muted-foreground/50">
+                        <ImageLucide className="h-6 w-6" />
+                        <span className="text-xs">Sem imagem de fundo</span>
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      ref={bgInputRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file || !store) return;
+                        if (!file.type.startsWith("image/")) {
+                          toast({ title: "Erro", description: "Selecione um arquivo de imagem.", variant: "destructive" });
+                          return;
+                        }
+                        if (file.size > 3 * 1024 * 1024) {
+                          toast({ title: "Erro", description: "A imagem deve ter no máximo 3MB.", variant: "destructive" });
+                          return;
+                        }
+                        setUploadingBg(true);
+                        const ext = file.name.split(".").pop();
+                        const filePath = `backgrounds/${store.id}/bg.${ext}`;
+                        await supabase.storage.from("product-images").remove([filePath]);
+                        const { error: uploadError } = await supabase.storage.from("product-images").upload(filePath, file, { upsert: true });
+                        if (uploadError) {
+                          toast({ title: "Erro ao enviar", description: uploadError.message, variant: "destructive" });
+                          setUploadingBg(false);
+                          return;
+                        }
+                        const { data: publicData } = supabase.storage.from("product-images").getPublicUrl(filePath);
+                        setMenuBgImage(publicData.publicUrl);
+                        toast({ title: "Imagem de fundo enviada!" });
+                        setUploadingBg(false);
+                      }}
+                    />
+                    <Button variant="outline" size="sm" onClick={() => bgInputRef.current?.click()} disabled={uploadingBg}>
+                      <Upload className="mr-2 h-4 w-4" />
+                      {uploadingBg ? "Enviando..." : menuBgImage ? "Trocar" : "Enviar"}
+                    </Button>
+                    {menuBgImage && (
+                      <Button variant="ghost" size="sm" onClick={() => setMenuBgImage(null)} className="text-destructive hover:text-destructive">
+                        <Trash2 className="mr-2 h-4 w-4" />
+                        Remover
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
           {/* Preview */}
           <Card>
             <CardHeader>
               <CardTitle className="font-display text-sm">Pré-visualização</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className={`p-4 ${menuLayout === "list" ? "space-y-2" : menuLayout === "compact" ? "space-y-1" : "grid grid-cols-2 gap-2"}`}>
+              <div
+                className={`p-4 relative overflow-hidden rounded-xl ${menuLayout === "list" ? "space-y-2" : menuLayout === "compact" ? "space-y-1" : "grid grid-cols-2 gap-2"}`}
+                style={menuBgImage ? { backgroundImage: `url(${menuBgImage})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}
+              >
+                {menuBgImage && <div className="absolute inset-0 bg-background/80 backdrop-blur-sm" />}
                 {[
                   { name: "X-Burger Clássico", price: "R$ 25,90", emoji: "🍔" },
                   { name: "Pizza Margherita", price: "R$ 45,00", emoji: "🍕" },
@@ -792,13 +932,13 @@ export default function ConfiguracoesPage() {
                 ].map((item) => {
                   const borderClass = BORDER_OPTIONS.find(b => b.id === menuBorderRadius)?.preview || "rounded-xl";
                   const fontFamily = FONT_OPTIONS.find(f => f.id === menuFont)?.family || "Inter";
-                  const priceColor = COLOR_OPTIONS.find(c => c.id === menuColor)?.colors[0];
+                  const resolvedColor = menuColor === "custom" ? menuCustomColor : COLOR_OPTIONS.find(c => c.id === menuColor)?.colors[0];
                   const btnStyle = menuButtonStyle;
 
                   return (
                     <div
                       key={item.name}
-                      className={`border bg-card transition-all ${borderClass} ${
+                      className={`relative border bg-card transition-all ${borderClass} ${
                         menuLayout === "compact"
                           ? "flex items-center gap-2 px-3 py-2"
                           : menuLayout === "list"
@@ -810,7 +950,7 @@ export default function ConfiguracoesPage() {
                       <span className={menuLayout === "compact" ? "text-lg" : "text-2xl"}>{item.emoji}</span>
                       <div className={menuLayout === "grid" ? "mt-2 flex-1" : "flex-1"}>
                         <p className={`font-medium ${menuLayout === "compact" ? "text-xs" : "text-sm"}`}>{item.name}</p>
-                        <p className={`font-bold ${menuLayout === "compact" ? "text-xs" : "text-sm"}`} style={{ color: priceColor }}>
+                        <p className={`font-bold ${menuLayout === "compact" ? "text-xs" : "text-sm"}`} style={{ color: resolvedColor }}>
                           {item.price}
                         </p>
                       </div>
@@ -819,9 +959,9 @@ export default function ConfiguracoesPage() {
                         btnStyle === "outline" ? "border-2 bg-transparent" :
                         ""
                       }`} style={{
-                        backgroundColor: btnStyle === "filled" ? priceColor : btnStyle === "soft" ? `${priceColor}22` : "transparent",
-                        borderColor: btnStyle === "outline" ? priceColor : undefined,
-                        color: btnStyle !== "filled" ? priceColor : "white",
+                        backgroundColor: btnStyle === "filled" ? resolvedColor : btnStyle === "soft" ? `${resolvedColor}22` : "transparent",
+                        borderColor: btnStyle === "outline" ? resolvedColor : undefined,
+                        color: btnStyle !== "filled" ? resolvedColor : "white",
                       }}>+</div>
                     </div>
                   );
