@@ -18,6 +18,7 @@ import {
   MessageCircle,
   Check,
   ChevronRight,
+  Pencil,
 } from "lucide-react";
 import type { OrderStatus } from "@/types/delivery";
 import { ORDER_STATUS_LABELS, ORDER_STATUS_COLORS } from "@/types/delivery";
@@ -63,6 +64,7 @@ interface OrderDetailPanelProps {
   onPrintOrder: (order: StoreOrder) => void;
   onAssignMotoboy: (orderId: string, motoboyId: string | null) => void;
   onSendWhatsApp: (order: StoreOrder) => void;
+  onEditOrder?: (order: StoreOrder) => void;
 }
 
 export function OrderDetailPanel({
@@ -73,6 +75,7 @@ export function OrderDetailPanel({
   onPrintOrder,
   onAssignMotoboy,
   onSendWhatsApp,
+  onEditOrder,
 }: OrderDetailPanelProps) {
   return (
     <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
@@ -115,6 +118,16 @@ export function OrderDetailPanel({
               onClick={() => onCancelOrder(order)}
             >
               Cancelar
+            </Button>
+          )}
+          {onEditOrder && order.status !== "cancelado" && order.status !== "entregue" && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => onEditOrder(order)}
+            >
+              <Pencil className="mr-1 h-3.5 w-3.5" />
+              Editar
             </Button>
           )}
           <Button
