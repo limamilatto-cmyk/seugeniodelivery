@@ -34,6 +34,7 @@ import { jsPDF } from "jspdf";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
+import { playOrderNotificationSound } from "@/utils/notificationSound";
 
 interface StoreTable {
   id: string;
@@ -101,15 +102,26 @@ export default function MesasPage() {
 
   useEffect(() => { fetchTables(); }, [fetchTables]);
 
-  // Realtime
+  // Realtime — table status changes
   useEffect(() => {
     if (!store) return;
     const channel = supabase
       .channel(`admin-tables-${store.id}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "store_tables", filter: `store_id=eq.${store.id}` }, () => fetchTables())
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "store_tables", filter: `store_id=eq.${store.id}` }, (payload) => {
+        const updated = payload.new as any;
+        const old = payload.old as any;
+        // Play sound when a table goes from free to occupied (new order)
+        if (old.status === "free" && updated.status === "occupied") {
+          playOrderNotificationSound();
+          toast({ title: "🔔 Novo pedido na mesa!", description: `Mesa ${updated.number} recebeu um pedido.` });
+        }
+        fetchTables();
+      })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "store_tables", filter: `store_id=eq.${store.id}` }, () => fetchTables())
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "store_tables", filter: `store_id=eq.${store.id}` }, () => fetchTables())
       .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [store, fetchTables]);
+  }, [store, fetchTables, toast]);
 
   const handleAddTables = async () => {
     if (!store || newTableCount < 1) return;
