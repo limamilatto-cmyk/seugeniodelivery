@@ -17,6 +17,8 @@ export interface CurrentStore {
   min_order: number;
   estimated_prep_time: string | null;
   is_active: boolean;
+  printer_name: string | null;
+  auto_print: boolean;
 }
 
 const OVERRIDE_KEY = "admin_store_override";

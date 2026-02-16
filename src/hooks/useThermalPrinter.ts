@@ -1,4 +1,7 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useCurrentStore } from "./useCurrentStore";
+import { toast } from "sonner";
 
 interface PrinterInfo {
   name: string;
@@ -122,10 +125,8 @@ function printHTML(html: string): Promise<boolean> {
       resolve(true);
     };
 
-    // Give the browser time to render before printing
     setTimeout(() => {
       printWindow.print();
-      // Fallback close after 30s if onafterprint doesn't fire
       setTimeout(() => {
         try { printWindow.close(); } catch { /* already closed */ }
         resolve(true);
@@ -135,23 +136,57 @@ function printHTML(html: string): Promise<boolean> {
 }
 
 export function useThermalPrinter() {
+  const { store } = useCurrentStore();
+
   const [state, setState] = useState<ThermalPrinterState>({
-    connected: true, // Always "connected" since we use OS drivers
+    connected: true,
     connecting: false,
     printerInfo: { name: "Driver do Sistema" },
     error: null,
   });
 
-  const isSupported = true; // Always supported via window.print
+  const [autoPrint, setAutoPrint] = useState(false);
 
-  const connect = useCallback(async () => {
+  // Load saved printer preference from store on mount
+  useEffect(() => {
+    if (store) {
+      const savedName = store.printer_name || "Driver do Sistema";
+      const savedAutoPrint = store.auto_print || false;
+
+      setState({
+        connected: true,
+        connecting: false,
+        printerInfo: { name: savedName },
+        error: null,
+      });
+      setAutoPrint(savedAutoPrint);
+
+      if (savedName && savedName !== "Driver do Sistema") {
+        toast.success(`Impressora "${savedName}" conectada automaticamente`);
+      }
+    }
+  }, [store?.id]);
+
+  const isSupported = true;
+
+  const savePrinterPreference = useCallback(async (printerName: string, autoP: boolean) => {
+    if (!store) return;
+    await supabase
+      .from("stores")
+      .update({ printer_name: printerName, auto_print: autoP } as any)
+      .eq("id", store.id);
+  }, [store]);
+
+  const connect = useCallback(async (name?: string) => {
+    const printerName = name || "Driver do Sistema";
     setState({
       connected: true,
       connecting: false,
-      printerInfo: { name: "Driver do Sistema" },
+      printerInfo: { name: printerName },
       error: null,
     });
-  }, []);
+    await savePrinterPreference(printerName, autoPrint);
+  }, [savePrinterPreference, autoPrint]);
 
   const disconnect = useCallback(async () => {
     setState({
@@ -160,7 +195,14 @@ export function useThermalPrinter() {
       printerInfo: { name: "Driver do Sistema" },
       error: null,
     });
-  }, []);
+    await savePrinterPreference("Driver do Sistema", false);
+    setAutoPrint(false);
+  }, [savePrinterPreference]);
+
+  const toggleAutoPrint = useCallback(async (value: boolean) => {
+    setAutoPrint(value);
+    await savePrinterPreference(state.printerInfo?.name || "Driver do Sistema", value);
+  }, [savePrinterPreference, state.printerInfo]);
 
   const printOrder = useCallback(async (order: OrderToPrint): Promise<boolean> => {
     try {
@@ -214,8 +256,10 @@ export function useThermalPrinter() {
   return {
     ...state,
     isSupported,
+    autoPrint,
     connect,
     disconnect,
+    toggleAutoPrint,
     printOrder,
     printTest,
   };
