@@ -26,8 +26,10 @@ import {
   ArrowRightLeft,
   Receipt,
   Filter,
+  FileDown,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
+import { jsPDF } from "jspdf";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
@@ -222,6 +224,110 @@ export default function MesasPage() {
     return `${hrs}h${mins % 60}min`;
   };
 
+  const handleDownloadAllQR = async () => {
+    if (tables.length === 0) return;
+    toast({ title: "Gerando PDF...", description: "Aguarde enquanto os QR codes são processados." });
+
+    const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+    const pageW = 210;
+    const pageH = 297;
+    const cols = 2;
+    const rows = 3;
+    const cellW = pageW / cols;
+    const cellH = pageH / rows;
+    const qrSize = 55;
+
+    for (let i = 0; i < tables.length; i++) {
+      const table = tables[i];
+      const col = i % (cols * rows) % cols;
+      const row = Math.floor((i % (cols * rows)) / cols);
+
+      if (i > 0 && i % (cols * rows) === 0) pdf.addPage();
+
+      const cx = col * cellW + cellW / 2;
+      const cy = row * cellH + cellH / 2;
+
+      // Border
+      pdf.setDrawColor(200);
+      pdf.setLineDashPattern([2, 2], 0);
+      pdf.rect(col * cellW + 5, row * cellH + 5, cellW - 10, cellH - 10);
+
+      // QR — render offscreen SVG to canvas
+      const url = getQrUrl(table);
+      const canvas = document.createElement("canvas");
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext("2d");
+
+      // Create temp QR SVG
+      const svgNS = "http://www.w3.org/2000/svg";
+      const container = document.createElement("div");
+      container.style.position = "absolute";
+      container.style.left = "-9999px";
+      document.body.appendChild(container);
+
+      // Use existing hidden QR or generate inline
+      const tempId = `qr-pdf-${table.id}`;
+      const existing = document.getElementById(`qr-${table.id}`);
+      let svgEl: SVGElement;
+
+      if (existing) {
+        svgEl = existing as unknown as SVGElement;
+      } else {
+        // Render a temporary QRCodeSVG
+        const { createRoot } = await import("react-dom/client");
+        const { createElement } = await import("react");
+        const { QRCodeSVG: QR } = await import("qrcode.react");
+        const wrapper = document.createElement("div");
+        container.appendChild(wrapper);
+        const root = createRoot(wrapper);
+        root.render(createElement(QR, { id: tempId, value: url, size: 400, level: "H", includeMargin: true }));
+        await new Promise((r) => setTimeout(r, 100));
+        svgEl = document.getElementById(tempId) as unknown as SVGElement;
+      }
+
+      if (svgEl) {
+        const svgData = new XMLSerializer().serializeToString(svgEl);
+        const img = new Image();
+        await new Promise<void>((resolve) => {
+          img.onload = () => {
+            if (ctx) {
+              ctx.fillStyle = "#ffffff";
+              ctx.fillRect(0, 0, 512, 512);
+              ctx.drawImage(img, 0, 0, 512, 512);
+            }
+            resolve();
+          };
+          img.src = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svgData)));
+        });
+
+        const imgData = canvas.toDataURL("image/png");
+        pdf.addImage(imgData, "PNG", cx - qrSize / 2, cy - qrSize / 2 - 10, qrSize, qrSize);
+      }
+
+      document.body.removeChild(container);
+
+      // Table number
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(22);
+      pdf.setTextColor(0);
+      pdf.text(`Mesa ${table.number}`, cx, cy + qrSize / 2 + 2, { align: "center" });
+
+      // Store name
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(11);
+      pdf.setTextColor(100);
+      pdf.text(store.name, cx, cy + qrSize / 2 + 10, { align: "center" });
+
+      // Instruction
+      pdf.setFontSize(9);
+      pdf.text("Escaneie para fazer seu pedido", cx, cy + qrSize / 2 + 16, { align: "center" });
+    }
+
+    pdf.save(`mesas-qrcodes-${store.slug}.pdf`);
+    toast({ title: "PDF gerado!", description: `${tables.length} QR codes exportados.` });
+  };
+
   // Filtered tables
   const filteredTables = useMemo(() => {
     let result = tables;
@@ -257,6 +363,12 @@ export default function MesasPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          {tables.length > 0 && (
+            <Button variant="outline" size="sm" className="gap-1.5" onClick={handleDownloadAllQR}>
+              <FileDown className="h-4 w-4" />
+              <span className="hidden sm:inline">Baixar todos QR</span>
+            </Button>
+          )}
           <Button variant="outline" size="icon" onClick={fetchTables}>
             <RefreshCw className="h-4 w-4" />
           </Button>
