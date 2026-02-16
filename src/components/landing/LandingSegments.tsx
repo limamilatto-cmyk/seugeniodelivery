@@ -22,7 +22,7 @@ export function LandingSegments() {
           <div className="mx-auto max-w-2xl text-center">
             <h2 className="font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
               Esses negócios usam o{" "}
-              <span className="text-primary">DeliveryJoy</span>
+              <span className="text-primary">Seu Genio</span>
             </h2>
           </div>
         </ScrollReveal>

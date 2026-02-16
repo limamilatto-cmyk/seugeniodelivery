@@ -28,7 +28,7 @@ export function LandingClients() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <h2 className="text-center font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
             Esses negócios e muitos outros{" "}
-            <span className="text-primary">usam o DeliveryJoy</span>
+            <span className="text-primary">usam o Seu Genio</span>
           </h2>
         </div>
       </ScrollReveal>
