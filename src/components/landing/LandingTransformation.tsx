@@ -1,0 +1,84 @@
+import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { ArrowRight, X, Check, Zap } from "lucide-react";
+
+const oldWay = [
+  "Desorganização no atendimento",
+  "Falhas de comunicação",
+  "Erros nos pedidos",
+  "Perda de clientes",
+];
+
+const newWay = [
+  "Agilidade e organização nos pedidos",
+  "Suporte humanizado e eficiente",
+  "Excelência no atendimento",
+  "Melhore a experiência do seu cliente",
+];
+
+export function LandingTransformation() {
+  return (
+    <section className="py-20 sm:py-28">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        {/* Header */}
+        <div className="mx-auto max-w-2xl text-center">
+          <span className="inline-block rounded-full bg-primary/10 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-primary">
+            Transformação Digital
+          </span>
+          <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
+            Diga adeus ao atendimento{" "}
+            <span className="text-primary">caótico</span>
+          </h2>
+          <p className="mt-4 text-lg text-muted-foreground">
+            O futuro é integrado, rápido e automatizado. O DeliveryJoy se adapta ao novo comportamento do cliente.
+          </p>
+        </div>
+
+        {/* Before / After cards */}
+        <div className="mt-16 grid gap-8 md:grid-cols-2">
+          {/* Old way */}
+          <div className="rounded-3xl border-2 border-destructive/20 bg-destructive/5 p-8">
+            <span className="inline-block rounded-full bg-destructive/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-destructive">
+              Sem o DeliveryJoy
+            </span>
+            <h3 className="mt-4 font-display text-xl font-bold text-foreground">O jeito antigo</h3>
+            <ul className="mt-6 space-y-4">
+              {oldWay.map((item) => (
+                <li key={item} className="flex items-start gap-3">
+                  <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-destructive/15">
+                    <X className="h-3.5 w-3.5 text-destructive" />
+                  </div>
+                  <span className="text-sm text-muted-foreground">{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* New way */}
+          <div className="rounded-3xl border-2 border-primary/20 bg-primary/5 p-8">
+            <span className="inline-block rounded-full bg-primary/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-primary">
+              Com o DeliveryJoy
+            </span>
+            <h3 className="mt-4 font-display text-xl font-bold text-foreground">O jeito novo</h3>
+            <ul className="mt-6 space-y-4">
+              {newWay.map((item) => (
+                <li key={item} className="flex items-start gap-3">
+                  <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/15">
+                    <Check className="h-3.5 w-3.5 text-primary" />
+                  </div>
+                  <span className="text-sm text-foreground">{item}</span>
+                </li>
+              ))}
+            </ul>
+            <Button className="mt-8 rounded-full" asChild>
+              <Link to="/auth">
+                Quero contratar
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Link>
+            </Button>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
