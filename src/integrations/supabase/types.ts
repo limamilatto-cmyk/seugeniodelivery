@@ -423,6 +423,7 @@ export type Database = {
       }
       store_categories: {
         Row: {
+          allow_half: boolean
           created_at: string
           id: string
           is_active: boolean
@@ -431,6 +432,7 @@ export type Database = {
           store_id: string
         }
         Insert: {
+          allow_half?: boolean
           created_at?: string
           id?: string
           is_active?: boolean
@@ -439,6 +441,7 @@ export type Database = {
           store_id: string
         }
         Update: {
+          allow_half?: boolean
           created_at?: string
           id?: string
           is_active?: boolean
