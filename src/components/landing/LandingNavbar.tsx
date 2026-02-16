@@ -22,8 +22,8 @@ export function LandingNavbar() {
         {/* Logo */}
         <Link to="/" className="flex items-center gap-2.5">
           <img src={logoSeuGenio} alt="Seu Genio" className="h-9 w-9 rounded-xl object-contain" />
-          <span className="font-display text-xl font-bold text-foreground">
-            Seu <span className="text-primary">Genio</span>
+          <span className="font-display text-xl font-bold text-primary">
+            Seu <span className="text-accent">Genio</span>
           </span>
         </Link>
 
