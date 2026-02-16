@@ -8,7 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Search, RefreshCw, Printer, User, ChevronLeft, ChevronRight, History, ShoppingBag, Users, CalendarIcon, X } from "lucide-react";
+import { Search, RefreshCw, Printer, User, ChevronLeft, ChevronRight, History, ShoppingBag, Users, CalendarIcon, X, Download } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -403,6 +403,39 @@ export default function PedidosPage() {
     ? orders.find((o) => o.id === selectedOrder.id) || null
     : null;
 
+  const handleExportCSV = useCallback(() => {
+    const headers = ["Pedido", "Data", "Cliente", "Telefone", "Endereço", "Status", "Origem", "Pagamento", "Subtotal", "Taxa Entrega", "Desconto", "Total", "Observações"];
+    const rows = filteredOrders.map((o) => [
+      o.order_number,
+      format(new Date(o.created_at), "dd/MM/yyyy HH:mm"),
+      o.customer_name,
+      o.customer_phone || "",
+      o.customer_address || "",
+      ORDER_STATUS_LABELS[o.status as OrderStatus] || o.status,
+      o.origin,
+      o.payment_method || "",
+      o.subtotal.toFixed(2).replace(".", ","),
+      o.delivery_fee.toFixed(2).replace(".", ","),
+      o.discount.toFixed(2).replace(".", ","),
+      o.total.toFixed(2).replace(".", ","),
+      (o.notes || "").replace(/\n/g, " "),
+    ]);
+
+    const csvContent = [headers, ...rows]
+      .map((row) => row.map((cell) => `"${cell}"`).join(";"))
+      .join("\n");
+
+    const BOM = "\uFEFF";
+    const blob = new Blob([BOM + csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `pedidos-historico-${format(new Date(), "yyyy-MM-dd")}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    toast({ title: "CSV exportado!", description: `${filteredOrders.length} pedidos exportados.` });
+  }, [filteredOrders, toast]);
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -555,6 +588,11 @@ export default function PedidosPage() {
               Limpar datas
             </Button>
           )}
+          <div className="flex-1" />
+          <Button variant="outline" size="sm" className="gap-1.5" onClick={handleExportCSV}>
+            <Download className="h-3.5 w-3.5" />
+            Exportar CSV
+          </Button>
         </div>
       )}
 
