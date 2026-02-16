@@ -1,12 +1,13 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Store, Mail, Lock, User, AlertCircle } from "lucide-react";
+import { Store, Mail, Lock, User, AlertCircle, Gift } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 import { z } from "zod";
 
 const loginSchema = z.object({
@@ -20,8 +21,10 @@ const signupSchema = loginSchema.extend({
 
 export default function AuthPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const refCode = searchParams.get("ref");
   const { signIn, signUp, user } = useAuth();
-  const [isLogin, setIsLogin] = useState(true);
+  const [isLogin, setIsLogin] = useState(!refCode); // If ref code, start on signup
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -57,15 +60,48 @@ export default function AuthPage() {
       } else {
         const parsed = signupSchema.parse({ email, password, fullName });
         setLoading(true);
-        const { error } = await signUp(parsed.email, parsed.password, parsed.fullName);
-        if (error) {
-          if (error.message.includes("already registered")) {
+        
+        // Use supabase directly to get user data for referral tracking
+        const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
+          email: parsed.email,
+          password: parsed.password,
+          options: {
+            emailRedirectTo: `${window.location.origin}/`,
+            data: { full_name: parsed.fullName },
+          },
+        });
+        
+        if (signUpError) {
+          if (signUpError.message.includes("already registered")) {
             setError("Este email já está cadastrado. Tente fazer login.");
           } else {
-            setError(error.message);
+            setError(signUpError.message);
           }
           return;
         }
+
+        // If there's a referral code and signup succeeded, create the referral
+        if (refCode && signUpData?.user) {
+          try {
+            const { data: affiliateData } = await supabase
+              .from("affiliates")
+              .select("id")
+              .eq("referral_code", refCode)
+              .maybeSingle();
+
+            if (affiliateData) {
+              await supabase.from("referrals").insert({
+                affiliate_id: affiliateData.id,
+                referred_user_id: signUpData.user.id,
+                status: "pending",
+                commission_amount: 0,
+              });
+            }
+          } catch {
+            // Silently fail referral tracking
+          }
+        }
+
         setSuccess("Conta criada! Verifique seu email ou faça login.");
         setIsLogin(true);
       }
@@ -99,6 +135,12 @@ export default function AuthPage() {
               ? "Acesse seu painel de gerenciamento"
               : "Crie sua conta para montar seu cardápio"}
           </CardDescription>
+          {refCode && !isLogin && (
+            <div className="flex items-center justify-center gap-2 rounded-lg bg-accent/10 p-2 text-xs font-medium text-accent">
+              <Gift className="h-3.5 w-3.5" />
+              Indicação: {refCode}
+            </div>
+          )}
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">

@@ -11,6 +11,7 @@ export function LandingNavbar() {
     { label: "Produto", href: "#funcionalidades" },
     { label: "Preços", href: "#planos" },
     { label: "Clientes", href: "#segmentos" },
+    { label: "Afiliados", href: "#afiliados" },
     { label: "Sobre nós", href: "#" },
   ];
 
