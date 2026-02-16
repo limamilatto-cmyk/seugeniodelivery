@@ -12,12 +12,16 @@ import {
 } from "lucide-react";
 import { ScrollReveal, StaggerContainer, StaggerItem } from "./ScrollReveal";
 import pixPayment from "@/assets/pix-payment.jpg";
+import imgCardapio from "@/assets/features/cardapio-digital.jpg";
+import imgPdv from "@/assets/features/pdv.jpg";
+import imgQrcode from "@/assets/features/qrcode-mesa.jpg";
+import imgEntregas from "@/assets/features/gestao-entregas.jpg";
 
 const controlFeatures = [
-  { icon: Smartphone, label: "Cardápio digital" },
-  { icon: ShoppingBag, label: "Frente de caixa (PDV)" },
-  { icon: QrCode, label: "QR Code de mesas" },
-  { icon: Truck, label: "Gestão de entregas" },
+  { icon: Smartphone, label: "Cardápio digital", image: imgCardapio },
+  { icon: ShoppingBag, label: "Frente de caixa (PDV)", image: imgPdv },
+  { icon: QrCode, label: "QR Code de mesas", image: imgQrcode },
+  { icon: Truck, label: "Gestão de entregas", image: imgEntregas },
 ];
 
 const pixFeatures = [
@@ -73,11 +77,21 @@ export function LandingFeatures() {
           <StaggerContainer className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {controlFeatures.map((f) => (
               <StaggerItem key={f.label}>
-                <div className="flex items-center gap-3 rounded-2xl border border-border/50 bg-card p-5 transition-all hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                    <f.icon className="h-5 w-5" />
+                <div className="group relative overflow-hidden rounded-2xl border border-border/50 bg-card transition-all hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5">
+                  <div className="aspect-[4/3] overflow-hidden">
+                    <img
+                      src={f.image}
+                      alt={f.label}
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-110"
+                      loading="lazy"
+                    />
                   </div>
-                  <span className="font-display text-sm font-semibold text-foreground">{f.label}</span>
+                  <div className="flex items-center gap-3 p-4">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                      <f.icon className="h-4 w-4" />
+                    </div>
+                    <span className="font-display text-sm font-semibold text-foreground">{f.label}</span>
+                  </div>
                 </div>
               </StaggerItem>
             ))}
