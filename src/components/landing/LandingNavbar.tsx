@@ -1,15 +1,17 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Menu, X, Store, LogIn } from "lucide-react";
+import { Menu, X, Store, LogIn, Download } from "lucide-react";
 
 export function LandingNavbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navLinks = [
-    { label: "Funcionalidades", href: "#funcionalidades" },
-    { label: "Segmentos", href: "#segmentos" },
-    { label: "Planos", href: "#planos" },
+    { label: "Home", href: "#" },
+    { label: "Produto", href: "#funcionalidades" },
+    { label: "Preços", href: "#planos" },
+    { label: "Clientes", href: "#segmentos" },
+    { label: "Sobre nós", href: "#" },
   ];
 
   return (
@@ -26,10 +28,10 @@ export function LandingNavbar() {
         </Link>
 
         {/* Desktop nav */}
-        <nav className="hidden items-center gap-8 md:flex">
+        <nav className="hidden items-center gap-8 lg:flex">
           {navLinks.map((link) => (
             <a
-              key={link.href}
+              key={link.label}
               href={link.href}
               className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
@@ -39,21 +41,21 @@ export function LandingNavbar() {
         </nav>
 
         {/* Desktop actions */}
-        <div className="hidden items-center gap-3 md:flex">
-          <Button variant="ghost" asChild>
+        <div className="hidden items-center gap-3 lg:flex">
+          <Button variant="ghost" asChild className="rounded-full">
             <Link to="/auth" className="flex items-center gap-2">
               <LogIn className="h-4 w-4" />
-              Fazer login
+              Acessar gestor
             </Link>
           </Button>
-          <Button asChild>
+          <Button asChild className="rounded-full">
             <Link to="/auth">Começar Agora</Link>
           </Button>
         </div>
 
         {/* Mobile menu toggle */}
         <button
-          className="inline-flex items-center justify-center rounded-lg p-2 text-muted-foreground md:hidden"
+          className="inline-flex items-center justify-center rounded-lg p-2 text-muted-foreground lg:hidden"
           onClick={() => setMobileOpen(!mobileOpen)}
         >
           {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -62,11 +64,11 @@ export function LandingNavbar() {
 
       {/* Mobile nav */}
       {mobileOpen && (
-        <div className="border-t border-border bg-background px-4 pb-4 pt-2 md:hidden">
+        <div className="border-t border-border bg-background px-4 pb-4 pt-2 lg:hidden">
           <nav className="flex flex-col gap-3">
             {navLinks.map((link) => (
               <a
-                key={link.href}
+                key={link.label}
                 href={link.href}
                 className="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 onClick={() => setMobileOpen(false)}
@@ -75,13 +77,13 @@ export function LandingNavbar() {
               </a>
             ))}
             <div className="mt-2 flex flex-col gap-2">
-              <Button variant="outline" asChild className="w-full">
+              <Button variant="outline" asChild className="w-full rounded-full">
                 <Link to="/auth">
                   <LogIn className="mr-2 h-4 w-4" />
-                  Fazer login
+                  Acessar gestor
                 </Link>
               </Button>
-              <Button asChild className="w-full">
+              <Button asChild className="w-full rounded-full">
                 <Link to="/auth">Começar Agora</Link>
               </Button>
             </div>
