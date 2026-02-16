@@ -3,7 +3,8 @@ import { useOutletContext } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { Search, RefreshCw, Printer, User, ChevronLeft, ChevronRight } from "lucide-react";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Search, RefreshCw, Printer, User, ChevronLeft, ChevronRight, History, ShoppingBag } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useThermalPrinter, type OrderToPrint } from "@/hooks/useThermalPrinter";
@@ -67,8 +68,9 @@ export default function PedidosPage() {
   const [filterStatus, setFilterStatus] = useState<string>("todos");
   const [filterOrigin, setFilterOrigin] = useState<string>("todos");
   const [searchQuery, setSearchQuery] = useState("");
-  const [hideCompleted, setHideCompleted] = useState(false);
+  const [viewMode, setViewMode] = useState<"active" | "history">("active");
   const [currentPage, setCurrentPage] = useState(1);
+  
   const ITEMS_PER_PAGE = 20;
   const [autoPrint, setAutoPrint] = useState(() => {
     try { return localStorage.getItem("autoPrint") === "true"; } catch { return false; }
@@ -337,8 +339,11 @@ export default function PedidosPage() {
   const filteredOrders = useMemo(() => {
     let result = orders;
 
-    if (hideCompleted) {
+    // Split by view mode: active shows only in-progress, history shows completed/cancelled
+    if (viewMode === "active") {
       result = result.filter((o) => o.status !== "entregue" && o.status !== "cancelado");
+    } else {
+      result = result.filter((o) => o.status === "entregue" || o.status === "cancelado");
     }
 
     if (filterStatus !== "todos") {
@@ -359,12 +364,12 @@ export default function PedidosPage() {
     }
 
     return result;
-  }, [orders, hideCompleted, filterStatus, filterOrigin, searchQuery]);
+  }, [orders, viewMode, filterStatus, filterOrigin, searchQuery]);
 
   // Reset to page 1 when filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [filterStatus, filterOrigin, searchQuery, hideCompleted]);
+  }, [filterStatus, filterOrigin, searchQuery, viewMode]);
 
   // Pagination
   const totalPages = Math.max(1, Math.ceil(filteredOrders.length / ITEMS_PER_PAGE));
@@ -425,50 +430,59 @@ export default function PedidosPage() {
         onOriginChange={setFilterOrigin}
       />
 
-      {/* Search + actions bar */}
-      <div className="flex items-center gap-3 flex-wrap">
-        <Button
-          variant={filterStatus === "todos" && filterOrigin === "todos" ? "default" : "outline"}
-          onClick={() => {
-            setFilterStatus("todos");
-            setFilterOrigin("todos");
-            setSearchQuery("");
-            setHideCompleted(false);
-          }}
-        >
-          VER TODOS OS PEDIDOS
-        </Button>
-        <div className="relative flex-1 min-w-[200px] max-w-sm">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            placeholder="Pesquisar pedidos"
-            className="pl-9"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-        </div>
-      </div>
+      {/* Tabs: Ativos / Histórico */}
+      <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as "active" | "history")} className="w-full">
+        <div className="flex items-center justify-between flex-wrap gap-3">
+          <TabsList>
+            <TabsTrigger value="active" className="gap-1.5">
+              <ShoppingBag className="h-4 w-4" />
+              Pedidos Ativos
+              <span className="rounded-full bg-primary/10 px-1.5 text-xs font-bold text-primary">
+                {orders.filter((o) => o.status !== "entregue" && o.status !== "cancelado").length}
+              </span>
+            </TabsTrigger>
+            <TabsTrigger value="history" className="gap-1.5">
+              <History className="h-4 w-4" />
+              Histórico
+              <span className="rounded-full bg-muted px-1.5 text-xs font-bold text-muted-foreground">
+                {orders.filter((o) => o.status === "entregue" || o.status === "cancelado").length}
+              </span>
+            </TabsTrigger>
+          </TabsList>
 
-      {/* Tabs-like header + hide toggle */}
-      <div className="flex items-center justify-between flex-wrap gap-3 border-b pb-3">
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-medium">
-            Todos os Pedidos
-          </span>
-          <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
-            {filteredOrders.length}
-          </span>
+          <div className="flex items-center gap-3">
+            <Button
+              variant={filterStatus === "todos" && filterOrigin === "todos" ? "default" : "outline"}
+              size="sm"
+              onClick={() => {
+                setFilterStatus("todos");
+                setFilterOrigin("todos");
+                setSearchQuery("");
+              }}
+            >
+              Limpar Filtros
+            </Button>
+            <div className="relative min-w-[200px] max-w-sm">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                placeholder="Pesquisar pedidos"
+                className="pl-9 h-9"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </div>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Switch
-            checked={hideCompleted}
-            onCheckedChange={setHideCompleted}
-            id="hide-completed"
-          />
-          <label htmlFor="hide-completed" className="text-sm text-muted-foreground cursor-pointer">
-            Ocultar pedidos concluídos
-          </label>
-        </div>
+      </Tabs>
+
+      {/* Results count */}
+      <div className="flex items-center gap-2 border-b pb-3">
+        <span className="text-sm font-medium">
+          {viewMode === "active" ? "Pedidos Ativos" : "Histórico de Pedidos"}
+        </span>
+        <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+          {filteredOrders.length}
+        </span>
       </div>
 
       {/* Main content: List + Detail Panel */}
