@@ -36,7 +36,7 @@ export function LandingNavbar() {
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Logo */}
         <Link to="/" className="flex items-center gap-2.5">
-          <img src={logoSeuGenio} alt="Seu Genio" className="h-12 w-12 rounded-xl object-contain" />
+          <img src={logoSeuGenio} alt="Seu Genio" className="h-14 w-14 rounded-xl object-contain" />
           <span className="font-display text-xl font-bold text-primary">
             {displayedText.length <= 4 ? (
               displayedText
