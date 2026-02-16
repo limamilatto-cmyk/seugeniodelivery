@@ -23,13 +23,13 @@ export function LandingNavbar() {
     return () => clearInterval(interval);
   }, []);
   const navLinks = [
-    { label: "Home", href: "#" },
-    { label: "Produto", href: "#funcionalidades" },
-    { label: "Preços", href: "#planos" },
-    { label: "Clientes", href: "#segmentos" },
-    { label: "Afiliados", href: "#afiliados" },
-    { label: "Sobre nós", href: "#" },
-  ];
+  { label: "Home", href: "#" },
+  { label: "Produto", href: "#funcionalidades" },
+  { label: "Preços", href: "#planos" },
+  { label: "Clientes", href: "#segmentos" },
+  { label: "Afiliados", href: "#afiliados" },
+  { label: "Sobre nós", href: "#" }];
+
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 w-full border-b border-white/10 bg-background/60 backdrop-blur-xl backdrop-saturate-150">
@@ -38,29 +38,29 @@ export function LandingNavbar() {
         <Link to="/" className="flex items-center gap-2.5">
           <img src={logoSeuGenio} alt="Seu Genio" className="h-14 w-14 rounded-xl object-contain" />
           <span className="font-display text-xl font-bold text-primary">
-            {displayedText.length <= 4 ? (
-              displayedText
-            ) : (
-              <>
+            {displayedText.length <= 4 ?
+            displayedText :
+
+            <>
                 {displayedText.slice(0, 4)}
                 <span className="text-accent">{displayedText.slice(4)}</span>
               </>
-            )}
+            }
             {showCursor && <span className="animate-pulse">|</span>}
           </span>
         </Link>
 
         {/* Desktop nav */}
         <nav className="hidden items-center gap-8 lg:flex">
-          {navLinks.map((link) => (
-            <a
-              key={link.label}
-              href={link.href}
-              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-            >
+          {navLinks.map((link) =>
+          <a
+            key={link.label}
+            href={link.href}
+            className="text-sm font-medium transition-colors text-black">
+
               {link.label}
             </a>
-          ))}
+          )}
         </nav>
 
         {/* Desktop actions */}
@@ -79,26 +79,26 @@ export function LandingNavbar() {
         {/* Mobile menu toggle */}
         <button
           className="inline-flex items-center justify-center rounded-lg p-2 text-muted-foreground lg:hidden"
-          onClick={() => setMobileOpen(!mobileOpen)}
-        >
+          onClick={() => setMobileOpen(!mobileOpen)}>
+
           {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
       </div>
 
       {/* Mobile nav */}
-      {mobileOpen && (
-        <div className="border-t border-border bg-background px-4 pb-4 pt-2 lg:hidden">
+      {mobileOpen &&
+      <div className="border-t border-border bg-background px-4 pb-4 pt-2 lg:hidden">
           <nav className="flex flex-col gap-3">
-            {navLinks.map((link) => (
-              <a
-                key={link.label}
-                href={link.href}
-                className="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                onClick={() => setMobileOpen(false)}
-              >
+            {navLinks.map((link) =>
+          <a
+            key={link.label}
+            href={link.href}
+            className="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            onClick={() => setMobileOpen(false)}>
+
                 {link.label}
               </a>
-            ))}
+          )}
             <div className="mt-2 flex flex-col gap-2">
               <Button variant="outline" asChild className="w-full rounded-full">
                 <Link to="/auth">
@@ -112,7 +112,7 @@ export function LandingNavbar() {
             </div>
           </nav>
         </div>
-      )}
-    </header>
-  );
+      }
+    </header>);
+
 }
