@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Search, RefreshCw, Printer, User, ChevronLeft, ChevronRight, History, ShoppingBag } from "lucide-react";
+import { Search, RefreshCw, Printer, User, ChevronLeft, ChevronRight, History, ShoppingBag, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useThermalPrinter, type OrderToPrint } from "@/hooks/useThermalPrinter";
@@ -15,6 +15,7 @@ import type { CurrentStore } from "@/hooks/useCurrentStore";
 import { OrderStatusFilters } from "@/components/admin/orders/OrderStatusFilters";
 import { OrderListItem } from "@/components/admin/orders/OrderListItem";
 import { OrderDetailPanel } from "@/components/admin/orders/OrderDetailPanel";
+import { CustomerListPanel } from "@/components/admin/orders/CustomerListPanel";
 
 interface StoreMotoboy {
   id: string;
@@ -68,7 +69,7 @@ export default function PedidosPage() {
   const [filterStatus, setFilterStatus] = useState<string>("todos");
   const [filterOrigin, setFilterOrigin] = useState<string>("todos");
   const [searchQuery, setSearchQuery] = useState("");
-  const [viewMode, setViewMode] = useState<"active" | "history">("active");
+  const [viewMode, setViewMode] = useState<"active" | "history" | "customers">("active");
   const [currentPage, setCurrentPage] = useState(1);
   
   const ITEMS_PER_PAGE = 20;
@@ -420,18 +421,19 @@ export default function PedidosPage() {
         </div>
       </div>
 
-      {/* Status & Origin Filter Cards */}
-      <OrderStatusFilters
-        statusCards={statusCards}
-        originCards={originCards}
-        activeStatus={filterStatus}
-        activeOrigin={filterOrigin}
-        onStatusChange={setFilterStatus}
-        onOriginChange={setFilterOrigin}
-      />
+      {viewMode !== "customers" && (
+        <OrderStatusFilters
+          statusCards={statusCards}
+          originCards={originCards}
+          activeStatus={filterStatus}
+          activeOrigin={filterOrigin}
+          onStatusChange={setFilterStatus}
+          onOriginChange={setFilterOrigin}
+        />
+      )}
 
       {/* Tabs: Ativos / Histórico */}
-      <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as "active" | "history")} className="w-full">
+      <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as "active" | "history" | "customers")} className="w-full">
         <div className="flex items-center justify-between flex-wrap gap-3">
           <TabsList>
             <TabsTrigger value="active" className="gap-1.5">
@@ -446,6 +448,13 @@ export default function PedidosPage() {
               Histórico
               <span className="rounded-full bg-muted px-1.5 text-xs font-bold text-muted-foreground">
                 {orders.filter((o) => o.status === "entregue" || o.status === "cancelado").length}
+              </span>
+            </TabsTrigger>
+            <TabsTrigger value="customers" className="gap-1.5">
+              <Users className="h-4 w-4" />
+              Clientes
+              <span className="rounded-full bg-muted px-1.5 text-xs font-bold text-muted-foreground">
+                {new Set(orders.filter((o) => o.customer_phone).map((o) => o.customer_phone?.replace(/\D/g, ""))).size}
               </span>
             </TabsTrigger>
           </TabsList>
@@ -475,6 +484,10 @@ export default function PedidosPage() {
         </div>
       </Tabs>
 
+      {viewMode === "customers" ? (
+        <CustomerListPanel orders={orders} />
+      ) : (
+      <>
       {/* Results count */}
       <div className="flex items-center gap-2 border-b pb-3">
         <span className="text-sm font-medium">
@@ -487,7 +500,6 @@ export default function PedidosPage() {
 
       {/* Main content: List + Detail Panel */}
       <div className="flex gap-5">
-        {/* Order list */}
         <div className="flex-1 space-y-2 min-w-0 max-h-[calc(100vh-340px)] overflow-y-auto pr-1">
           {filteredOrders.length === 0 ? (
             <div className="flex items-center justify-center h-40 rounded-lg border-2 border-dashed text-sm text-muted-foreground">
@@ -611,6 +623,8 @@ export default function PedidosPage() {
             </div>
           </div>
         </div>
+      )}
+      </>
       )}
     </div>
   );
