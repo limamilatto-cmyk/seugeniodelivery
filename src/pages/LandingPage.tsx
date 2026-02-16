@@ -5,6 +5,7 @@ import { LandingTransformation } from "@/components/landing/LandingTransformatio
 import { LandingFeatures } from "@/components/landing/LandingFeatures";
 import { LandingSegments } from "@/components/landing/LandingSegments";
 import { LandingTestimonials } from "@/components/landing/LandingTestimonials";
+import { LandingAffiliate } from "@/components/landing/LandingAffiliate";
 import { LandingCTA } from "@/components/landing/LandingCTA";
 import { LandingFooter } from "@/components/landing/LandingFooter";
 
@@ -18,6 +19,7 @@ export default function LandingPage() {
       <LandingFeatures />
       <LandingSegments />
       <LandingTestimonials />
+      <LandingAffiliate />
       <LandingCTA />
       <LandingFooter />
     </div>
