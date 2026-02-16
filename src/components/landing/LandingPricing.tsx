@@ -5,36 +5,23 @@ import { ScrollReveal } from "./ScrollReveal";
 
 const plans = [
   {
-    name: "Básico",
-    description: "Ideal para quem está começando",
-    price: "79",
+    name: "Profissional",
+    description: "Tudo que você precisa para vender mais",
+    price: "99,99",
     period: "/mês",
     features: [
       "Cardápio digital ilimitado",
-      "Gestão de pedidos",
-      "1 impressora térmica",
-      "Relatórios básicos",
-      "Suporte por e-mail",
-    ],
-    cta: "Começar grátis",
-    popular: false,
-  },
-  {
-    name: "Profissional",
-    description: "Para negócios em crescimento",
-    price: "149",
-    period: "/mês",
-    features: [
-      "Tudo do Básico +",
+      "Gestão de pedidos em tempo real",
       "PDV completo",
       "PIX automático",
-      "QR Code nas mesas",
+      "QR Code e mapeamento por mesa",
       "Cupons e fidelidade",
       "Motoboys e entregas",
+      "Impressora térmica",
       "Relatórios avançados",
       "Suporte prioritário",
     ],
-    cta: "Escolher Profissional",
+    cta: "Começar agora",
     popular: true,
   },
   {
@@ -81,7 +68,7 @@ export function LandingPricing() {
           </div>
         </ScrollReveal>
 
-        <div className="mt-14 grid gap-8 lg:grid-cols-3">
+        <div className="mt-14 mx-auto grid max-w-4xl gap-8 lg:grid-cols-2">
           {plans.map((plan, i) => (
             <ScrollReveal key={plan.name} delay={i * 0.15}>
               <div
