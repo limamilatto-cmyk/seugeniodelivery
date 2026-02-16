@@ -329,21 +329,24 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
                 placeholder="Nome do sabor (ex: Calabresa)"
                 value={newPizzaName}
                 onChange={(e) => setNewPizzaName(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && newPizzaName.trim() && newPizzaCategoryId && (async () => {
-                  const { error } = await supabase.from("store_products").insert({
-                    store_id: storeId,
-                    category_id: newPizzaCategoryId,
-                    name: newPizzaName.trim(),
-                    emoji: "🍕",
-                    price: 0,
-                  });
-                  if (error) {
-                    toast({ title: "Erro", description: error.message, variant: "destructive" });
-                  } else {
-                    setNewPizzaName("");
-                    fetchAll();
+                onKeyDown={async (e) => {
+                  if (e.key === "Enter" && newPizzaName.trim() && newPizzaCategoryId) {
+                    const { error } = await supabase.from("store_products").insert({
+                      store_id: storeId,
+                      category_id: newPizzaCategoryId,
+                      name: newPizzaName.trim(),
+                      emoji: "🍕",
+                      price: 0,
+                    });
+                    if (error) {
+                      toast({ title: "Erro", description: error.message, variant: "destructive" });
+                    } else {
+                      setNewPizzaName("");
+                      fetchAll();
+                    }
                   }
-                })()}
+                }}
+                
                 className="max-w-[250px]"
               />
               <Button
