@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { Pencil, Trash2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Pencil, Trash2, Star } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -9,6 +10,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface Product {
   id: string;
@@ -24,14 +32,30 @@ interface Product {
   is_featured?: boolean;
 }
 
+interface Category {
+  id: string;
+  name: string;
+}
+
 interface ProductTableProps {
   products: Product[];
+  categories?: Category[];
   onEdit: (p: Product) => void;
   onDelete: (id: string) => void;
   onToggleActive: (p: Product) => void;
+  onChangeCategory?: (productId: string, categoryId: string | null) => void;
+  onToggleFeatured?: (p: Product) => void;
 }
 
-export function ProductTable({ products, onEdit, onDelete, onToggleActive }: ProductTableProps) {
+export function ProductTable({
+  products,
+  categories = [],
+  onEdit,
+  onDelete,
+  onToggleActive,
+  onChangeCategory,
+  onToggleFeatured,
+}: ProductTableProps) {
   if (products.length === 0) {
     return (
       <div className="py-12 text-center text-muted-foreground">
@@ -48,6 +72,7 @@ export function ProductTable({ products, onEdit, onDelete, onToggleActive }: Pro
           <TableHead>Nome</TableHead>
           <TableHead>Categoria</TableHead>
           <TableHead className="text-right">Preço</TableHead>
+          <TableHead className="text-center">Destaque</TableHead>
           <TableHead className="text-center">No Cardápio</TableHead>
           <TableHead className="text-right">Ações</TableHead>
         </TableRow>
@@ -73,7 +98,6 @@ export function ProductTable({ products, onEdit, onDelete, onToggleActive }: Pro
                       {p.promotional_tag}
                     </span>
                   )}
-                  {p.is_featured && <span className="text-xs">⭐</span>}
                 </div>
                 {p.description && (
                   <p className="text-sm text-muted-foreground line-clamp-1 max-w-md">
@@ -83,10 +107,41 @@ export function ProductTable({ products, onEdit, onDelete, onToggleActive }: Pro
               </div>
             </TableCell>
             <TableCell>
-              <span className="text-sm">{p.category_name || "—"}</span>
+              {onChangeCategory && categories.length > 0 ? (
+                <Select
+                  value={p.category_id || "none"}
+                  onValueChange={(v) => onChangeCategory(p.id, v === "none" ? null : v)}
+                >
+                  <SelectTrigger className="h-8 w-[160px] text-xs">
+                    <SelectValue placeholder="Sem categoria" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Sem categoria</SelectItem>
+                    {categories.map((c) => (
+                      <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <span className="text-sm">{p.category_name || "—"}</span>
+              )}
             </TableCell>
             <TableCell className="text-right font-medium">
               R$ {p.price.toFixed(2)}
+            </TableCell>
+            <TableCell className="text-center">
+              {onToggleFeatured ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className={p.is_featured ? "text-warning" : "text-muted-foreground"}
+                  onClick={() => onToggleFeatured(p)}
+                >
+                  <Star className="h-4 w-4" fill={p.is_featured ? "currentColor" : "none"} />
+                </Button>
+              ) : (
+                p.is_featured && <span className="text-xs">⭐</span>
+              )}
             </TableCell>
             <TableCell className="text-center">
               <Switch

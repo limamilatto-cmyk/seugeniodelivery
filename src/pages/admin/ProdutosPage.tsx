@@ -139,6 +139,26 @@ export default function ProdutosPage() {
     if (!error) refetchData();
   };
 
+  const handleChangeCategory = async (productId: string, categoryId: string | null) => {
+    const { error } = await supabase
+      .from("store_products")
+      .update({ category_id: categoryId })
+      .eq("id", productId);
+    if (error) {
+      toast({ title: "Erro ao alterar categoria", description: error.message, variant: "destructive" });
+    } else {
+      refetchData();
+    }
+  };
+
+  const handleToggleFeatured = async (p: Product) => {
+    const { error } = await supabase
+      .from("store_products")
+      .update({ is_featured: !p.is_featured })
+      .eq("id", p.id);
+    if (!error) refetchData();
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -197,9 +217,12 @@ export default function ProdutosPage() {
         <CardContent className="p-0">
           <ProductTable
             products={filteredProducts}
+            categories={categories}
             onEdit={openEdit}
             onDelete={handleDelete}
             onToggleActive={handleToggleActive}
+            onChangeCategory={handleChangeCategory}
+            onToggleFeatured={handleToggleFeatured}
           />
         </CardContent>
       </Card>
