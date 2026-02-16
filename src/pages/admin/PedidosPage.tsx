@@ -1,10 +1,15 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useOutletContext } from "react-router-dom";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Search, RefreshCw, Printer, User, ChevronLeft, ChevronRight, History, ShoppingBag, Users } from "lucide-react";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Search, RefreshCw, Printer, User, ChevronLeft, ChevronRight, History, ShoppingBag, Users, CalendarIcon, X } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useThermalPrinter, type OrderToPrint } from "@/hooks/useThermalPrinter";
@@ -70,6 +75,8 @@ export default function PedidosPage() {
   const [filterOrigin, setFilterOrigin] = useState<string>("todos");
   const [searchQuery, setSearchQuery] = useState("");
   const [viewMode, setViewMode] = useState<"active" | "history" | "customers">("active");
+  const [dateFrom, setDateFrom] = useState<Date | undefined>(undefined);
+  const [dateTo, setDateTo] = useState<Date | undefined>(undefined);
   const [currentPage, setCurrentPage] = useState(1);
   
   const ITEMS_PER_PAGE = 20;
@@ -340,11 +347,23 @@ export default function PedidosPage() {
   const filteredOrders = useMemo(() => {
     let result = orders;
 
-    // Split by view mode: active shows only in-progress, history shows completed/cancelled
+    // Split by view mode
     if (viewMode === "active") {
       result = result.filter((o) => o.status !== "entregue" && o.status !== "cancelado");
     } else {
       result = result.filter((o) => o.status === "entregue" || o.status === "cancelado");
+
+      // Date range filter (history only)
+      if (dateFrom) {
+        const from = new Date(dateFrom);
+        from.setHours(0, 0, 0, 0);
+        result = result.filter((o) => new Date(o.created_at) >= from);
+      }
+      if (dateTo) {
+        const to = new Date(dateTo);
+        to.setHours(23, 59, 59, 999);
+        result = result.filter((o) => new Date(o.created_at) <= to);
+      }
     }
 
     if (filterStatus !== "todos") {
@@ -365,7 +384,7 @@ export default function PedidosPage() {
     }
 
     return result;
-  }, [orders, viewMode, filterStatus, filterOrigin, searchQuery]);
+  }, [orders, viewMode, filterStatus, filterOrigin, searchQuery, dateFrom, dateTo]);
 
   // Reset to page 1 when filters change
   useEffect(() => {
@@ -483,6 +502,61 @@ export default function PedidosPage() {
           </div>
         </div>
       </Tabs>
+
+      {/* Date range filter for history */}
+      {viewMode === "history" && (
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-sm font-medium text-muted-foreground">Período:</span>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" size="sm" className={cn("gap-1.5", !dateFrom && "text-muted-foreground")}>
+                <CalendarIcon className="h-3.5 w-3.5" />
+                {dateFrom ? format(dateFrom, "dd/MM/yyyy") : "Data início"}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="start">
+              <Calendar
+                mode="single"
+                selected={dateFrom}
+                onSelect={setDateFrom}
+                initialFocus
+                className="p-3 pointer-events-auto"
+                locale={ptBR}
+              />
+            </PopoverContent>
+          </Popover>
+          <span className="text-sm text-muted-foreground">até</span>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" size="sm" className={cn("gap-1.5", !dateTo && "text-muted-foreground")}>
+                <CalendarIcon className="h-3.5 w-3.5" />
+                {dateTo ? format(dateTo, "dd/MM/yyyy") : "Data fim"}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="start">
+              <Calendar
+                mode="single"
+                selected={dateTo}
+                onSelect={setDateTo}
+                initialFocus
+                className="p-3 pointer-events-auto"
+                locale={ptBR}
+              />
+            </PopoverContent>
+          </Popover>
+          {(dateFrom || dateTo) && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="gap-1 text-muted-foreground"
+              onClick={() => { setDateFrom(undefined); setDateTo(undefined); }}
+            >
+              <X className="h-3.5 w-3.5" />
+              Limpar datas
+            </Button>
+          )}
+        </div>
+      )}
 
       {viewMode === "customers" ? (
         <CustomerListPanel orders={orders} />
