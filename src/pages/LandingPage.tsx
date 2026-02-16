@@ -1,5 +1,6 @@
 import { LandingNavbar } from "@/components/landing/LandingNavbar";
 import { LandingHero } from "@/components/landing/LandingHero";
+import { LandingClients } from "@/components/landing/LandingClients";
 import { LandingTransformation } from "@/components/landing/LandingTransformation";
 import { LandingFeatures } from "@/components/landing/LandingFeatures";
 import { LandingSegments } from "@/components/landing/LandingSegments";
@@ -12,6 +13,7 @@ export default function LandingPage() {
     <div className="min-h-screen bg-background">
       <LandingNavbar />
       <LandingHero />
+      <LandingClients />
       <LandingTransformation />
       <LandingFeatures />
       <LandingSegments />
