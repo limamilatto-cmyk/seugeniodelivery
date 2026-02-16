@@ -27,6 +27,7 @@ import {
   Receipt,
   Filter,
   FileDown,
+  Palette,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { jsPDF } from "jspdf";
@@ -65,6 +66,8 @@ export default function MesasPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "free" | "occupied">("all");
   const [transferFrom, setTransferFrom] = useState<StoreTable | null>(null);
+  const [qrFgColor, setQrFgColor] = useState(() => localStorage.getItem("qr-fg-color") || "#1a3a6b");
+  const [qrBgColor, setQrBgColor] = useState(() => localStorage.getItem("qr-bg-color") || "#ffffff");
 
   const baseUrl = window.location.origin;
 
@@ -196,10 +199,10 @@ export default function MesasPage() {
       canvas.width = 512;
       canvas.height = 612;
       if (ctx) {
-        ctx.fillStyle = "#ffffff";
+        ctx.fillStyle = qrBgColor;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(img, 56, 30, 400, 400);
-        ctx.fillStyle = "#000000";
+        ctx.fillStyle = qrFgColor;
         ctx.font = "bold 32px sans-serif";
         ctx.textAlign = "center";
         ctx.fillText(`Mesa ${table.number}`, canvas.width / 2, 480);
@@ -596,21 +599,89 @@ export default function MesasPage() {
 
       {/* QR Code Dialog */}
       <Dialog open={!!qrTable} onOpenChange={(open) => !open && setQrTable(null)}>
-        <DialogContent className="sm:max-w-sm">
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>QR Code — Mesa {qrTable?.number}</DialogTitle>
           </DialogHeader>
           {qrTable && (
             <div className="flex flex-col items-center gap-4 py-4">
-              <div className="rounded-xl border-2 border-dashed p-4 bg-white">
+              <div className="rounded-xl border-2 border-dashed p-4" style={{ backgroundColor: qrBgColor }}>
                 <QRCodeSVG
                   id={`qr-${qrTable.id}`}
                   value={getQrUrl(qrTable)}
                   size={256}
                   level="H"
                   includeMargin
+                  fgColor={qrFgColor}
+                  bgColor={qrBgColor}
                 />
               </div>
+
+              {/* Color customization */}
+              <div className="w-full rounded-lg border bg-muted/30 p-3 space-y-3">
+                <div className="flex items-center gap-1.5 text-sm font-medium">
+                  <Palette className="h-4 w-4 text-primary" />
+                  Personalizar cores
+                </div>
+                <div className="flex items-center gap-4">
+                  <div className="flex-1 space-y-1">
+                    <Label className="text-xs">Cor do QR</Label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="color"
+                        value={qrFgColor}
+                        onChange={(e) => { setQrFgColor(e.target.value); localStorage.setItem("qr-fg-color", e.target.value); }}
+                        className="h-8 w-8 rounded border cursor-pointer"
+                      />
+                      <Input
+                        value={qrFgColor}
+                        onChange={(e) => { setQrFgColor(e.target.value); localStorage.setItem("qr-fg-color", e.target.value); }}
+                        className="h-8 text-xs font-mono flex-1"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex-1 space-y-1">
+                    <Label className="text-xs">Fundo</Label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="color"
+                        value={qrBgColor}
+                        onChange={(e) => { setQrBgColor(e.target.value); localStorage.setItem("qr-bg-color", e.target.value); }}
+                        className="h-8 w-8 rounded border cursor-pointer"
+                      />
+                      <Input
+                        value={qrBgColor}
+                        onChange={(e) => { setQrBgColor(e.target.value); localStorage.setItem("qr-bg-color", e.target.value); }}
+                        className="h-8 text-xs font-mono flex-1"
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  {[
+                    { fg: "#1a3a6b", bg: "#ffffff", label: "Azul Marinho" },
+                    { fg: "#000000", bg: "#ffffff", label: "Clássico" },
+                    { fg: "#dc2626", bg: "#ffffff", label: "Vermelho" },
+                    { fg: "#1a3a6b", bg: "#fef3c7", label: "Dourado" },
+                  ].map((preset) => (
+                    <button
+                      key={preset.label}
+                      title={preset.label}
+                      onClick={() => {
+                        setQrFgColor(preset.fg);
+                        setQrBgColor(preset.bg);
+                        localStorage.setItem("qr-fg-color", preset.fg);
+                        localStorage.setItem("qr-bg-color", preset.bg);
+                      }}
+                      className="flex h-8 w-8 items-center justify-center rounded-full border-2 transition-all hover:scale-110"
+                      style={{ backgroundColor: preset.bg, borderColor: preset.fg }}
+                    >
+                      <div className="h-4 w-4 rounded-full" style={{ backgroundColor: preset.fg }} />
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <div className="text-center space-y-1">
                 <p className="text-sm font-medium">Mesa {qrTable.number}</p>
                 <p className="text-xs text-muted-foreground break-all max-w-[280px]">
