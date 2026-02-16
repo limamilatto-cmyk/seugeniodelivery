@@ -3,7 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Trash2, GripVertical, Pizza } from "lucide-react";
+import { Plus, Trash2, GripVertical, Pizza, CircleDot } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -42,6 +43,15 @@ interface Category {
   allow_half: boolean;
 }
 
+interface CategoryAddon {
+  id: string;
+  category_id: string;
+  name: string;
+  price: number;
+  is_active: boolean;
+  sort_order: number;
+}
+
 interface PizzaSizesTabProps {
   storeId: string;
 }
@@ -52,8 +62,12 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
   const [prices, setPrices] = useState<ProductPrice[]>([]);
   const [pizzaProducts, setPizzaProducts] = useState<Product[]>([]);
   const [pizzaCategories, setPizzaCategories] = useState<Category[]>([]);
+  const [categoryAddons, setCategoryAddons] = useState<CategoryAddon[]>([]);
   const [loading, setLoading] = useState(true);
   const [newSizeName, setNewSizeName] = useState("");
+  const [newAddonName, setNewAddonName] = useState("");
+  const [newAddonPrice, setNewAddonPrice] = useState("");
+  const [newAddonCategoryId, setNewAddonCategoryId] = useState("");
 
   const fetchAll = async () => {
     setLoading(true);
@@ -94,9 +108,22 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
       .select("*")
       .eq("store_id", storeId);
 
+    // Fetch category addons (bordas)
+    let addonsData: any[] = [];
+    if (catIds.length > 0) {
+      const { data } = await supabase
+        .from("store_category_addons")
+        .select("*")
+        .eq("store_id", storeId)
+        .in("category_id", catIds)
+        .order("sort_order");
+      addonsData = data || [];
+    }
+
     setSizes((sizesData || []) as PizzaSize[]);
     setPizzaProducts(prodsData as Product[]);
     setPrices((pricesData || []) as ProductPrice[]);
+    setCategoryAddons(addonsData as CategoryAddon[]);
     setLoading(false);
   };
 
@@ -297,6 +324,129 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
             <p className="text-sm">
               Nenhum produto de pizza encontrado. Ative "Múltiplos sabores" em uma categoria e adicione produtos nela.
             </p>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Category Addons (Bordas Recheadas) */}
+      {pizzaCategories.length > 0 && (
+        <Card>
+          <CardContent className="p-4">
+            <h3 className="font-display font-bold text-lg mb-3 flex items-center gap-2">
+              <CircleDot className="h-5 w-5 text-primary" />
+              Bordas Recheadas
+            </h3>
+            <p className="text-sm text-muted-foreground mb-4">
+              Adicionais que aparecem para todos os produtos de uma categoria de pizza.
+            </p>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 mb-4">
+              <Select value={newAddonCategoryId} onValueChange={setNewAddonCategoryId}>
+                <SelectTrigger className="w-48">
+                  <SelectValue placeholder="Categoria" />
+                </SelectTrigger>
+                <SelectContent>
+                  {pizzaCategories.map((cat) => (
+                    <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Input
+                placeholder="Nome (ex: Borda Catupiry)"
+                value={newAddonName}
+                onChange={(e) => setNewAddonName(e.target.value)}
+                className="max-w-[200px]"
+              />
+              <div className="flex items-center gap-1">
+                <span className="text-xs text-muted-foreground">R$</span>
+                <Input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  placeholder="0.00"
+                  value={newAddonPrice}
+                  onChange={(e) => setNewAddonPrice(e.target.value)}
+                  className="w-24"
+                />
+              </div>
+              <Button
+                size="sm"
+                onClick={async () => {
+                  if (!newAddonName.trim() || !newAddonCategoryId) return;
+                  const { error } = await supabase.from("store_category_addons").insert({
+                    store_id: storeId,
+                    category_id: newAddonCategoryId,
+                    name: newAddonName.trim(),
+                    price: parseFloat(newAddonPrice) || 0,
+                    sort_order: categoryAddons.length,
+                  });
+                  if (error) {
+                    toast({ title: "Erro", description: error.message, variant: "destructive" });
+                  } else {
+                    setNewAddonName("");
+                    setNewAddonPrice("");
+                    fetchAll();
+                  }
+                }}
+                disabled={!newAddonName.trim() || !newAddonCategoryId}
+              >
+                <Plus className="h-4 w-4 mr-1" /> Adicionar
+              </Button>
+            </div>
+
+            {categoryAddons.length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-4">
+                Nenhuma borda cadastrada. Adicione opções como Borda Catupiry, Borda Cheddar, etc.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {pizzaCategories.map((cat) => {
+                  const catAddons = categoryAddons.filter((a) => a.category_id === cat.id);
+                  if (catAddons.length === 0) return null;
+                  return (
+                    <div key={cat.id}>
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">{cat.name}</p>
+                      <div className="flex flex-wrap gap-2">
+                        {catAddons.map((addon) => (
+                          <div
+                            key={addon.id}
+                            className={`flex items-center gap-2 rounded-lg border px-3 py-2 transition-colors ${
+                              addon.is_active ? "border-primary bg-primary/5" : "border-border opacity-50"
+                            }`}
+                          >
+                            <span className="font-medium text-sm">{addon.name}</span>
+                            <span className="text-xs text-muted-foreground">
+                              R$ {addon.price.toFixed(2)}
+                            </span>
+                            <Switch
+                              checked={addon.is_active}
+                              onCheckedChange={async () => {
+                                await supabase
+                                  .from("store_category_addons")
+                                  .update({ is_active: !addon.is_active })
+                                  .eq("id", addon.id);
+                                fetchAll();
+                              }}
+                              className="scale-75"
+                            />
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-6 w-6 p-0 text-destructive hover:text-destructive"
+                              onClick={async () => {
+                                await supabase.from("store_category_addons").delete().eq("id", addon.id);
+                                fetchAll();
+                              }}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </CardContent>
         </Card>
       )}

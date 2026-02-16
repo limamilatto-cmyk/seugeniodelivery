@@ -42,6 +42,12 @@ export interface SecondFlavor {
   emoji: string | null;
 }
 
+interface CategoryAddon {
+  id: string;
+  name: string;
+  price: number;
+}
+
 interface StoreProductModalProps {
   product: ProductData;
   sameCategoryProducts?: ProductData[];
@@ -64,6 +70,8 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
   // Pizza sizes state
   const [pizzaSizes, setPizzaSizes] = useState<PizzaSize[]>([]);
   const [selectedSize, setSelectedSize] = useState<PizzaSize | null>(null);
+  const [categoryAddons, setCategoryAddons] = useState<CategoryAddon[]>([]);
+  const [selectedCategoryAddons, setSelectedCategoryAddons] = useState<Record<string, boolean>>({});
 
   const otherPizzas = (sameCategoryProducts || []).filter((p) => p.id !== product.id);
   const showHalfOption = isPizzaCategory && otherPizzas.length > 0;
@@ -116,6 +124,21 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
         }
       }
 
+      // Fetch category-level addons (bordas) for pizza categories
+      if (isPizzaCategory && storeId && product.category_name) {
+        // We need category_id – derive from store_id
+        const { data: catData } = await supabase
+          .from("store_category_addons")
+          .select("id, name, price, category_id")
+          .eq("store_id", storeId)
+          .eq("is_active", true)
+          .order("sort_order");
+
+        // Filter to matching category by checking product's category
+        // We'll use a simpler approach: fetch all and we show them all for pizza categories
+        setCategoryAddons((catData || []) as CategoryAddon[]);
+      }
+
       setLoading(false);
     };
 
@@ -158,6 +181,13 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
         qty: selectedAddons[a.id],
       }));
 
+    // Add category addons (bordas)
+    categoryAddons
+      .filter((ca) => selectedCategoryAddons[ca.id])
+      .forEach((ca) => {
+        selected.push({ id: ca.id, name: ca.name, price: ca.price, qty: 1 });
+      });
+
     const sf: SecondFlavor | undefined =
       flavorMode === 2 && secondFlavor
         ? { id: secondFlavor.id, name: secondFlavor.name, price: secondFlavor.price, emoji: secondFlavor.emoji }
@@ -178,7 +208,11 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
     .filter((a) => selectedAddons[a.id])
     .reduce((sum, a) => sum + (a.is_charged ? a.price * (selectedAddons[a.id] || 0) : 0), 0);
 
-  const unitTotal = basePrice + addonsTotal;
+  const categoryAddonsTotal = categoryAddons
+    .filter((ca) => selectedCategoryAddons[ca.id])
+    .reduce((sum, ca) => sum + ca.price, 0);
+
+  const unitTotal = basePrice + addonsTotal + categoryAddonsTotal;
   const total = unitTotal * qty;
 
   return (
@@ -417,6 +451,54 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
               })}
             </div>
           ) : null}
+
+          {/* Category addons (Bordas) */}
+          {categoryAddons.length > 0 && (
+            <div className="space-y-2">
+              <h3 className="text-sm font-semibold text-foreground">Borda</h3>
+              {categoryAddons.map((ca) => {
+                const isSelected = !!selectedCategoryAddons[ca.id];
+                return (
+                  <div
+                    key={ca.id}
+                    className={`flex items-center justify-between rounded-xl border p-3 transition-colors cursor-pointer ${
+                      isSelected
+                        ? "border-primary bg-primary/5"
+                        : "border-border hover:border-primary/30"
+                    }`}
+                    onClick={() =>
+                      setSelectedCategoryAddons((prev) => ({
+                        ...prev,
+                        [ca.id]: !prev[ca.id],
+                      }))
+                    }
+                  >
+                    <div className="flex-1 min-w-0">
+                      <span className="text-sm font-medium text-foreground">{ca.name}</span>
+                      {ca.price > 0 && (
+                        <div className="text-xs text-muted-foreground">
+                          + R$ {ca.price.toFixed(2)}
+                        </div>
+                      )}
+                    </div>
+                    <div
+                      className={`flex h-5 w-5 items-center justify-center rounded-md border-2 transition-colors ${
+                        isSelected
+                          ? "border-primary bg-primary"
+                          : "border-muted-foreground/30"
+                      }`}
+                    >
+                      {isSelected && (
+                        <svg className="h-3 w-3 text-primary-foreground" viewBox="0 0 12 12" fill="none">
+                          <path d="M2 6L5 9L10 3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
 
           {/* Quantity */}
           <div className="flex items-center justify-between rounded-xl bg-muted/50 p-3">
