@@ -23,7 +23,7 @@ const benefits = [
 
 export function LandingAffiliate() {
   return (
-    <section id="afiliados" className="py-20 sm:py-28">
+    <section id="afiliados" className="py-20 sm:py-28 bg-gradient-to-br from-accent/10 via-accent/5 to-transparent">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <ScrollReveal>
           <div className="mx-auto max-w-2xl text-center">
