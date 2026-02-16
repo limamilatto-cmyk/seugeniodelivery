@@ -24,6 +24,7 @@ import {
   UtensilsCrossed,
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
+import logoSeuGenio from "@/assets/logo-seu-genio.png";
 import { useNavigate } from "react-router-dom";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useNewOrdersCount } from "@/hooks/useNewOrdersCount";
@@ -152,9 +153,7 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
     <Sidebar className="border-r border-sidebar-border">
       <SidebarHeader className="p-4">
         <NavLink to="/admin" className="flex items-center gap-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-sidebar-primary">
-            <Store className="h-5 w-5 text-sidebar-primary-foreground" />
-          </div>
+          <img src={logoSeuGenio} alt="Seu Genio" className="h-9 w-9 rounded-lg object-contain" />
           <div>
             <h1 className="font-display text-lg font-bold text-sidebar-foreground">{storeName || "DeliveryApp"}</h1>
             <p className="text-xs text-sidebar-foreground/50">Painel Admin</p>
