@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, Phone, MapPin, ShoppingBag, ChevronRight, ArrowLeft, MessageCircle } from "lucide-react";
+import { Search, Phone, MapPin, ShoppingBag, ChevronRight, ArrowLeft, MessageCircle, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { OrderStatus } from "@/types/delivery";
 import { ORDER_STATUS_LABELS, ORDER_STATUS_COLORS } from "@/types/delivery";
@@ -134,6 +134,17 @@ export function CustomerListPanel({ orders }: CustomerListPanelProps) {
               <div className="text-xs text-muted-foreground">pedidos</div>
             </div>
           </div>
+
+          {/* Loyalty points */}
+          <div className="flex items-center gap-2 rounded-lg bg-amber-500/10 px-3 py-2">
+            <Star className="h-5 w-5 text-amber-500 fill-amber-500" />
+            <div className="flex-1">
+              <span className="font-display font-bold text-amber-600">{Math.floor(selectedCustomer.totalSpent)}</span>
+              <span className="text-sm text-muted-foreground ml-1">pontos de fidelidade</span>
+            </div>
+            <span className="text-xs text-muted-foreground">(1 ponto por R$1)</span>
+          </div>
+
           <div className="flex items-center gap-4 pt-2 border-t text-sm">
             <div>
               <span className="text-muted-foreground">Total gasto: </span>
@@ -231,15 +242,16 @@ export function CustomerListPanel({ orders }: CustomerListPanelProps) {
                 </div>
               </div>
 
-              {/* Order count */}
+              {/* Stats */}
               <div className="flex items-center gap-2 shrink-0">
                 <div className="text-right">
                   <div className="flex items-center gap-1 text-sm font-bold font-display text-primary">
                     <ShoppingBag className="h-3.5 w-3.5" />
                     {customer.orderCount}
                   </div>
-                  <div className="text-xs text-muted-foreground">
-                    R$ {customer.totalSpent.toFixed(2)}
+                  <div className="flex items-center gap-1 text-xs text-amber-600">
+                    <Star className="h-3 w-3 fill-amber-500 text-amber-500" />
+                    {Math.floor(customer.totalSpent)} pts
                   </div>
                 </div>
                 <ChevronRight className="h-4 w-4 text-muted-foreground" />
