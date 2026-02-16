@@ -21,6 +21,7 @@ import { OrderStatusFilters } from "@/components/admin/orders/OrderStatusFilters
 import { OrderListItem } from "@/components/admin/orders/OrderListItem";
 import { OrderDetailPanel } from "@/components/admin/orders/OrderDetailPanel";
 import { CustomerListPanel } from "@/components/admin/orders/CustomerListPanel";
+import { OrderEditDialog } from "@/components/admin/orders/OrderEditDialog";
 
 interface StoreMotoboy {
   id: string;
@@ -75,6 +76,7 @@ export default function PedidosPage() {
   const [filterOrigin, setFilterOrigin] = useState<string>("todos");
   const [searchQuery, setSearchQuery] = useState("");
   const [viewMode, setViewMode] = useState<"active" | "history" | "customers">("active");
+  const [editingOrder, setEditingOrder] = useState<StoreOrder | null>(null);
   const [dateFrom, setDateFrom] = useState<Date | undefined>(undefined);
   const [dateTo, setDateTo] = useState<Date | undefined>(undefined);
   const [currentPage, setCurrentPage] = useState(1);
@@ -314,6 +316,20 @@ export default function PedidosPage() {
     const fullPhone = phone.startsWith("55") ? phone : `55${phone}`;
     const url = `https://wa.me/${fullPhone}?text=${encodeURIComponent(message)}`;
     window.open(url, "_blank");
+  };
+
+  const handleEditOrder = async (orderId: string, data: Partial<StoreOrder>) => {
+    const { error } = await supabase
+      .from("store_orders")
+      .update(data)
+      .eq("id", orderId);
+
+    if (error) {
+      toast({ title: "Erro ao editar pedido", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Pedido atualizado!" });
+      fetchOrders();
+    }
   };
 
   // ---------- Computed ----------
@@ -701,6 +717,7 @@ export default function PedidosPage() {
               onPrintOrder={handlePrintOrder}
               onAssignMotoboy={handleAssignMotoboy}
               onSendWhatsApp={handleSendWhatsApp}
+              onEditOrder={(order) => setEditingOrder(order)}
             />
           ) : (
             <div className="rounded-xl border bg-card shadow-sm flex flex-col items-center justify-center h-64 text-muted-foreground">
@@ -731,6 +748,7 @@ export default function PedidosPage() {
                 onPrintOrder={handlePrintOrder}
                 onAssignMotoboy={handleAssignMotoboy}
                 onSendWhatsApp={handleSendWhatsApp}
+                onEditOrder={(order) => setEditingOrder(order)}
               />
             </div>
           </div>
@@ -738,6 +756,13 @@ export default function PedidosPage() {
       )}
       </>
       )}
+
+      <OrderEditDialog
+        order={editingOrder}
+        open={!!editingOrder}
+        onOpenChange={(open) => { if (!open) setEditingOrder(null); }}
+        onSave={handleEditOrder}
+      />
     </div>
   );
 }
