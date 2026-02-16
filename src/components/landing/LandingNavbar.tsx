@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Menu, X, LogIn } from "lucide-react";
@@ -6,7 +6,18 @@ import logoSeuGenio from "@/assets/logo-seu-genio.png";
 
 export function LandingNavbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const fullText = "Seu Genio";
+  const [displayedText, setDisplayedText] = useState("");
 
+  useEffect(() => {
+    let i = 0;
+    const interval = setInterval(() => {
+      i++;
+      setDisplayedText(fullText.slice(0, i));
+      if (i >= fullText.length) clearInterval(interval);
+    }, 100);
+    return () => clearInterval(interval);
+  }, []);
   const navLinks = [
     { label: "Home", href: "#" },
     { label: "Produto", href: "#funcionalidades" },
@@ -23,7 +34,15 @@ export function LandingNavbar() {
         <Link to="/" className="flex items-center gap-2.5">
           <img src={logoSeuGenio} alt="Seu Genio" className="h-9 w-9 rounded-xl object-contain" />
           <span className="font-display text-xl font-bold text-primary">
-            Seu <span className="text-accent">Genio</span>
+            {displayedText.length <= 4 ? (
+              displayedText
+            ) : (
+              <>
+                {displayedText.slice(0, 4)}
+                <span className="text-accent">{displayedText.slice(4)}</span>
+              </>
+            )}
+            <span className="animate-pulse">|</span>
           </span>
         </Link>
 
