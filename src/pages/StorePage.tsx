@@ -222,7 +222,7 @@ export default function StorePage() {
             storeData?.menu_layout === "compact" ? "space-y-1" :
             "grid gap-3 sm:grid-cols-2"
           }>
-            {filtered.map(p => <StoreProductCard key={p.id} product={p} onAdd={() => !isStoreClosed && setSelectedProduct(p)} disabled={isStoreClosed} layout={(storeData?.menu_layout as any) || "grid"} menuColor={storeData?.menu_color || "default"} />)}
+            {filtered.map(p => <StoreProductCard key={p.id} product={p} onAdd={() => !isStoreClosed && setSelectedProduct(p)} disabled={isStoreClosed} layout={(storeData?.menu_layout as any) || "grid"} menuColor={storeData?.menu_color || "default"} menuFont={(storeData as any)?.menu_font || "default"} menuBorderRadius={(storeData as any)?.menu_border_radius || "medium"} menuButtonStyle={(storeData as any)?.menu_button_style || "filled"} />)}
           </div>}
       </div>
 
