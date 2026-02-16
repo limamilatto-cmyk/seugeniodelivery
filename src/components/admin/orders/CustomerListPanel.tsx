@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, Phone, MapPin, ShoppingBag, ChevronRight, ArrowLeft } from "lucide-react";
+import { Search, Phone, MapPin, ShoppingBag, ChevronRight, ArrowLeft, MessageCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { OrderStatus } from "@/types/delivery";
 import { ORDER_STATUS_LABELS, ORDER_STATUS_COLORS } from "@/types/delivery";
@@ -119,6 +119,15 @@ export function CustomerListPanel({ orders }: CustomerListPanelProps) {
                   {selectedCustomer.address}
                 </div>
               )}
+              <a
+                href={`https://wa.me/55${selectedCustomer.phone}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 mt-2 text-sm font-medium text-[#25D366] hover:underline"
+              >
+                <MessageCircle className="h-4 w-4" />
+                Enviar mensagem no WhatsApp
+              </a>
             </div>
             <div className="text-right">
               <div className="text-2xl font-display font-bold text-primary">{selectedCustomer.orderCount}</div>
