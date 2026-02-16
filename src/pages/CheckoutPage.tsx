@@ -16,9 +16,14 @@ import {
   Truck,
   ShoppingBag,
   UtensilsCrossed,
+  Tag,
+  X,
+  Loader2,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { usePhase4 } from "@/contexts/Phase4Context";
+import type { Coupon } from "@/types/delivery";
 
 type CheckoutStep = "address" | "payment" | "review";
 
@@ -45,6 +50,7 @@ export default function CheckoutPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
+  const { coupons, updateCoupon } = usePhase4();
 
   const cartFromState = (location.state?.cart ?? []) as CheckoutCartItem[];
   const storeId = location.state?.storeId as string | undefined;
@@ -77,10 +83,52 @@ export default function CheckoutPage() {
 
   // Coupon
   const [couponCode, setCouponCode] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
+  const [couponError, setCouponError] = useState("");
+  const [validatingCoupon, setValidatingCoupon] = useState(false);
 
   const subtotal = cartFromState.reduce((s, i) => s + (i.price + (i.addonsTotal || 0)) * i.qty, 0);
   const deliveryFee = isTableOrder ? 0 : deliveryType === "pickup" ? 0 : 5;
-  const total = subtotal + deliveryFee;
+
+  // Calculate coupon discount
+  const couponDiscount = (() => {
+    if (!appliedCoupon) return 0;
+    if (appliedCoupon.type === "percentual") return Math.round(subtotal * (appliedCoupon.value / 100) * 100) / 100;
+    if (appliedCoupon.type === "valor_fixo") return Math.min(appliedCoupon.value, subtotal);
+    if (appliedCoupon.type === "frete_gratis") return deliveryFee;
+    return 0;
+  })();
+
+  const total = Math.max(0, subtotal + deliveryFee - couponDiscount);
+
+  const applyCoupon = () => {
+    const code = couponCode.trim().toUpperCase();
+    if (!code) return;
+    setValidatingCoupon(true);
+    setCouponError("");
+
+    // Simulate a tiny delay for UX
+    setTimeout(() => {
+      const found = coupons.find((c) => c.code === code);
+      if (!found) { setCouponError("Cupom não encontrado"); setValidatingCoupon(false); return; }
+      if (!found.active) { setCouponError("Este cupom está inativo"); setValidatingCoupon(false); return; }
+      if (new Date(found.validUntil) < new Date()) { setCouponError("Cupom expirado"); setValidatingCoupon(false); return; }
+      if (new Date(found.validFrom) > new Date()) { setCouponError("Cupom ainda não está válido"); setValidatingCoupon(false); return; }
+      if (found.usedCount >= found.maxUses) { setCouponError("Cupom esgotado"); setValidatingCoupon(false); return; }
+      if (found.minOrder && subtotal < found.minOrder) { setCouponError(`Pedido mínimo de R$ ${found.minOrder.toFixed(2)}`); setValidatingCoupon(false); return; }
+
+      setAppliedCoupon(found);
+      setCouponError("");
+      setValidatingCoupon(false);
+      toast({ title: "🎉 Cupom aplicado!", description: found.type === "percentual" ? `${found.value}% de desconto` : found.type === "valor_fixo" ? `R$ ${found.value.toFixed(2)} de desconto` : "Frete grátis" });
+    }, 400);
+  };
+
+  const removeCouponApplied = () => {
+    setAppliedCoupon(null);
+    setCouponCode("");
+    setCouponError("");
+  };
 
   const canProceedAddress = name.trim() && phone.trim() && (deliveryType === "pickup" || (street.trim() && number.trim() && neighborhood.trim()));
   const canProceedPayment = !!selectedPayment;
@@ -155,9 +203,9 @@ export default function CheckoutPage() {
       payment_method: selectedPayment,
       subtotal,
       delivery_fee: deliveryFee,
-      discount: 0,
+      discount: couponDiscount,
       total,
-      notes: orderNotes || null,
+      notes: orderNotes ? (appliedCoupon ? `${orderNotes} | Cupom: ${appliedCoupon.code}` : orderNotes) : (appliedCoupon ? `Cupom: ${appliedCoupon.code}` : null),
     };
 
     if (tableId) {
@@ -173,6 +221,11 @@ export default function CheckoutPage() {
     if (error) {
       toast({ title: "Erro ao criar pedido", description: error.message, variant: "destructive" });
       return;
+    }
+
+    // Increment coupon usage
+    if (appliedCoupon) {
+      updateCoupon(appliedCoupon.id, { usedCount: appliedCoupon.usedCount + 1 });
     }
 
     navigate(`/${slug}/acompanhar/${orderId}`, { replace: true });
@@ -421,6 +474,53 @@ export default function CheckoutPage() {
               </CardContent>
             </Card>
 
+            {/* Coupon */}
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Tag className="h-4 w-4" /> Cupom de Desconto
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {appliedCoupon ? (
+                  <div className="flex items-center justify-between rounded-lg border-2 border-primary bg-primary/5 p-3">
+                    <div className="flex items-center gap-2">
+                      <Tag className="h-4 w-4 text-primary" />
+                      <div>
+                        <span className="font-mono font-bold text-sm text-primary">{appliedCoupon.code}</span>
+                        <p className="text-xs text-muted-foreground">
+                          {appliedCoupon.type === "percentual" && `${appliedCoupon.value}% de desconto`}
+                          {appliedCoupon.type === "valor_fixo" && `R$ ${appliedCoupon.value.toFixed(2)} de desconto`}
+                          {appliedCoupon.type === "frete_gratis" && "Frete grátis"}
+                          {couponDiscount > 0 && ` (-R$ ${couponDiscount.toFixed(2)})`}
+                        </p>
+                      </div>
+                    </div>
+                    <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground" onClick={removeCouponApplied}>
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <div className="flex gap-2">
+                      <Input
+                        placeholder="Digite o código"
+                        value={couponCode}
+                        onChange={(e) => { setCouponCode(e.target.value.toUpperCase()); setCouponError(""); }}
+                        className="font-mono uppercase"
+                        maxLength={30}
+                        onKeyDown={(e) => e.key === "Enter" && applyCoupon()}
+                      />
+                      <Button variant="outline" onClick={applyCoupon} disabled={!couponCode.trim() || validatingCoupon}>
+                        {validatingCoupon ? <Loader2 className="h-4 w-4 animate-spin" /> : "Aplicar"}
+                      </Button>
+                    </div>
+                    {couponError && <p className="text-xs text-destructive">{couponError}</p>}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
             <Button className="w-full h-12 rounded-xl text-base" disabled={!canProceedPayment} onClick={() => setStep("review")}>
               Revisar Pedido
             </Button>
@@ -514,6 +614,15 @@ export default function CheckoutPage() {
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Taxa de entrega</span>
                     <span>{deliveryFee === 0 ? "Grátis" : `R$ ${deliveryFee.toFixed(2)}`}</span>
+                  </div>
+                )}
+                {couponDiscount > 0 && (
+                  <div className="flex justify-between text-success">
+                    <span className="flex items-center gap-1">
+                      <Tag className="h-3 w-3" />
+                      Cupom ({appliedCoupon?.code})
+                    </span>
+                    <span>-R$ {couponDiscount.toFixed(2)}</span>
                   </div>
                 )}
                 <Separator />
