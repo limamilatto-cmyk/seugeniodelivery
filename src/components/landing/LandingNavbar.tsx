@@ -24,7 +24,7 @@ export function LandingNavbar() {
             <Store className="h-5 w-5 text-primary-foreground" />
           </div>
           <span className="font-display text-xl font-bold text-foreground">
-            Delivery<span className="text-primary">Joy</span>
+            Seu <span className="text-primary">Genio</span>
           </span>
         </Link>
 
