@@ -8,13 +8,17 @@ export function LandingNavbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const fullText = "Seu Genio";
   const [displayedText, setDisplayedText] = useState("");
+  const [showCursor, setShowCursor] = useState(true);
 
   useEffect(() => {
     let i = 0;
     const interval = setInterval(() => {
       i++;
       setDisplayedText(fullText.slice(0, i));
-      if (i >= fullText.length) clearInterval(interval);
+      if (i >= fullText.length) {
+        clearInterval(interval);
+        setTimeout(() => setShowCursor(false), 600);
+      }
     }, 100);
     return () => clearInterval(interval);
   }, []);
@@ -42,7 +46,7 @@ export function LandingNavbar() {
                 <span className="text-accent">{displayedText.slice(4)}</span>
               </>
             )}
-            <span className="animate-pulse">|</span>
+            {showCursor && <span className="animate-pulse">|</span>}
           </span>
         </Link>
 
