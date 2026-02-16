@@ -626,6 +626,12 @@ export default function MesasPage() {
                   includeMargin
                   fgColor={qrFgColor}
                   bgColor={qrBgColor}
+                  imageSettings={store.logo_url ? {
+                    src: store.logo_url,
+                    height: 48,
+                    width: 48,
+                    excavate: true,
+                  } : undefined}
                 />
               </div>
 
