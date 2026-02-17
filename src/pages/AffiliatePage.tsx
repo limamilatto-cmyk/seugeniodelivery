@@ -480,7 +480,7 @@ export default function AffiliatePage() {
                 <div className="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-sm font-bold text-accent-foreground shrink-0">3</div>
                 <div>
                   <p className="text-sm font-medium text-foreground">Receba comissão</p>
-                  <p className="text-xs text-muted-foreground">{affiliate.commission_rate}% por indicação validada</p>
+                  <p className="text-xs text-muted-foreground">R$150,00 por indicação validada</p>
                 </div>
               </div>
             </div>
