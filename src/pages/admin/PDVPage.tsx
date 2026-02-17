@@ -664,7 +664,7 @@ export default function PDVPage() {
               </p>
             </div>
           ) : (
-            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            <div className={`grid gap-2 ${isFullscreen ? "grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6" : "sm:grid-cols-2 xl:grid-cols-3"}`}>
               {filtered.map((p: any) => {
                 const isFirstFlavor = halfHalf?.firstFlavor.id === p.id;
                 const isSecondFlavor = halfHalf?.secondFlavor?.id === p.id;
@@ -673,7 +673,7 @@ export default function PDVPage() {
                 return (
                   <Card
                     key={showPizzas ? `${p.id}__${selectedPizzaSize}` : p.id}
-                    className={`cursor-pointer transition-all active:scale-[0.98] ${
+                    className={`relative cursor-pointer transition-all active:scale-[0.98] ${
                       isSelected
                         ? "border-primary bg-primary/5 shadow-md"
                         : "hover:shadow-md hover:border-primary/30"
@@ -686,28 +686,51 @@ export default function PDVPage() {
                       }
                     }}
                   >
-                    <CardContent className="p-3 flex items-center gap-3">
-                      {p.image_url ? (
-                        <img
-                          src={p.image_url}
-                          alt={p.name}
-                          className="h-12 w-12 rounded-lg object-cover shrink-0"
-                        />
-                      ) : (
-                        <span className="text-2xl shrink-0">{p.emoji || "🍕"}</span>
-                      )}
-                      <div className="flex-1 min-w-0">
-                        <div className="text-sm font-medium truncate">{p.name}</div>
-                        <div className="font-display text-sm font-bold text-primary">R$ {p.price.toFixed(2)}</div>
-                      </div>
-                      {isSelected ? (
-                        <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary shrink-0">
-                          <Check className="h-3.5 w-3.5 text-primary-foreground" />
+                    {isFullscreen ? (
+                      <CardContent className="p-2 flex flex-col items-center gap-1 text-center">
+                        {p.image_url ? (
+                          <img
+                            src={p.image_url}
+                            alt={p.name}
+                            className="h-20 w-20 rounded-xl object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-20 w-20 items-center justify-center rounded-xl bg-muted">
+                            <span className="text-4xl">{p.emoji || "🍕"}</span>
+                          </div>
+                        )}
+                        <div className="text-xs font-medium truncate w-full mt-1">{p.name}</div>
+                        <div className="font-display text-xs font-bold text-primary">R$ {p.price.toFixed(2)}</div>
+                        {isSelected && (
+                          <div className="flex h-5 w-5 items-center justify-center rounded-full bg-primary absolute top-1 right-1">
+                            <Check className="h-3 w-3 text-primary-foreground" />
+                          </div>
+                        )}
+                      </CardContent>
+                    ) : (
+                      <CardContent className="p-3 flex items-center gap-3">
+                        {p.image_url ? (
+                          <img
+                            src={p.image_url}
+                            alt={p.name}
+                            className="h-12 w-12 rounded-lg object-cover shrink-0"
+                          />
+                        ) : (
+                          <span className="text-2xl shrink-0">{p.emoji || "🍕"}</span>
+                        )}
+                        <div className="flex-1 min-w-0">
+                          <div className="text-sm font-medium truncate">{p.name}</div>
+                          <div className="font-display text-sm font-bold text-primary">R$ {p.price.toFixed(2)}</div>
                         </div>
-                      ) : (
-                        <Plus className="h-4 w-4 shrink-0 text-muted-foreground" />
-                      )}
-                    </CardContent>
+                        {isSelected ? (
+                          <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary shrink-0">
+                            <Check className="h-3.5 w-3.5 text-primary-foreground" />
+                          </div>
+                        ) : (
+                          <Plus className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        )}
+                      </CardContent>
+                    )}
                   </Card>
                 );
               })}
