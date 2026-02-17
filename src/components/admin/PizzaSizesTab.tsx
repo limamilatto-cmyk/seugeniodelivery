@@ -3,7 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Trash2, GripVertical, Pizza, CircleDot, Check, ChevronDown, Pencil } from "lucide-react";
+import { Plus, Trash2, GripVertical, Pizza, CircleDot, Check, ChevronDown, ChevronRight, Pencil } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -728,58 +729,68 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
                     const catProds = pizzaProducts.filter((p) => p.category_id === cat.id);
                     if (catProds.length === 0) return null;
                     return (
-                      <React.Fragment key={cat.id}>
-                        <TableRow>
-                          <TableCell colSpan={sizes.filter((s) => s.is_active).length + 1} className="bg-muted/50 py-1.5">
-                            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{cat.name}</span>
-                          </TableCell>
-                        </TableRow>
-                        {catProds.map((product) =>
-                          <TableRow key={product.id}>
-                            <TableCell className="font-medium">
-                              <span className="mr-2">{product.emoji || "🍕"}</span>
-                              {product.name}
+                      <Collapsible key={cat.id} defaultOpen asChild>
+                        <React.Fragment>
+                          <TableRow>
+                            <TableCell colSpan={sizes.filter((s) => s.is_active).length + 1} className="bg-muted/50 py-1.5 p-0">
+                              <CollapsibleTrigger className="flex items-center gap-1.5 w-full px-4 py-1.5 hover:bg-muted/80 transition-colors cursor-pointer">
+                                <ChevronDown className="h-3.5 w-3.5 text-muted-foreground transition-transform [[data-state=closed]_&]:hidden" />
+                                <ChevronRight className="h-3.5 w-3.5 text-muted-foreground [[data-state=open]_&]:hidden" />
+                                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{cat.name}</span>
+                                <span className="text-[10px] text-muted-foreground/60">({catProds.length})</span>
+                              </CollapsibleTrigger>
                             </TableCell>
-                            {sizes.filter((s) => s.is_active).map((size) => {
-                              const price = getPrice(product.id, size.id);
-                              const isEnabled = parseFloat(price) > 0;
-                              return (
-                                <TableCell key={size.id} className="text-center">
-                                  <div className="flex flex-col items-center gap-1">
-                                    <Switch
-                                      checked={isEnabled}
-                                      onCheckedChange={async (checked) => {
-                                        if (!checked) {
-                                          handlePriceChange(product.id, size.id, "0");
-                                        }
-                                        // When enabling, user needs to type a price
-                                      }}
-                                      className="scale-75"
-                                    />
-                                    {isEnabled && (
-                                      <div className="flex items-center gap-1 justify-center">
-                                        <span className="text-xs text-muted-foreground">R$</span>
-                                        <Input
-                                          type="number"
-                                          step="0.01"
-                                          min="0"
-                                          className="h-8 w-20 text-center text-sm"
-                                          value={price}
-                                          placeholder="0.00"
-                                          onChange={(e) => handlePriceChange(product.id, size.id, e.target.value)}
-                                          onBlur={() => {}} />
-                                      </div>
-                                    )}
-                                    {!isEnabled && (
-                                      <span className="text-[10px] text-muted-foreground">Oculto</span>
-                                    )}
-                                  </div>
-                                </TableCell>
-                              );
-                            })}
                           </TableRow>
-                        )}
-                      </React.Fragment>
+                          <CollapsibleContent asChild>
+                            <React.Fragment>
+                              {catProds.map((product) =>
+                                <TableRow key={product.id}>
+                                  <TableCell className="font-medium">
+                                    <span className="mr-2">{product.emoji || "🍕"}</span>
+                                    {product.name}
+                                  </TableCell>
+                                  {sizes.filter((s) => s.is_active).map((size) => {
+                                    const price = getPrice(product.id, size.id);
+                                    const isEnabled = parseFloat(price) > 0;
+                                    return (
+                                      <TableCell key={size.id} className="text-center">
+                                        <div className="flex flex-col items-center gap-1">
+                                          <Switch
+                                            checked={isEnabled}
+                                            onCheckedChange={async (checked) => {
+                                              if (!checked) {
+                                                handlePriceChange(product.id, size.id, "0");
+                                              }
+                                            }}
+                                            className="scale-75"
+                                          />
+                                          {isEnabled && (
+                                            <div className="flex items-center gap-1 justify-center">
+                                              <span className="text-xs text-muted-foreground">R$</span>
+                                              <Input
+                                                type="number"
+                                                step="0.01"
+                                                min="0"
+                                                className="h-8 w-20 text-center text-sm"
+                                                value={price}
+                                                placeholder="0.00"
+                                                onChange={(e) => handlePriceChange(product.id, size.id, e.target.value)}
+                                                onBlur={() => {}} />
+                                            </div>
+                                          )}
+                                          {!isEnabled && (
+                                            <span className="text-[10px] text-muted-foreground">Oculto</span>
+                                          )}
+                                        </div>
+                                      </TableCell>
+                                    );
+                                  })}
+                                </TableRow>
+                              )}
+                            </React.Fragment>
+                          </CollapsibleContent>
+                        </React.Fragment>
+                      </Collapsible>
                     );
                   })}
                 </TableBody>
