@@ -1,4 +1,4 @@
-import { Store, Shield, Users, LogOut } from "lucide-react";
+import { Store, Shield, Users, LogOut, Heart } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 const menuItems = [
   { title: "Todas as Lojas", url: "/superadmin", icon: Store },
   { title: "Perfis", url: "/superadmin/perfis", icon: Users },
+  { title: "Afiliados", url: "/superadmin/afiliados", icon: Heart },
 ];
 
 export function SuperAdminSidebar() {

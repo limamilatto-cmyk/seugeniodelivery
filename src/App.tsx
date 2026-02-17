@@ -40,6 +40,7 @@ import ConfiguracoesPage from "@/pages/admin/ConfiguracoesPage";
 import MesasPage from "@/pages/admin/MesasPage";
 import SuperAdminPage from "@/pages/superadmin/SuperAdminPage";
 import SuperAdminProfilesPage from "@/pages/superadmin/SuperAdminProfilesPage";
+import SuperAdminAffiliatesPage from "@/pages/superadmin/SuperAdminAffiliatesPage";
 import NotFound from "@/pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -72,6 +73,7 @@ const App = () => (
                 <Route path="/superadmin" element={<SuperAdminLayout />}>
                   <Route index element={<SuperAdminPage />} />
                   <Route path="perfis" element={<SuperAdminProfilesPage />} />
+                  <Route path="afiliados" element={<SuperAdminAffiliatesPage />} />
                 </Route>
 
                 {/* Admin Panel (protected) */}
