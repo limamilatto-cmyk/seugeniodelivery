@@ -38,6 +38,7 @@ interface ProductData {
   category_name: string | null;
   category_id: string | null;
   allow_half: boolean;
+  minSizePrice?: number;
 }
 interface SelectedAddon {
   id: string;
@@ -114,6 +115,23 @@ export default function StorePage() {
       const {
         data: prods
       } = await supabase.from("store_products").select("*").eq("store_id", store.id).eq("is_active", true).order("sort_order");
+
+      // Fetch product prices for size-based pricing
+      const { data: productPrices } = await supabase
+        .from("store_product_prices")
+        .select("product_id, price")
+        .eq("store_id", store.id);
+
+      const minPriceMap = new Map<string, number>();
+      (productPrices || []).forEach((pp: any) => {
+        if (pp.price > 0) {
+          const current = minPriceMap.get(pp.product_id);
+          if (!current || pp.price < current) {
+            minPriceMap.set(pp.product_id, pp.price);
+          }
+        }
+      });
+
       const mappedProducts: ProductData[] = (prods || []).map((p: any) => ({
         id: p.id,
         name: p.name,
@@ -123,7 +141,8 @@ export default function StorePage() {
         image_url: p.image_url,
         category_name: p.category_id ? categoryMap.get(p.category_id) || null : null,
         category_id: p.category_id,
-        allow_half: p.category_id ? halfCatIds.has(p.category_id) : false
+        allow_half: p.category_id ? halfCatIds.has(p.category_id) : false,
+        minSizePrice: minPriceMap.get(p.id),
       }));
       setProducts(mappedProducts);
       const uniqueCats = Array.from(new Set(mappedProducts.map(p => p.category_name).filter(Boolean))) as string[];
