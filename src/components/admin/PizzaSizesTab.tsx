@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Trash2, GripVertical, Pizza, CircleDot, Check } from "lucide-react";
+import { Plus, Trash2, GripVertical, Pizza, CircleDot, Check, ChevronDown } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -70,6 +70,7 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
   const [categoryAddons, setCategoryAddons] = useState<CategoryAddon[]>([]);
   const [loading, setLoading] = useState(true);
   const [newSizeName, setNewSizeName] = useState("");
+  const [collapsedCats, setCollapsedCats] = useState<Set<string>>(new Set());
   const [newAddonName, setNewAddonName] = useState("");
   const [newAddonPrice, setNewAddonPrice] = useState("");
   const [newAddonCategoryId, setNewAddonCategoryId] = useState("");
@@ -438,72 +439,83 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
               const catProducts = allProducts.filter((p) => p.category_id === cat.id);
               return (
                 <div key={cat.id} className="mb-5 last:mb-0">
-                  <div className="flex items-center gap-2 mb-2">
+                  <button
+                    type="button"
+                    className="flex items-center gap-2 mb-2 w-full text-left"
+                    onClick={() => setCollapsedCats((prev) => {
+                      const next = new Set(prev);
+                      next.has(cat.id) ? next.delete(cat.id) : next.add(cat.id);
+                      return next;
+                    })}
+                  >
+                    <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${collapsedCats.has(cat.id) ? "-rotate-90" : ""}`} />
                     <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                       {cat.name}
                     </span>
                     <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">
                       {catProducts.length} sabores
                     </span>
-                  </div>
-                  {catProducts.length === 0 ? (
-                    <p className="text-sm text-muted-foreground py-2 pl-2">Nenhum sabor cadastrado.</p>
-                  ) : (
-                    <div className="space-y-1">
-                      {catProducts.map((product) => (
-                        <div
-                          key={product.id}
-                          className="flex items-center justify-between rounded-lg border px-3 py-2 hover:bg-muted/50 transition-colors"
-                        >
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2">
-                              <span>{product.emoji || "🍕"}</span>
-                              <span className="font-medium text-sm">{product.name}</span>
+                  </button>
+                  {!collapsedCats.has(cat.id) && (
+                    catProducts.length === 0 ? (
+                      <p className="text-sm text-muted-foreground py-2 pl-6">Nenhum sabor cadastrado.</p>
+                    ) : (
+                      <div className="space-y-1 pl-6">
+                        {catProducts.map((product) => (
+                          <div
+                            key={product.id}
+                            className="flex items-center justify-between rounded-lg border px-3 py-2 hover:bg-muted/50 transition-colors"
+                          >
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2">
+                                <span>{product.emoji || "🍕"}</span>
+                                <span className="font-medium text-sm">{product.name}</span>
+                              </div>
+                              <Input
+                                placeholder="Ingredientes (ex: molho, mussarela, calabresa)"
+                                defaultValue={product.description || ""}
+                                className="mt-1 h-7 text-xs border-dashed"
+                                onBlur={async (e) => {
+                                  const val = e.target.value.trim();
+                                  if (val !== (product.description || "")) {
+                                    await supabase
+                                      .from("store_products")
+                                      .update({ description: val || null })
+                                      .eq("id", product.id);
+                                    setAllProducts((prev) => prev.map((p) => p.id === product.id ? { ...p, description: val || null } : p));
+                                  }
+                                }}
+                              />
                             </div>
-                            <Input
-                              placeholder="Ingredientes (ex: molho, mussarela, calabresa)"
-                              defaultValue={product.description || ""}
-                              className="mt-1 h-7 text-xs border-dashed"
-                              onBlur={async (e) => {
-                                const val = e.target.value.trim();
-                                if (val !== (product.description || "")) {
+                            <div className="flex items-center gap-2 ml-2 shrink-0">
+                              <Switch
+                                checked={true}
+                                onCheckedChange={async (checked) => {
                                   await supabase
                                     .from("store_products")
-                                    .update({ description: val || null })
+                                    .update({ is_active: checked })
                                     .eq("id", product.id);
-                                  setAllProducts((prev) => prev.map((p) => p.id === product.id ? { ...p, description: val || null } : p));
-                                }
-                              }}
-                            />
+                                  setAllProducts((prev) => prev.map((p) => p.id === product.id ? { ...p, is_active: checked } : p));
+                                }}
+                                className="scale-75"
+                              />
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-6 w-6 p-0 text-destructive hover:text-destructive"
+                                onClick={async () => {
+                                  await supabase.from("store_products").delete().eq("id", product.id);
+                                  setAllProducts((prev) => prev.filter((p) => p.id !== product.id));
+                                  setPizzaProducts((prev) => prev.filter((p) => p.id !== product.id));
+                                }}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </div>
                           </div>
-                          <div className="flex items-center gap-2 ml-2 shrink-0">
-                            <Switch
-                              checked={true}
-                              onCheckedChange={async (checked) => {
-                                await supabase
-                                  .from("store_products")
-                                  .update({ is_active: checked })
-                                  .eq("id", product.id);
-                                setAllProducts((prev) => prev.map((p) => p.id === product.id ? { ...p, is_active: checked } : p));
-                              }}
-                              className="scale-75"
-                            />
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-6 w-6 p-0 text-destructive hover:text-destructive"
-                              onClick={async () => {
-                                await supabase.from("store_products").delete().eq("id", product.id);
-                                setAllProducts((prev) => prev.filter((p) => p.id !== product.id));
-                                setPizzaProducts((prev) => prev.filter((p) => p.id !== product.id));
-                              }}
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+                        ))}
+                      </div>
+                    )
                   )}
                 </div>
               );
