@@ -9,7 +9,7 @@ import { LandingTestimonials } from "@/components/landing/LandingTestimonials";
 import { LandingAffiliate } from "@/components/landing/LandingAffiliate";
 import { LandingCTA } from "@/components/landing/LandingCTA";
 import { LandingFooter } from "@/components/landing/LandingFooter";
-
+import { WhatsAppFab } from "@/components/WhatsAppFab";
 export default function LandingPage() {
   return (
     <div className="min-h-screen bg-background">
@@ -25,6 +25,7 @@ export default function LandingPage() {
       <LandingAffiliate />
       <LandingCTA />
       <LandingFooter />
+      <WhatsAppFab />
     </div>
   );
 }
