@@ -495,6 +495,11 @@ export default function ConfiguracoesPage() {
               <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="(11) 99999-0000" />
             </div>
             <div className="grid gap-2">
+              <Label className="flex items-center gap-1"><Store className="h-3 w-3" />Descrição / Subtítulo</Label>
+              <Input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Ex: A melhor hamburgueria da cidade" />
+              <p className="text-xs text-muted-foreground">Aparece abaixo do nome da loja no cardápio</p>
+            </div>
+            <div className="grid gap-2">
               <Label className="flex items-center gap-1"><MapPin className="h-3 w-3" />Endereço</Label>
               <Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder="Rua, número - Bairro" />
             </div>
