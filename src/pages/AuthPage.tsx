@@ -24,7 +24,7 @@ export default function AuthPage() {
   const [searchParams] = useSearchParams();
   const refCode = searchParams.get("ref");
   const { signIn, signUp, user } = useAuth();
-  const [isLogin, setIsLogin] = useState(!refCode); // If ref code, start on signup
+  const [isLogin, setIsLogin] = useState(!refCode && searchParams.get("tab") !== "signup"); // If ref code or tab=signup, start on signup
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
