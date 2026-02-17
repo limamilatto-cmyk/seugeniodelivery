@@ -72,7 +72,7 @@ export function LandingNavbar() {
             </Link>
           </Button>
           <Button asChild className="rounded-full">
-            <Link to="/auth">Começar Agora</Link>
+            <Link to="/auth?tab=signup">Começar Agora</Link>
           </Button>
         </div>
 
