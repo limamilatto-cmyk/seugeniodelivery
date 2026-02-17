@@ -598,6 +598,7 @@ export default function MesasPage() {
             const order = table.current_order_id ? tableOrders[table.current_order_id] : null;
             const isOccupied = table.status === "occupied";
             const isTransferTarget = transferFrom && !isOccupied && transferFrom.id !== table.id;
+            const pendingCall = tableCalls.find((c) => c.table_id === table.id);
 
             return (
               <Card
@@ -606,28 +607,49 @@ export default function MesasPage() {
                   if (transferFrom && isTransferTarget) handleTransferTable(table);
                 }}
                 className={`relative overflow-hidden transition-all hover:shadow-md ${
-                  isOccupied
-                    ? "border-warning/50 bg-warning/5"
-                    : "border-success/30 bg-success/5"
+                  pendingCall
+                    ? "border-destructive/60 bg-destructive/5 ring-2 ring-destructive/40"
+                    : isOccupied
+                      ? "border-warning/50 bg-warning/5"
+                      : "border-success/30 bg-success/5"
                 } ${isTransferTarget ? "ring-2 ring-primary ring-offset-2 cursor-pointer animate-pulse" : ""}`}
               >
-                <CardContent className="p-4 space-y-3">
+                {/* Waiter call indicator */}
+                {pendingCall && (
+                  <div className="absolute top-0 left-0 right-0 bg-destructive/90 text-destructive-foreground text-[10px] font-semibold text-center py-1 flex items-center justify-center gap-1 animate-pulse">
+                    <Bell className="h-3 w-3" />
+                    Garçom chamado • {getElapsedTime(pendingCall.created_at)}
+                  </div>
+                )}
+                <CardContent className={`p-4 space-y-3 ${pendingCall ? "pt-8" : ""}`}>
                   {/* Header */}
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <div className={`flex h-10 w-10 items-center justify-center rounded-xl font-display text-lg font-bold ${
-                        isOccupied ? "bg-warning/15 text-warning" : "bg-success/15 text-success"
+                        pendingCall ? "bg-destructive/15 text-destructive" : isOccupied ? "bg-warning/15 text-warning" : "bg-success/15 text-success"
                       }`}>
                         {table.number}
                       </div>
                     </div>
-                    <Badge variant="outline" className={`text-[10px] ${
-                      isOccupied
-                        ? "border-warning/40 text-warning bg-warning/10"
-                        : "border-success/40 text-success bg-success/10"
-                    }`}>
-                      {isOccupied ? "Ocupada" : "Livre"}
-                    </Badge>
+                    {pendingCall ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="text-[10px] h-6 px-2 border-destructive/40 text-destructive hover:bg-destructive/10"
+                        onClick={(e) => { e.stopPropagation(); handleDismissCall(pendingCall.id); }}
+                      >
+                        <BellOff className="mr-1 h-3 w-3" />
+                        Atender
+                      </Button>
+                    ) : (
+                      <Badge variant="outline" className={`text-[10px] ${
+                        isOccupied
+                          ? "border-warning/40 text-warning bg-warning/10"
+                          : "border-success/40 text-success bg-success/10"
+                      }`}>
+                        {isOccupied ? "Ocupada" : "Livre"}
+                      </Badge>
+                    )}
                   </div>
 
                   {/* Order details */}
