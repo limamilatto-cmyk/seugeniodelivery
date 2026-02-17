@@ -329,7 +329,7 @@ export default function StorePage() {
       </div>
 
       {/* Product detail modal */}
-      {selectedProduct && <StoreProductModal product={selectedProduct} isPizzaCategory={selectedProduct.allow_half} sameCategoryProducts={selectedProduct.allow_half ? products.filter(p => p.category_id === selectedProduct.category_id) : undefined} storeId={storeData?.id} onClose={() => setSelectedProduct(null)} onAddToCart={addToCart} />}
+      {selectedProduct && <StoreProductModal product={selectedProduct} isPizzaCategory={selectedProduct.allow_half} sameCategoryProducts={selectedProduct.allow_half ? products.filter(p => p.allow_half) : undefined} storeId={storeData?.id} onClose={() => setSelectedProduct(null)} onAddToCart={addToCart} />}
 
       {/* Cart overlay */}
       {showCart && <StoreCartOverlay cart={cart} cartTotal={cartTotal} onUpdateQty={updateQty} onClose={() => setShowCart(false)} onCheckout={goToCheckout} />}

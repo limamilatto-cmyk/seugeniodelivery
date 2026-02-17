@@ -75,6 +75,7 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
   const [categoryAddons, setCategoryAddons] = useState<CategoryAddon[]>([]);
   const [selectedCategoryAddons, setSelectedCategoryAddons] = useState<Record<string, boolean>>({});
   const [sizeCatFlavorsMap, setSizeCatFlavorsMap] = useState<Map<string, number>>(new Map());
+  const [allProductPricesMap, setAllProductPricesMap] = useState<Map<string, number>>(new Map());
 
   const otherPizzas = (sameCategoryProducts || []).filter((p) => p.id !== product.id);
   const showHalfOption = isPizzaCategory && otherPizzas.length > 0;
@@ -116,20 +117,27 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
         setSizeCatFlavorsMap(scfMap);
 
         if (sizesData && sizesData.length > 0) {
-          // Fetch prices for this product
+          // Fetch prices for ALL pizza products (to support cross-category mixing)
           const { data: pricesData } = await supabase
             .from("store_product_prices")
-            .select("size_id, price")
-            .eq("product_id", product.id);
+            .select("product_id, size_id, price")
+            .eq("store_id", storeId);
 
-          const priceMap = new Map<string, number>();
-          (pricesData || []).forEach((p: any) => priceMap.set(p.size_id, p.price));
+          const allPrices = new Map<string, number>();
+          const productPriceMap = new Map<string, number>();
+          (pricesData || []).forEach((p: any) => {
+            allPrices.set(`${p.product_id}__${p.size_id}`, p.price);
+            if (p.product_id === product.id) {
+              productPriceMap.set(p.size_id, p.price);
+            }
+          });
+          setAllProductPricesMap(allPrices);
 
           const mappedSizes: PizzaSize[] = (sizesData || [])
             .map((s: any) => ({
               id: s.id,
               name: s.name,
-              price: priceMap.get(s.id) || product.price,
+              price: productPriceMap.get(s.id) || product.price,
               defaultMaxFlavors: s.max_flavors || 1,
             }))
             .filter((s: PizzaSize) => s.price > 0);
@@ -238,7 +246,15 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
 
   // Price calculation
   const sizePrice = selectedSize ? selectedSize.price : product.price;
-  const allFlavorPrices = [sizePrice, ...selectedFlavors.map((f) => f.price)];
+  // Get size-specific prices for selected flavors
+  const getFlavorSizePrice = (f: ProductData) => {
+    if (selectedSize) {
+      const sizeSpecificPrice = allProductPricesMap.get(`${f.id}__${selectedSize.id}`);
+      if (sizeSpecificPrice && sizeSpecificPrice > 0) return sizeSpecificPrice;
+    }
+    return f.price;
+  };
+  const allFlavorPrices = [sizePrice, ...selectedFlavors.map(getFlavorSizePrice)];
   const basePrice = flavorMode > 1 && selectedFlavors.length > 0
     ? Math.max(...allFlavorPrices)
     : sizePrice;
@@ -356,42 +372,60 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
                   <p className="text-xs text-muted-foreground">
                     Escolha {flavorMode - 1 === 1 ? "o outro sabor" : `mais ${flavorMode - 1} sabores`}. Será cobrado o valor da pizza mais cara.
                   </p>
-                  <div className="max-h-48 overflow-y-auto space-y-1.5 rounded-xl border p-2">
-                    {otherPizzas.map((pizza) => {
-                      const isSelected = selectedFlavors.some((f) => f.id === pizza.id);
-                      const canSelectMore = selectedFlavors.length < flavorMode - 1;
-                      return (
-                        <button
-                          key={pizza.id}
-                          onClick={() => {
-                            if (isSelected) {
-                              setSelectedFlavors((prev) => prev.filter((f) => f.id !== pizza.id));
-                            } else if (canSelectMore) {
-                              setSelectedFlavors((prev) => [...prev, pizza]);
-                            }
-                          }}
-                          disabled={!isSelected && !canSelectMore}
-                          className={`flex w-full items-center gap-3 rounded-lg p-2.5 text-left transition-colors ${
-                            isSelected
-                              ? "bg-primary/10 border border-primary"
-                              : !canSelectMore
-                              ? "opacity-40 border border-transparent cursor-not-allowed"
-                              : "hover:bg-muted border border-transparent"
-                          }`}
-                        >
-                          <span className="text-lg shrink-0">{pizza.emoji || "🍕"}</span>
-                          <div className="flex-1 min-w-0">
-                            <div className="text-sm font-medium text-foreground truncate">{pizza.name}</div>
-                            <div className="text-xs text-muted-foreground">R$ {pizza.price.toFixed(2)}</div>
-                          </div>
-                          {isSelected && (
-                            <div className="flex h-5 w-5 items-center justify-center rounded-full bg-primary shrink-0">
-                              <Check className="h-3 w-3 text-primary-foreground" />
+                  <div className="max-h-48 overflow-y-auto space-y-1 rounded-xl border p-2">
+                    {(() => {
+                      // Group other pizzas by category
+                      const grouped = new Map<string, ProductData[]>();
+                      otherPizzas.forEach((pizza) => {
+                        const catName = pizza.category_name || "Outros";
+                        if (!grouped.has(catName)) grouped.set(catName, []);
+                        grouped.get(catName)!.push(pizza);
+                      });
+                      return Array.from(grouped.entries()).map(([catName, pizzas]) => (
+                        <div key={catName}>
+                          {grouped.size > 1 && (
+                            <div className="px-2 pt-1.5 pb-0.5">
+                              <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">{catName}</span>
                             </div>
                           )}
-                        </button>
-                      );
-                    })}
+                          {pizzas.map((pizza) => {
+                            const isSelected = selectedFlavors.some((f) => f.id === pizza.id);
+                            const canSelectMore = selectedFlavors.length < flavorMode - 1;
+                            return (
+                              <button
+                                key={pizza.id}
+                                onClick={() => {
+                                  if (isSelected) {
+                                    setSelectedFlavors((prev) => prev.filter((f) => f.id !== pizza.id));
+                                  } else if (canSelectMore) {
+                                    setSelectedFlavors((prev) => [...prev, pizza]);
+                                  }
+                                }}
+                                disabled={!isSelected && !canSelectMore}
+                                className={`flex w-full items-center gap-3 rounded-lg p-2.5 text-left transition-colors ${
+                                  isSelected
+                                    ? "bg-primary/10 border border-primary"
+                                    : !canSelectMore
+                                    ? "opacity-40 border border-transparent cursor-not-allowed"
+                                    : "hover:bg-muted border border-transparent"
+                                }`}
+                              >
+                                <span className="text-lg shrink-0">{pizza.emoji || "🍕"}</span>
+                                <div className="flex-1 min-w-0">
+                                  <div className="text-sm font-medium text-foreground truncate">{pizza.name}</div>
+                                  <div className="text-xs text-muted-foreground">R$ {getFlavorSizePrice(pizza).toFixed(2)}</div>
+                                </div>
+                                {isSelected && (
+                                  <div className="flex h-5 w-5 items-center justify-center rounded-full bg-primary shrink-0">
+                                    <Check className="h-3 w-3 text-primary-foreground" />
+                                  </div>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ));
+                    })()}
                   </div>
 
                   {selectedFlavors.length > 0 && (
