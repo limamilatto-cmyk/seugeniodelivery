@@ -30,7 +30,7 @@ interface Product {
 }
 
 export default function ProdutosPage() {
-  const { store } = useOutletContext<{ store: CurrentStore }>();
+  const { store } = useOutletContext<{store: CurrentStore;}>();
   const { toast } = useToast();
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -48,16 +48,16 @@ export default function ProdutosPage() {
     if (showLoading) setLoading(true);
 
     const [{ data: prods }, { data: cats }] = await Promise.all([
-      supabase.from("store_products").select("*").eq("store_id", store.id).order("sort_order"),
-      supabase.from("store_categories").select("*").eq("store_id", store.id).order("sort_order"),
-    ]);
+    supabase.from("store_products").select("*").eq("store_id", store.id).order("sort_order"),
+    supabase.from("store_categories").select("*").eq("store_id", store.id).order("sort_order")]
+    );
 
     const catMap = new Map<string, string>();
     (cats || []).forEach((c: any) => catMap.set(c.id, c.name));
 
     const mappedProducts = (prods || []).map((p: any) => ({
       ...p,
-      category_name: p.category_id ? catMap.get(p.category_id) : undefined,
+      category_name: p.category_id ? catMap.get(p.category_id) : undefined
     }));
 
     // Count products per category
@@ -71,7 +71,7 @@ export default function ProdutosPage() {
     setCategories(
       (cats || []).map((c: any) => ({
         ...c,
-        product_count: countMap.get(c.id) || 0,
+        product_count: countMap.get(c.id) || 0
       })) as Category[]
     );
     setProducts(mappedProducts);
@@ -106,8 +106,8 @@ export default function ProdutosPage() {
       const q = searchQuery.toLowerCase();
       result = result.filter(
         (p) =>
-          p.name.toLowerCase().includes(q) ||
-          (p.description && p.description.toLowerCase().includes(q))
+        p.name.toLowerCase().includes(q) ||
+        p.description && p.description.toLowerCase().includes(q)
       );
     }
     return result;
@@ -134,18 +134,18 @@ export default function ProdutosPage() {
   };
 
   const handleToggleActive = async (p: Product) => {
-    const { error } = await supabase
-      .from("store_products")
-      .update({ is_active: !p.is_active })
-      .eq("id", p.id);
+    const { error } = await supabase.
+    from("store_products").
+    update({ is_active: !p.is_active }).
+    eq("id", p.id);
     if (!error) refetchData();
   };
 
   const handleChangeCategory = async (productId: string, categoryId: string | null) => {
-    const { error } = await supabase
-      .from("store_products")
-      .update({ category_id: categoryId })
-      .eq("id", productId);
+    const { error } = await supabase.
+    from("store_products").
+    update({ category_id: categoryId }).
+    eq("id", productId);
     if (error) {
       toast({ title: "Erro ao alterar categoria", description: error.message, variant: "destructive" });
     } else {
@@ -154,10 +154,10 @@ export default function ProdutosPage() {
   };
 
   const handleToggleFeatured = async (p: Product) => {
-    const { error } = await supabase
-      .from("store_products")
-      .update({ is_featured: !p.is_featured })
-      .eq("id", p.id);
+    const { error } = await supabase.
+    from("store_products").
+    update({ is_featured: !p.is_featured }).
+    eq("id", p.id);
     if (!error) refetchData();
   };
 
@@ -165,8 +165,8 @@ export default function ProdutosPage() {
     return (
       <div className="flex items-center justify-center py-12">
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-      </div>
-    );
+      </div>);
+
   }
 
   return (
@@ -201,8 +201,8 @@ export default function ProdutosPage() {
             storeId={store.id}
             selectedCategory={selectedCategory}
             onSelectCategory={setSelectedCategory}
-            onCategoriesChanged={refetchData}
-          />
+            onCategoriesChanged={refetchData} />
+
 
           {/* Search & filter toolbar */}
           <div className="flex items-center gap-4 flex-wrap">
@@ -212,15 +212,15 @@ export default function ProdutosPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Pesquisar produtos..."
-                className="pl-9"
-              />
+                className="pl-9" />
+
             </div>
             <div className="flex items-center gap-2">
               <Switch
                 checked={hideUnavailable}
                 onCheckedChange={setHideUnavailable}
-                id="hide-unavailable"
-              />
+                id="hide-unavailable" />
+
               <label htmlFor="hide-unavailable" className="text-sm text-muted-foreground cursor-pointer">
                 Ocultar indisponíveis
               </label>
@@ -237,14 +237,14 @@ export default function ProdutosPage() {
                 onDelete={handleDelete}
                 onToggleActive={handleToggleActive}
                 onChangeCategory={handleChangeCategory}
-                onToggleFeatured={handleToggleFeatured}
-              />
+                onToggleFeatured={handleToggleFeatured} />
+
             </CardContent>
           </Card>
         </TabsContent>
 
         <TabsContent value="pizza" className="mt-4">
-          <PizzaSizesTab storeId={store.id} />
+          
         </TabsContent>
       </Tabs>
 
@@ -254,8 +254,8 @@ export default function ProdutosPage() {
         editing={editing}
         categories={categories}
         storeId={store.id}
-        onSaved={refetchData}
-      />
-    </div>
-  );
+        onSaved={refetchData} />
+
+    </div>);
+
 }
