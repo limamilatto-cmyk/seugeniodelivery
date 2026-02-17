@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo, createElement } from 
 import { createRoot } from "react-dom/client";
 import { useOutletContext } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { CreditCard as CreditCardIcon } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -63,6 +64,7 @@ interface TableCall {
   table_id: string;
   table_number: number;
   status: string;
+  type: string;
   created_at: string;
 }
 
@@ -159,7 +161,11 @@ export default function MesasPage() {
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "table_calls", filter: `store_id=eq.${store.id}` }, (payload) => {
         const call = payload.new as any;
         playOrderNotificationSound();
-        toast({ title: "🔔 Garçom chamado!", description: `Mesa ${call.table_number} está chamando o garçom.` });
+        const isPayment = call.type === "payment";
+        toast({
+          title: isPayment ? "💳 Pagamento solicitado!" : "🔔 Garçom chamado!",
+          description: `Mesa ${call.table_number} ${isPayment ? "quer pagar no cartão." : "está chamando o garçom."}`,
+        });
         fetchCalls();
       })
       .subscribe();
@@ -518,14 +524,14 @@ export default function MesasPage() {
         </div>
       )}
 
-      {/* Waiter calls */}
+      {/* Waiter & Payment calls */}
       {tableCalls.length > 0 && (
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Bell className="h-5 w-5 text-warning animate-bounce" />
               <span className="text-sm font-bold text-warning">
-                {tableCalls.length} {tableCalls.length === 1 ? "chamada" : "chamadas"} de garçom
+                {tableCalls.length} {tableCalls.length === 1 ? "chamada" : "chamadas"} pendente{tableCalls.length > 1 ? "s" : ""}
               </span>
             </div>
             {tableCalls.length > 1 && (
@@ -536,34 +542,41 @@ export default function MesasPage() {
             )}
           </div>
           <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
-            {tableCalls.map((call) => (
-              <div
-                key={call.id}
-                className="flex items-center justify-between rounded-lg border border-warning/50 bg-warning/10 px-4 py-3 animate-pulse"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-warning/20 font-display text-lg font-bold text-warning">
-                    {call.table_number}
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold">Mesa {call.table_number}</p>
-                    <p className="text-xs text-muted-foreground">
-                      <Clock className="inline h-3 w-3 mr-0.5" />
-                      {getElapsedTime(call.created_at)}
-                    </p>
-                  </div>
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="text-xs border-warning/40 text-warning hover:bg-warning/20"
-                  onClick={() => handleDismissCall(call.id)}
+            {tableCalls.map((call) => {
+              const isPayment = call.type === "payment";
+              return (
+                <div
+                  key={call.id}
+                  className={`flex items-center justify-between rounded-lg border px-4 py-3 animate-pulse ${
+                    isPayment ? "border-primary/50 bg-primary/10" : "border-warning/50 bg-warning/10"
+                  }`}
                 >
-                  <BellOff className="mr-1 h-3 w-3" />
-                  Atender
-                </Button>
-              </div>
-            ))}
+                  <div className="flex items-center gap-3">
+                    <div className={`flex h-10 w-10 items-center justify-center rounded-xl font-display text-lg font-bold ${
+                      isPayment ? "bg-primary/20 text-primary" : "bg-warning/20 text-warning"
+                    }`}>
+                      {isPayment ? "💳" : call.table_number}
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold">Mesa {call.table_number}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {isPayment ? "💳 Pagamento no cartão" : "🔔 Garçom"} • <Clock className="inline h-3 w-3 mr-0.5" />
+                        {getElapsedTime(call.created_at)}
+                      </p>
+                    </div>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className={`text-xs ${isPayment ? "border-primary/40 text-primary hover:bg-primary/20" : "border-warning/40 text-warning hover:bg-warning/20"}`}
+                    onClick={() => handleDismissCall(call.id)}
+                  >
+                    <BellOff className="mr-1 h-3 w-3" />
+                    Atender
+                  </Button>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
@@ -614,11 +627,16 @@ export default function MesasPage() {
                       : "border-success/30 bg-success/5"
                 } ${isTransferTarget ? "ring-2 ring-primary ring-offset-2 cursor-pointer animate-pulse" : ""}`}
               >
-                {/* Waiter call indicator */}
+                {/* Call indicator */}
                 {pendingCall && (
-                  <div className="absolute top-0 left-0 right-0 bg-destructive/90 text-destructive-foreground text-[10px] font-semibold text-center py-1 flex items-center justify-center gap-1 animate-pulse">
-                    <Bell className="h-3 w-3" />
-                    Garçom chamado • {getElapsedTime(pendingCall.created_at)}
+                  <div className={`absolute top-0 left-0 right-0 text-[10px] font-semibold text-center py-1 flex items-center justify-center gap-1 animate-pulse ${
+                    pendingCall.type === "payment" ? "bg-primary/90 text-primary-foreground" : "bg-destructive/90 text-destructive-foreground"
+                  }`}>
+                    {pendingCall.type === "payment" ? (
+                      <><CreditCardIcon className="h-3 w-3" /> Pagamento cartão • {getElapsedTime(pendingCall.created_at)}</>
+                    ) : (
+                      <><Bell className="h-3 w-3" /> Garçom chamado • {getElapsedTime(pendingCall.created_at)}</>
+                    )}
                   </div>
                 )}
                 <CardContent className={`p-4 space-y-3 ${pendingCall ? "pt-8" : ""}`}>
