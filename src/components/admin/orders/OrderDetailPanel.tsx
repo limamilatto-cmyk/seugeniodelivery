@@ -218,7 +218,12 @@ export function OrderDetailPanel({
                 <span className="text-2xl shrink-0">{item.emoji || "🍽️"}</span>
                 <div className="flex-1 space-y-0.5">
                   <div className="flex items-center justify-between">
-                    <span className="font-medium text-sm">{item.name}</span>
+                    <div className="flex-1">
+                      <span className="font-medium text-sm">{item.name}</span>
+                      {item.category && (
+                        <span className="ml-1.5 text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">{item.category}</span>
+                      )}
+                    </div>
                     <span className="text-sm font-medium">R$ {(item.price * item.qty).toFixed(2)}</span>
                   </div>
                   <div className="text-xs text-muted-foreground">{item.qty}x</div>
