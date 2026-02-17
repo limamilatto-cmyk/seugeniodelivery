@@ -53,28 +53,40 @@ export default function ProdutosPage() {
     );
 
     const catMap = new Map<string, string>();
-    (cats || []).forEach((c: any) => catMap.set(c.id, c.name));
+    const pizzaCatIds = new Set<string>();
+    (cats || []).forEach((c: any) => {
+      catMap.set(c.id, c.name);
+      if (c.allow_half) pizzaCatIds.add(c.id);
+    });
 
     const mappedProducts = (prods || []).map((p: any) => ({
       ...p,
       category_name: p.category_id ? catMap.get(p.category_id) : undefined
     }));
 
-    // Count products per category
+    // Filter out pizza products from the Produtos tab
+    const nonPizzaProducts = mappedProducts.filter(
+      (p: Product) => !p.category_id || !pizzaCatIds.has(p.category_id)
+    );
+
+    // Count products per category (non-pizza only)
     const countMap = new Map<string, number>();
-    mappedProducts.forEach((p: Product) => {
+    nonPizzaProducts.forEach((p: Product) => {
       if (p.category_id) {
         countMap.set(p.category_id, (countMap.get(p.category_id) || 0) + 1);
       }
     });
 
+    // Exclude pizza categories from the categories list
     setCategories(
-      (cats || []).map((c: any) => ({
-        ...c,
-        product_count: countMap.get(c.id) || 0
-      })) as Category[]
+      (cats || []).
+        filter((c: any) => !c.allow_half && c.is_active).
+        map((c: any) => ({
+          ...c,
+          product_count: countMap.get(c.id) || 0
+        })) as Category[]
     );
-    setProducts(mappedProducts);
+    setProducts(nonPizzaProducts);
     setLoading(false);
   };
 
@@ -244,7 +256,7 @@ export default function ProdutosPage() {
         </TabsContent>
 
         <TabsContent value="pizza" className="mt-4">
-          
+          <PizzaSizesTab storeId={store.id} />
         </TabsContent>
       </Tabs>
 
