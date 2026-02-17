@@ -1,0 +1,1 @@
+ALTER TABLE public.table_calls REPLICA IDENTITY FULL;
