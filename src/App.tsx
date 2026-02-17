@@ -18,6 +18,7 @@ import CheckoutPage from "@/pages/CheckoutPage";
 import OrderTrackingPage from "@/pages/OrderTrackingPage";
 import MyOrdersPage from "@/pages/MyOrdersPage";
 import AffiliatePage from "@/pages/AffiliatePage";
+import DownloadPage from "@/pages/DownloadPage";
 import DashboardPage from "@/pages/admin/DashboardPage";
 import PDVPage from "@/pages/admin/PDVPage";
 import PedidosPage from "@/pages/admin/PedidosPage";
@@ -115,6 +116,7 @@ const App = () => (
 
                 {/* Affiliate */}
                 <Route path="/afiliado" element={<AffiliatePage />} />
+                <Route path="/download" element={<DownloadPage />} />
 
                 {/* Fallback */}
                 <Route path="/" element={<LandingPage />} />

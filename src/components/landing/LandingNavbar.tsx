@@ -27,6 +27,7 @@ export function LandingNavbar() {
   { label: "Produto", href: "#funcionalidades" },
   { label: "Preços", href: "#planos" },
   { label: "Clientes", href: "#segmentos" },
+  { label: "Download", href: "/download", isRoute: true },
   { label: "Afiliados", href: "#afiliados" },
   { label: "Sobre nós", href: "#" }];
 
@@ -53,13 +54,23 @@ export function LandingNavbar() {
         {/* Desktop nav */}
         <nav className="hidden items-center gap-8 lg:flex">
           {navLinks.map((link) =>
-          <a
-            key={link.label}
-            href={link.href}
-            className="text-sm font-medium transition-colors text-black">
-
-              {link.label}
-            </a>
+            (link as any).isRoute ? (
+              <Link
+                key={link.label}
+                to={link.href}
+                className="text-sm font-medium transition-colors text-black"
+              >
+                {link.label}
+              </Link>
+            ) : (
+              <a
+                key={link.label}
+                href={link.href}
+                className="text-sm font-medium transition-colors text-black"
+              >
+                {link.label}
+              </a>
+            )
           )}
         </nav>
 
@@ -90,15 +101,26 @@ export function LandingNavbar() {
       <div className="border-t border-border bg-background px-4 pb-4 pt-2 lg:hidden">
           <nav className="flex flex-col gap-3">
             {navLinks.map((link) =>
-          <a
-            key={link.label}
-            href={link.href}
-            className="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            onClick={() => setMobileOpen(false)}>
-
-                {link.label}
-              </a>
-          )}
+              (link as any).isRoute ? (
+                <Link
+                  key={link.label}
+                  to={link.href}
+                  className="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  {link.label}
+                </Link>
+              ) : (
+                <a
+                  key={link.label}
+                  href={link.href}
+                  className="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  onClick={() => setMobileOpen(false)}
+                >
+                  {link.label}
+                </a>
+              )
+            )}
             <div className="mt-2 flex flex-col gap-2">
               <Button variant="outline" asChild className="w-full rounded-full">
                 <Link to="/auth">
