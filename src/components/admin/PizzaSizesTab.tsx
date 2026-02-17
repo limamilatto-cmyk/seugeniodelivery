@@ -37,6 +37,7 @@ interface Product {
   name: string;
   emoji: string | null;
   category_id: string | null;
+  description: string | null;
 }
 
 interface Category {
@@ -104,7 +105,7 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
     // Fetch ALL products for sabores section
     const { data: allProdsData } = await supabase.
     from("store_products").
-    select("id, name, emoji, category_id").
+    select("id, name, emoji, category_id, description").
     eq("store_id", storeId).
     eq("is_active", true).
     order("name");
@@ -448,11 +449,28 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
                           key={product.id}
                           className="flex items-center justify-between rounded-lg border px-3 py-2 hover:bg-muted/50 transition-colors"
                         >
-                          <div className="flex items-center gap-2">
-                            <span>{product.emoji || "🍕"}</span>
-                            <span className="font-medium text-sm">{product.name}</span>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span>{product.emoji || "🍕"}</span>
+                              <span className="font-medium text-sm">{product.name}</span>
+                            </div>
+                            <Input
+                              placeholder="Ingredientes (ex: molho, mussarela, calabresa)"
+                              defaultValue={product.description || ""}
+                              className="mt-1 h-7 text-xs border-dashed"
+                              onBlur={async (e) => {
+                                const val = e.target.value.trim();
+                                if (val !== (product.description || "")) {
+                                  await supabase
+                                    .from("store_products")
+                                    .update({ description: val || null })
+                                    .eq("id", product.id);
+                                  fetchAll();
+                                }
+                              }}
+                            />
                           </div>
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 ml-2 shrink-0">
                             <Switch
                               checked={true}
                               onCheckedChange={async (checked) => {
