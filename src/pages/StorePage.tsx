@@ -235,6 +235,7 @@ export default function StorePage() {
         cart,
         storeId: storeData?.id,
         storeName: storeData?.name,
+        storePhone: storeData?.phone,
         tableNumber,
         tableId
       }
