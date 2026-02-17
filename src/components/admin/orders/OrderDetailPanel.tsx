@@ -252,7 +252,7 @@ export function OrderDetailPanel({
 
 
 
-                        <span className="text-xs font-semibold w-4 text-center">{item.qty}</span>
+                        
                         
 
 
