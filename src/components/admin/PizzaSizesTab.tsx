@@ -756,37 +756,39 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
                             </TableCell>
                             {sizes.filter((s) => s.is_active).map((size) => {
                               const price = getPrice(product.id, size.id);
-                              const isEnabled = parseFloat(price) > 0;
+                              const numPrice = parseFloat(price) || 0;
+                              const isEnabled = numPrice > 0;
                               return (
                                 <TableCell key={size.id} className="text-center">
                                   <div className="flex flex-col items-center gap-1">
-                                    <Switch
-                                      checked={isEnabled}
-                                      onCheckedChange={async (checked) => {
-                                        if (checked) {
-                                          handlePriceChange(product.id, size.id, "0.01");
-                                        } else {
-                                          handlePriceChange(product.id, size.id, "0");
-                                        }
-                                      }}
-                                      className="scale-75"
-                                    />
-                                    {isEnabled && (
-                                      <div className="flex items-center gap-1 justify-center">
-                                        <span className="text-xs text-muted-foreground">R$</span>
-                                        <Input
-                                          type="number"
-                                          step="0.01"
-                                          min="0"
-                                          className="h-8 w-20 text-center text-sm"
-                                          value={price}
-                                          placeholder="0.00"
-                                          onChange={(e) => handlePriceChange(product.id, size.id, e.target.value)}
-                                          onBlur={() => {}} />
-                                      </div>
-                                    )}
-                                    {!isEnabled && (
-                                      <span className="text-[10px] text-muted-foreground">Oculto</span>
+                                    {isEnabled ? (
+                                      <>
+                                        <div className="flex items-center gap-1 justify-center">
+                                          <span className="text-xs text-muted-foreground">R$</span>
+                                          <Input
+                                            type="number"
+                                            step="0.01"
+                                            min="0"
+                                            className="h-8 w-20 text-center text-sm"
+                                            value={price}
+                                            placeholder="0.00"
+                                            onChange={(e) => handlePriceChange(product.id, size.id, e.target.value)}
+                                            onBlur={() => {}} />
+                                        </div>
+                                        <button
+                                          onClick={() => handlePriceChange(product.id, size.id, "0")}
+                                          className="text-[10px] text-muted-foreground hover:text-destructive transition-colors"
+                                        >
+                                          Ocultar
+                                        </button>
+                                      </>
+                                    ) : (
+                                      <button
+                                        onClick={() => handlePriceChange(product.id, size.id, "1")}
+                                        className="text-[10px] text-muted-foreground hover:text-primary transition-colors border border-dashed border-muted-foreground/30 rounded-md px-3 py-1.5 hover:border-primary/50"
+                                      >
+                                        + Ativar
+                                      </button>
                                     )}
                                   </div>
                                 </TableCell>
