@@ -1060,6 +1060,8 @@ export type Database = {
           pix_qrcode_url: string | null
           printer_name: string | null
           slug: string
+          table_call_payment: boolean
+          table_call_waiter: boolean
           updated_at: string
         }
         Insert: {
@@ -1090,6 +1092,8 @@ export type Database = {
           pix_qrcode_url?: string | null
           printer_name?: string | null
           slug: string
+          table_call_payment?: boolean
+          table_call_waiter?: boolean
           updated_at?: string
         }
         Update: {
@@ -1120,6 +1124,8 @@ export type Database = {
           pix_qrcode_url?: string | null
           printer_name?: string | null
           slug?: string
+          table_call_payment?: boolean
+          table_call_waiter?: boolean
           updated_at?: string
         }
         Relationships: []

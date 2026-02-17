@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
 import {
   Dialog,
   DialogContent,
@@ -468,7 +469,33 @@ export default function MesasPage() {
         </div>
       </div>
 
-      {/* Stats */}
+      {/* Call toggles */}
+      <div className="flex flex-wrap items-center gap-4 rounded-lg border bg-card p-4">
+        <span className="text-sm font-medium text-muted-foreground">Botões visíveis para o cliente:</span>
+        <div className="flex items-center gap-2">
+          <Switch
+            checked={(store as any)?.table_call_waiter ?? true}
+            onCheckedChange={async (checked) => {
+              if (!store) return;
+              await supabase.from("stores").update({ table_call_waiter: checked } as any).eq("id", store.id);
+              toast({ title: checked ? "Chamar Garçom ativado" : "Chamar Garçom desativado" });
+            }}
+          />
+          <span className="text-sm">🔔 Chamar Garçom</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <Switch
+            checked={(store as any)?.table_call_payment ?? true}
+            onCheckedChange={async (checked) => {
+              if (!store) return;
+              await supabase.from("stores").update({ table_call_payment: checked } as any).eq("id", store.id);
+              toast({ title: checked ? "Pagar no Cartão ativado" : "Pagar no Cartão desativado" });
+            }}
+          />
+          <span className="text-sm">💳 Pagar no Cartão</span>
+        </div>
+      </div>
+
       <div className="grid grid-cols-3 gap-4">
         <Card
           className={`cursor-pointer transition-all ${statusFilter === "all" ? "ring-2 ring-primary" : ""}`}
