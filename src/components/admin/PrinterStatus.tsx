@@ -45,12 +45,12 @@ export function PrinterStatus() {
         >
           <Printer className="h-4 w-4" />
           {printer.connected ? (
-            <Badge variant="outline" className="h-5 gap-1 border-primary/30 text-primary text-[10px] px-1.5">
+            <Badge variant="outline" className="h-5 gap-1 border-green-500/30 text-green-600 text-[10px] px-1.5">
               <Wifi className="h-2.5 w-2.5" />
               Conectada
             </Badge>
           ) : (
-            <Badge variant="outline" className="h-5 gap-1 text-muted-foreground text-[10px] px-1.5">
+            <Badge variant="outline" className="h-5 gap-1 border-red-500/30 text-red-600 text-[10px] px-1.5">
               <WifiOff className="h-2.5 w-2.5" />
               Desconectada
             </Badge>
