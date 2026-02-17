@@ -24,6 +24,7 @@ interface PizzaSize {
   sort_order: number;
   is_active: boolean;
   max_flavors: number;
+  category_id: string | null;
 }
 
 interface ProductPrice {
@@ -146,13 +147,14 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
     fetchAll();
   }, [storeId]);
 
-  const handleAddSize = async () => {
+  const handleAddSize = async (categoryId?: string) => {
     if (!newSizeName.trim()) return;
 
     const { data, error } = await supabase.from("store_pizza_sizes").insert({
       store_id: storeId,
       name: newSizeName.trim(),
-      sort_order: sizes.length
+      sort_order: sizes.length,
+      category_id: categoryId || null,
     }).select().single();
 
     if (error) {
@@ -221,167 +223,92 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
 
   return (
     <div className="space-y-6">
-      {/* Add size */}
-      <Card>
-        <CardContent className="p-4">
-          <h3 className="font-display font-bold text-lg mb-3 flex items-center gap-2">
-            <Pizza className="h-5 w-5 text-primary" />
-            Tamanhos de Pizza
-          </h3>
-          <div className="flex items-center gap-2 mb-4">
-            <Input
-              placeholder="Nome do tamanho (ex: Média, Família, Maracanã)"
-              value={newSizeName}
-              onChange={(e) => setNewSizeName(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleAddSize()}
-              className="max-w-sm" />
+      {/* Sizes per category */}
+      {pizzaCategories.map((cat) => {
+        const catSizes = sizes.filter((s) => s.category_id === cat.id || (!s.category_id && pizzaCategories.length === 1));
+        const catProducts = pizzaProducts.filter((p) => p.category_id === cat.id);
 
-            <Button size="sm" onClick={handleAddSize} disabled={!newSizeName.trim()}>
-              <Plus className="h-4 w-4 mr-1" /> Adicionar
-            </Button>
-          </div>
-
-          {sizes.length === 0 ?
-          <p className="text-sm text-muted-foreground py-4 text-center">
-              Nenhum tamanho cadastrado. Adicione tamanhos como Média, Família, Maracanã.
-            </p> :
-
-          <div className="flex flex-wrap gap-3">
-              {sizes.map((size) =>
-            <div
-              key={size.id}
-              className={`flex flex-col gap-2 rounded-lg border px-3 py-2 transition-colors ${
-              size.is_active ? "border-primary bg-primary/5" : "border-border opacity-50"}`
-              }>
-              <div className="flex items-center gap-2">
-                  <span className="font-medium text-sm">{size.name}</span>
-                  <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">
-                    {prices.filter((p) => p.size_id === size.id && p.price > 0).length}/{pizzaProducts.length}
-                  </span>
+        return (
+          <Card key={cat.id}>
+            <CardContent className="p-4">
+              <h3 className="font-display font-bold text-lg mb-3 flex items-center gap-2">
+                <Pizza className="h-5 w-5 text-primary" />
+                Tamanhos — {cat.name}
+              </h3>
+              <div className="flex items-center gap-2 mb-4">
+                <Input
+                  placeholder="Nome do tamanho (ex: Média, Família)"
+                  value={newSizeName}
+                  onChange={(e) => setNewSizeName(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && handleAddSize(cat.id)}
+                  className="max-w-sm" />
+                <Button size="sm" onClick={() => handleAddSize(cat.id)} disabled={!newSizeName.trim()}>
+                  <Plus className="h-4 w-4 mr-1" /> Adicionar
+                </Button>
               </div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-[10px] text-muted-foreground whitespace-nowrap">Sabores:</span>
-                <div className="flex gap-0.5">
-                  {[1, 2, 3, 4].map((n) => (
-                    <button
-                      key={n}
-                      onClick={async () => {
-                        await supabase
-                          .from("store_pizza_sizes")
-                          .update({ max_flavors: n })
-                          .eq("id", size.id);
-                        setSizes((prev) =>
-                          prev.map((s) => s.id === size.id ? { ...s, max_flavors: n } : s)
-                        );
-                      }}
-                      className={`h-6 w-6 rounded text-[10px] font-bold transition-colors ${
-                        size.max_flavors === n
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-muted text-muted-foreground hover:bg-muted/80"
-                      }`}
-                    >
-                      {n}
-                    </button>
-                  ))}
-                </div>
-              </div>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                    variant="outline"
-                    size="sm"
-                    className="h-6 text-[10px] px-2"
-                    disabled={pizzaProducts.length === 0}>
 
-                        <Plus className="h-3 w-3 mr-0.5" /> Sabores
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-64 max-h-72 overflow-y-auto p-2" align="start">
-                      <div className="flex items-center justify-between mb-2">
-                        <p className="text-xs font-semibold">Sabores para {size.name}</p>
+              {catSizes.length === 0 ?
+                <p className="text-sm text-muted-foreground py-4 text-center">
+                  Nenhum tamanho cadastrado para {cat.name}.
+                </p> :
+                <div className="flex flex-wrap gap-3">
+                  {catSizes.map((size) =>
+                    <div
+                      key={size.id}
+                      className={`flex flex-col gap-2 rounded-lg border px-3 py-2 transition-colors ${
+                        size.is_active ? "border-primary bg-primary/5" : "border-border opacity-50"}`}>
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium text-sm">{size.name}</span>
+                        <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">
+                          {prices.filter((p) => p.size_id === size.id && p.price > 0).length}/{catProducts.length}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[10px] text-muted-foreground whitespace-nowrap">Sabores:</span>
+                        <div className="flex gap-0.5">
+                          {[1, 2, 3, 4].map((n) => (
+                            <button
+                              key={n}
+                              onClick={async () => {
+                                await supabase
+                                  .from("store_pizza_sizes")
+                                  .update({ max_flavors: n })
+                                  .eq("id", size.id);
+                                setSizes((prev) =>
+                                  prev.map((s) => s.id === size.id ? { ...s, max_flavors: n } : s)
+                                );
+                              }}
+                              className={`h-6 w-6 rounded text-[10px] font-bold transition-colors ${
+                                size.max_flavors === n
+                                  ? "bg-primary text-primary-foreground"
+                                  : "bg-muted text-muted-foreground hover:bg-muted/80"
+                              }`}>
+                              {n}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <Switch
+                          checked={size.is_active}
+                          onCheckedChange={() => handleToggleSize(size)}
+                          className="scale-75" />
                         <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-6 text-[10px] px-2"
-                      onClick={async () => {
-                        const existingProductIds = new Set(
-                          prices.filter((p) => p.size_id === size.id).map((p) => p.product_id)
-                        );
-                        const toInsert = pizzaProducts.
-                        filter((p) => !existingProductIds.has(p.id)).
-                        map((p) => ({
-                          store_id: storeId,
-                          product_id: p.id,
-                          size_id: size.id,
-                          price: 0
-                        }));
-                        if (toInsert.length > 0) {
-                          const { data } = await supabase.from("store_product_prices").insert(toInsert).select();
-                          if (data) setPrices((prev) => [...prev, ...(data as ProductPrice[])]);
-                        }
-                      }}>
-
-                          Marcar todos
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 w-6 p-0 text-destructive hover:text-destructive"
+                          onClick={() => handleDeleteSize(size.id)}>
+                          <Trash2 className="h-3.5 w-3.5" />
                         </Button>
                       </div>
-                      <div className="space-y-1">
-                        {pizzaProducts.map((product) => {
-                      const isLinked = prices.some(
-                        (p) => p.product_id === product.id && p.size_id === size.id
-                      );
-                      return (
-                        <label
-                          key={product.id}
-                          className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted cursor-pointer text-sm">
-
-                              <Checkbox
-                            checked={isLinked}
-                            onCheckedChange={async (checked) => {
-                              if (checked) {
-                                const { data } = await supabase.from("store_product_prices").insert({
-                                  store_id: storeId,
-                                  product_id: product.id,
-                                  size_id: size.id,
-                                  price: 0
-                                }).select().single();
-                                if (data) setPrices((prev) => [...prev, data as ProductPrice]);
-                              } else {
-                                const existing = prices.find(
-                                  (p) => p.product_id === product.id && p.size_id === size.id
-                                );
-                                if (existing) {
-                                  await supabase.from("store_product_prices").delete().eq("id", existing.id);
-                                  setPrices((prev) => prev.filter((p) => p.id !== existing.id));
-                                }
-                              }
-                            }} />
-
-                              <span>{product.emoji || "🍕"} {product.name}</span>
-                            </label>);
-
-                    })}
-                      </div>
-                    </PopoverContent>
-                  </Popover>
-                  <Switch
-                checked={size.is_active}
-                onCheckedChange={() => handleToggleSize(size)}
-                className="scale-75" />
-
-                  <Button
-                variant="ghost"
-                size="sm"
-                className="h-6 w-6 p-0 text-destructive hover:text-destructive"
-                onClick={() => handleDeleteSize(size.id)}>
-
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
+                    </div>
+                  )}
                 </div>
-            )}
-            </div>
-          }
-        </CardContent>
-      </Card>
+              }
+            </CardContent>
+          </Card>
+        );
+      })}
 
       {/* Pizza flavors grouped by category (Salgada / Doce) */}
       {pizzaCategories.length > 0 &&
@@ -547,91 +474,80 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
         </Card>
       }
 
-      {/* Prices grid */}
-      {sizes.length > 0 && pizzaProducts.length > 0 &&
-      <Card>
-          <CardContent className="p-4">
-            <h3 className="font-display font-bold text-lg mb-3">Preços por Tamanho</h3>
-            <p className="text-sm text-muted-foreground mb-4">
-              Defina o preço de cada sabor por tamanho. Apenas produtos de categorias com "múltiplos sabores" ativado aparecem aqui.
-            </p>
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="min-w-[200px]">Sabor</TableHead>
-                    {sizes.filter((s) => s.is_active).map((size) =>
-                  <TableHead key={size.id} className="text-center min-w-[120px]">
-                        {size.name}
-                      </TableHead>
-                  )}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {pizzaCategories.map((cat) => {
-                    const catProds = pizzaProducts.filter((p) => p.category_id === cat.id);
-                    if (catProds.length === 0) return null;
-                    return (
-                      <React.Fragment key={cat.id}>
-                        <TableRow>
-                          <TableCell colSpan={sizes.filter((s) => s.is_active).length + 1} className="bg-muted/50 py-1.5">
-                            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{cat.name}</span>
-                          </TableCell>
-                        </TableRow>
-                        {catProds.map((product) =>
-                          <TableRow key={product.id}>
-                            <TableCell className="font-medium">
-                              <span className="mr-2">{product.emoji || "🍕"}</span>
-                              {product.name}
-                            </TableCell>
-                            {sizes.filter((s) => s.is_active).map((size) => {
-                              const price = getPrice(product.id, size.id);
-                              const isEnabled = parseFloat(price) > 0;
-                              return (
-                                <TableCell key={size.id} className="text-center">
-                                  <div className="flex flex-col items-center gap-1">
-                                    <Switch
-                                      checked={isEnabled}
-                                      onCheckedChange={async (checked) => {
-                                        if (!checked) {
-                                          handlePriceChange(product.id, size.id, "0");
-                                        }
-                                        // When enabling, user needs to type a price
-                                      }}
-                                      className="scale-75"
-                                    />
-                                    {isEnabled && (
-                                      <div className="flex items-center gap-1 justify-center">
-                                        <span className="text-xs text-muted-foreground">R$</span>
-                                        <Input
-                                          type="number"
-                                          step="0.01"
-                                          min="0"
-                                          className="h-8 w-20 text-center text-sm"
-                                          value={price}
-                                          placeholder="0.00"
-                                          onChange={(e) => handlePriceChange(product.id, size.id, e.target.value)}
-                                          onBlur={() => {}} />
-                                      </div>
-                                    )}
-                                    {!isEnabled && (
-                                      <span className="text-[10px] text-muted-foreground">Oculto</span>
-                                    )}
+      {/* Prices grid per category */}
+      {pizzaCategories.map((cat) => {
+        const catSizes = sizes.filter((s) => s.is_active && (s.category_id === cat.id || (!s.category_id && pizzaCategories.length === 1)));
+        const catProds = pizzaProducts.filter((p) => p.category_id === cat.id);
+        if (catSizes.length === 0 || catProds.length === 0) return null;
+
+        return (
+          <Card key={`prices-${cat.id}`}>
+            <CardContent className="p-4">
+              <h3 className="font-display font-bold text-lg mb-3">Preços — {cat.name}</h3>
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="min-w-[200px]">Sabor</TableHead>
+                      {catSizes.map((size) =>
+                        <TableHead key={size.id} className="text-center min-w-[120px]">
+                          {size.name}
+                        </TableHead>
+                      )}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {catProds.map((product) =>
+                      <TableRow key={product.id}>
+                        <TableCell className="font-medium">
+                          <span className="mr-2">{product.emoji || "🍕"}</span>
+                          {product.name}
+                        </TableCell>
+                        {catSizes.map((size) => {
+                          const price = getPrice(product.id, size.id);
+                          const isEnabled = parseFloat(price) > 0;
+                          return (
+                            <TableCell key={size.id} className="text-center">
+                              <div className="flex flex-col items-center gap-1">
+                                <Switch
+                                  checked={isEnabled}
+                                  onCheckedChange={async (checked) => {
+                                    if (!checked) {
+                                      handlePriceChange(product.id, size.id, "0");
+                                    }
+                                  }}
+                                  className="scale-75"
+                                />
+                                {isEnabled && (
+                                  <div className="flex items-center gap-1 justify-center">
+                                    <span className="text-xs text-muted-foreground">R$</span>
+                                    <Input
+                                      type="number"
+                                      step="0.01"
+                                      min="0"
+                                      className="h-8 w-20 text-center text-sm"
+                                      value={price}
+                                      placeholder="0.00"
+                                      onChange={(e) => handlePriceChange(product.id, size.id, e.target.value)}
+                                      onBlur={() => {}} />
                                   </div>
-                                </TableCell>
-                              );
-                            })}
-                          </TableRow>
-                        )}
-                      </React.Fragment>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
-          </CardContent>
-        </Card>
-      }
+                                )}
+                                {!isEnabled && (
+                                  <span className="text-[10px] text-muted-foreground">Oculto</span>
+                                )}
+                              </div>
+                            </TableCell>
+                          );
+                        })}
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
+        );
+      })}
 
       {sizes.length > 0 && pizzaProducts.length === 0 &&
       <Card>
