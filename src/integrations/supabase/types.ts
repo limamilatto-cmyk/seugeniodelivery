@@ -726,7 +726,6 @@ export type Database = {
       }
       store_pizza_sizes: {
         Row: {
-          category_id: string | null
           created_at: string
           id: string
           is_active: boolean
@@ -736,7 +735,6 @@ export type Database = {
           store_id: string
         }
         Insert: {
-          category_id?: string | null
           created_at?: string
           id?: string
           is_active?: boolean
@@ -746,7 +744,6 @@ export type Database = {
           store_id: string
         }
         Update: {
-          category_id?: string | null
           created_at?: string
           id?: string
           is_active?: boolean
@@ -756,13 +753,6 @@ export type Database = {
           store_id?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "store_pizza_sizes_category_id_fkey"
-            columns: ["category_id"]
-            isOneToOne: false
-            referencedRelation: "store_categories"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "store_pizza_sizes_store_id_fkey"
             columns: ["store_id"]

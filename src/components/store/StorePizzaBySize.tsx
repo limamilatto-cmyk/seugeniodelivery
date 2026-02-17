@@ -29,12 +29,11 @@ interface ProductPrice {
 interface StorePizzaBySizeProps {
   products: ProductData[];
   storeId: string;
-  categoryId?: string | null;
   onSelectProduct: (product: ProductData) => void;
   disabled?: boolean;
 }
 
-export function StorePizzaBySize({ products, storeId, categoryId, onSelectProduct, disabled }: StorePizzaBySizeProps) {
+export function StorePizzaBySize({ products, storeId, onSelectProduct, disabled }: StorePizzaBySizeProps) {
   const [sizes, setSizes] = useState<PizzaSize[]>([]);
   const [prices, setPrices] = useState<ProductPrice[]>([]);
   const [selectedSizeId, setSelectedSizeId] = useState<string | null>(null);
@@ -43,19 +42,13 @@ export function StorePizzaBySize({ products, storeId, categoryId, onSelectProduc
   useEffect(() => {
     const fetchSizesAndPrices = async () => {
       setLoading(true);
-      const query = supabase
+      const [{ data: sizesData }, { data: pricesData }] = await Promise.all([
+        supabase
           .from("store_pizza_sizes")
-          .select("id, name, sort_order, category_id")
+          .select("id, name, sort_order")
           .eq("store_id", storeId)
           .eq("is_active", true)
-          .order("sort_order");
-        
-        if (categoryId) {
-          query.eq("category_id", categoryId);
-        }
-
-        const [{ data: sizesData }, { data: pricesData }] = await Promise.all([
-          query,
+          .order("sort_order"),
         supabase
           .from("store_product_prices")
           .select("product_id, size_id, price")
