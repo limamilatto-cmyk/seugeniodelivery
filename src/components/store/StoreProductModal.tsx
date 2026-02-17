@@ -17,6 +17,7 @@ interface ProductData {
   emoji: string | null;
   image_url: string | null;
   category_name?: string | null;
+  category_id?: string | null;
   store_id?: string;
 }
 
@@ -92,12 +93,18 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
 
       // Fetch pizza sizes if this is a pizza category
       if (isPizzaCategory && storeId) {
-        const { data: sizesData } = await supabase
+        const sizeQuery = supabase
           .from("store_pizza_sizes")
-          .select("id, name")
+          .select("id, name, category_id")
           .eq("store_id", storeId)
           .eq("is_active", true)
           .order("sort_order");
+        
+        if (product.category_id) {
+          sizeQuery.eq("category_id", product.category_id);
+        }
+
+        const { data: sizesData } = await sizeQuery;
 
         if (sizesData && sizesData.length > 0) {
           // Fetch prices for this product

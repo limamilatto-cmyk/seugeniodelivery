@@ -316,6 +316,7 @@ export default function StorePage() {
             <StorePizzaBySize
               products={filtered}
               storeId={storeData.id}
+              categoryId={filtered[0]?.category_id}
               onSelectProduct={(p) => !isStoreClosed && setSelectedProduct(p)}
               disabled={isStoreClosed}
             />
