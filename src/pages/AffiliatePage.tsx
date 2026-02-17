@@ -427,7 +427,7 @@ export default function AffiliatePage() {
                 <Link2 className="h-5 w-5 text-primary" />
               </div>
               <div>
-                <p className="text-2xl font-bold font-display text-foreground">{affiliate.commission_rate}%</p>
+                <p className="text-2xl font-bold font-display text-foreground">R$150,00</p>
                 <p className="text-[11px] text-muted-foreground">Comissão</p>
               </div>
             </CardContent>
