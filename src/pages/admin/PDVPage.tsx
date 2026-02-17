@@ -114,6 +114,7 @@ export default function PDVPage() {
 
   const { setOpen: setSidebarOpen } = useSidebar();
   const sidebarWasOpen = useRef(true);
+  const finalizeSaleRef = useRef<() => void>(() => {});
 
   const toggleFullscreen = useCallback(() => {
     if (!document.fullscreenElement) {
@@ -148,6 +149,12 @@ export default function PDVPage() {
       if (e.key === "F11") {
         e.preventDefault();
         toggleFullscreen();
+      }
+      if (e.key === "Enter" && !e.metaKey && !e.ctrlKey) {
+        const tag = (e.target as HTMLElement)?.tagName;
+        if (tag === "TEXTAREA") return;
+        e.preventDefault();
+        finalizeSaleRef.current();
       }
     };
     document.addEventListener("fullscreenchange", handleChange);
@@ -472,6 +479,8 @@ export default function PDVPage() {
       setSubmitting(false);
     }, 1500);
   };
+
+  finalizeSaleRef.current = finalizeSale;
 
   return (
     <div className="space-y-6">
