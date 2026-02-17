@@ -13,6 +13,7 @@ import type { CurrentStore } from "@/hooks/useCurrentStore";
 
 interface StoreForm {
   name: string;
+  slug: string;
   phone: string;
   address: string;
   opening_hours: string;
@@ -29,6 +30,7 @@ export default function ConfiguracoesPage() {
 
   const [form, setForm] = useState<StoreForm>({
     name: store?.name || "",
+    slug: store?.slug || "",
     phone: store?.phone || "",
     address: store?.address || "",
     opening_hours: store?.opening_hours || "",
@@ -68,6 +70,7 @@ export default function ConfiguracoesPage() {
     if (store) {
       setForm({
         name: store.name || "",
+        slug: store.slug || "",
         phone: store.phone || "",
         address: store.address || "",
         opening_hours: store.opening_hours || "",
@@ -229,10 +232,35 @@ export default function ConfiguracoesPage() {
     if (!store) return;
     setSaving(true);
 
+    // Validate slug
+    const slugValue = form.slug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "");
+    if (!slugValue || slugValue.length < 3) {
+      toast({ title: "Erro", description: "O slug deve ter pelo menos 3 caracteres (apenas letras, números e hífens).", variant: "destructive" });
+      setSaving(false);
+      return;
+    }
+
+    // Check if slug is already taken by another store
+    if (slugValue !== store.slug) {
+      const { data: existing } = await supabase
+        .from("stores")
+        .select("id")
+        .eq("slug", slugValue)
+        .neq("id", store.id)
+        .maybeSingle();
+
+      if (existing) {
+        toast({ title: "Erro", description: "Esse slug já está em uso por outra loja. Escolha outro.", variant: "destructive" });
+        setSaving(false);
+        return;
+      }
+    }
+
     const { error } = await supabase
       .from("stores")
       .update({
         name: form.name,
+        slug: slugValue,
         phone: form.phone || null,
         address: form.address || null,
         opening_hours: form.opening_hours || null,
@@ -489,6 +517,19 @@ export default function ConfiguracoesPage() {
             <div className="grid gap-2">
               <Label className="flex items-center gap-1"><Store className="h-3 w-3" />Nome da Loja</Label>
               <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+            </div>
+            <div className="grid gap-2">
+              <Label className="flex items-center gap-1"><Link2 className="h-3 w-3" />Slug (URL)</Label>
+              <div className="flex items-center gap-1">
+                <span className="text-xs text-muted-foreground whitespace-nowrap">{window.location.origin}/</span>
+                <Input
+                  value={form.slug}
+                  onChange={(e) => setForm({ ...form, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") })}
+                  placeholder="minha-loja"
+                  className="font-mono text-sm"
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">Apenas letras minúsculas, números e hífens. Mínimo 3 caracteres.</p>
             </div>
             <div className="grid gap-2">
               <Label className="flex items-center gap-1"><Phone className="h-3 w-3" />Telefone</Label>
