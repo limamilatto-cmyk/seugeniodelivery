@@ -1,4 +1,5 @@
 import { useState } from "react";
+import logoSeuGenio from "@/assets/logo-seu-genio.png";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Link } from "react-router-dom";
@@ -141,9 +142,7 @@ export default function AuthPage() {
       </Link>
       <Card className="w-full max-w-md">
         <CardHeader className="text-center space-y-2">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-primary">
-            <Store className="h-6 w-6 text-primary-foreground" />
-          </div>
+          <img src={logoSeuGenio} alt="Seu Gênio" className="mx-auto h-16 w-auto" />
           <CardTitle className="font-display text-2xl">
             {isLogin ? "Entrar no Painel" : "Criar Conta"}
           </CardTitle>
