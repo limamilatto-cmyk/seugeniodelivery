@@ -539,7 +539,11 @@ export default function AffiliatePage() {
                       <Badge variant={r.status === "approved" ? "default" : "secondary"}>
                         {r.status === "approved" ? "Aprovado" : r.status === "pending" ? "Pendente" : r.status}
                       </Badge>
-                      {r.paid && <Badge variant="outline" className="text-[10px]">Pago</Badge>}
+                      {r.paid ? (
+                        <Badge variant="outline" className="border-primary text-primary text-[10px]">✅ Pago</Badge>
+                      ) : r.status === "approved" ? (
+                        <Badge variant="outline" className="text-muted-foreground text-[10px]">💰 Aguardando pgto</Badge>
+                      ) : null}
                     </div>
                   </div>
                 ))}
