@@ -507,6 +507,41 @@ export default function MesasPage() {
         </div>
       </div>
 
+      {/* Como funciona - visual guide */}
+      <div className="rounded-xl border bg-card overflow-hidden">
+        <div className="px-4 py-3 border-b bg-muted/30">
+          <h3 className="text-sm font-bold flex items-center gap-2">📋 Como funciona para o cliente na mesa</h3>
+        </div>
+        <div className="p-4">
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+            <div className="flex flex-col items-center text-center gap-2 p-3 rounded-lg bg-muted/20">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-2xl">📱</div>
+              <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-bold">1</div>
+              <p className="text-xs font-semibold">Escaneia o QR Code</p>
+              <p className="text-[10px] text-muted-foreground">O cliente aponta a câmera para o QR code impresso na mesa</p>
+            </div>
+            <div className="flex flex-col items-center text-center gap-2 p-3 rounded-lg bg-muted/20">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-2xl">🍽️</div>
+              <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-bold">2</div>
+              <p className="text-xs font-semibold">Abre o Cardápio Digital</p>
+              <p className="text-[10px] text-muted-foreground">O cardápio abre no celular com todos os produtos e preços</p>
+            </div>
+            <div className="flex flex-col items-center text-center gap-2 p-3 rounded-lg bg-warning/10">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-warning/20 text-2xl">🔔</div>
+              <div className="flex h-6 w-6 items-center justify-center rounded-full bg-warning text-warning-foreground text-xs font-bold">3</div>
+              <p className="text-xs font-semibold">Chama o Garçom</p>
+              <p className="text-[10px] text-muted-foreground">Botão flutuante no cardápio — você recebe a notificação aqui</p>
+            </div>
+            <div className="flex flex-col items-center text-center gap-2 p-3 rounded-lg bg-primary/5">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/20 text-2xl">💳</div>
+              <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-bold">4</div>
+              <p className="text-xs font-semibold">Pede a Conta</p>
+              <p className="text-[10px] text-muted-foreground">Solicita pagamento no cartão — você leva a maquininha</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div className="grid grid-cols-3 gap-4">
         <Card
           className={`cursor-pointer transition-all ${statusFilter === "all" ? "ring-2 ring-primary" : ""}`}
