@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import logoSeuGenio from "@/assets/logo-seu-genio.png";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -24,8 +24,8 @@ export default function AuthPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const refCode = searchParams.get("ref");
-  const { signIn, signUp, user } = useAuth();
-  const [isLogin, setIsLogin] = useState(!refCode && searchParams.get("tab") !== "signup"); // If ref code or tab=signup, start on signup
+  const { signIn, signUp, user, loading: authLoading } = useAuth();
+  const [isLogin, setIsLogin] = useState(!refCode && searchParams.get("tab") !== "signup");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -34,10 +34,21 @@ export default function AuthPage() {
   const [success, setSuccess] = useState("");
 
   // If already logged in, redirect
-  if (user) {
-    navigate("/admin", { replace: true });
-    return null;
+  useEffect(() => {
+    if (!authLoading && user) {
+      navigate("/admin", { replace: true });
+    }
+  }, [user, authLoading, navigate]);
+
+  if (authLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+      </div>
+    );
   }
+
+  if (user) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
