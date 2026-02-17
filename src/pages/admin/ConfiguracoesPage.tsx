@@ -500,7 +500,61 @@ export default function ConfiguracoesPage() {
             </div>
             <div className="grid gap-2">
               <Label className="flex items-center gap-1"><Clock className="h-3 w-3" />Horário de Funcionamento</Label>
-              <Input value={form.opening_hours} onChange={(e) => setForm({ ...form, opening_hours: e.target.value })} placeholder="08:00 - 22:00" />
+              <div className="space-y-1.5">
+                {(() => {
+                  const DAYS = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
+                  let schedule: Record<string, { open: string; close: string; closed: boolean }> = {};
+                  try {
+                    schedule = JSON.parse(form.opening_hours);
+                  } catch {
+                    // Initialize from simple string or empty
+                    const defaultTime = form.opening_hours || "08:00 - 22:00";
+                    const parts = defaultTime.split(" - ");
+                    DAYS.forEach((d) => {
+                      schedule[d] = { open: parts[0] || "08:00", close: parts[1] || "22:00", closed: false };
+                    });
+                  }
+                  // Ensure all days exist
+                  DAYS.forEach((d) => {
+                    if (!schedule[d]) schedule[d] = { open: "08:00", close: "22:00", closed: false };
+                  });
+
+                  const updateDay = (day: string, field: string, value: string | boolean) => {
+                    const updated = { ...schedule, [day]: { ...schedule[day], [field]: value } };
+                    setForm({ ...form, opening_hours: JSON.stringify(updated) });
+                  };
+
+                  return DAYS.map((day) => (
+                    <div key={day} className="flex items-center gap-2">
+                      <span className="w-16 text-xs font-medium text-muted-foreground shrink-0">{day.slice(0, 3)}</span>
+                      <Switch
+                        checked={!schedule[day].closed}
+                        onCheckedChange={(v) => updateDay(day, "closed", !v)}
+                        className="scale-75"
+                      />
+                      {schedule[day].closed ? (
+                        <span className="text-xs text-destructive">Fechado</span>
+                      ) : (
+                        <div className="flex items-center gap-1">
+                          <Input
+                            type="time"
+                            className="h-7 w-24 text-xs"
+                            value={schedule[day].open}
+                            onChange={(e) => updateDay(day, "open", e.target.value)}
+                          />
+                          <span className="text-xs text-muted-foreground">às</span>
+                          <Input
+                            type="time"
+                            className="h-7 w-24 text-xs"
+                            value={schedule[day].close}
+                            onChange={(e) => updateDay(day, "close", e.target.value)}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  ));
+                })()}
+              </div>
             </div>
             <div className="grid gap-2">
               <Label className="flex items-center gap-1"><Clock className="h-3 w-3" />Tempo Estimado de Preparo</Label>
