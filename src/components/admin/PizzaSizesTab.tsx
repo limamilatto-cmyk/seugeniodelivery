@@ -763,7 +763,9 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
                                     <Switch
                                       checked={isEnabled}
                                       onCheckedChange={async (checked) => {
-                                        if (!checked) {
+                                        if (checked) {
+                                          handlePriceChange(product.id, size.id, "0.01");
+                                        } else {
                                           handlePriceChange(product.id, size.id, "0");
                                         }
                                       }}
