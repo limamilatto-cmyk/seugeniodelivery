@@ -19,13 +19,16 @@ import {
   Tag,
   X,
   Loader2,
+  ClipboardList,
+  User,
+  MessageCircle,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { usePhase4 } from "@/contexts/Phase4Context";
 import type { Coupon } from "@/types/delivery";
 
-type CheckoutStep = "address" | "payment" | "review";
+type CheckoutStep = "summary" | "customer" | "delivery" | "payment";
 
 interface CheckoutCartItem {
   id: string;
@@ -55,27 +58,28 @@ export default function CheckoutPage() {
   const cartFromState = (location.state?.cart ?? []) as CheckoutCartItem[];
   const storeId = location.state?.storeId as string | undefined;
   const storeName = location.state?.storeName as string | undefined;
+  const storePhone = location.state?.storePhone as string | null;
   const tableNumber = location.state?.tableNumber as string | null;
   const tableId = location.state?.tableId as string | null;
 
   const isTableOrder = !!tableId && !!tableNumber;
 
-  // For table orders: skip address step, go straight to payment
-  const [step, setStep] = useState<CheckoutStep>(isTableOrder ? "payment" : "address");
+  const [step, setStep] = useState<CheckoutStep>("summary");
   const [submitting, setSubmitting] = useState(false);
 
-  // Address (only for non-table orders)
-  const [deliveryType, setDeliveryType] = useState<"delivery" | "pickup">("delivery");
+  // Observations
+  const [notes, setNotes] = useState("");
+
+  // Customer data
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+
+  // Delivery
+  const [deliveryType, setDeliveryType] = useState<"delivery" | "pickup">(isTableOrder ? "pickup" : "delivery");
   const [street, setStreet] = useState("");
   const [number, setNumber] = useState("");
   const [complement, setComplement] = useState("");
   const [neighborhood, setNeighborhood] = useState("");
-
-  // Table order: customer name goes to notes
-  const [tableCustomerName, setTableCustomerName] = useState("");
-  const [tableNotes, setTableNotes] = useState("");
 
   // Payment
   const [selectedPayment, setSelectedPayment] = useState("pix");
@@ -90,7 +94,6 @@ export default function CheckoutPage() {
   const subtotal = cartFromState.reduce((s, i) => s + (i.price + (i.addonsTotal || 0)) * i.qty, 0);
   const deliveryFee = isTableOrder ? 0 : deliveryType === "pickup" ? 0 : 5;
 
-  // Calculate coupon discount
   const couponDiscount = (() => {
     if (!appliedCoupon) return 0;
     if (appliedCoupon.type === "percentual") return Math.round(subtotal * (appliedCoupon.value / 100) * 100) / 100;
@@ -106,8 +109,6 @@ export default function CheckoutPage() {
     if (!code) return;
     setValidatingCoupon(true);
     setCouponError("");
-
-    // Simulate a tiny delay for UX
     setTimeout(() => {
       const found = coupons.find((c) => c.code === code);
       if (!found) { setCouponError("Cupom não encontrado"); setValidatingCoupon(false); return; }
@@ -116,7 +117,6 @@ export default function CheckoutPage() {
       if (new Date(found.validFrom) > new Date()) { setCouponError("Cupom ainda não está válido"); setValidatingCoupon(false); return; }
       if (found.usedCount >= found.maxUses) { setCouponError("Cupom esgotado"); setValidatingCoupon(false); return; }
       if (found.minOrder && subtotal < found.minOrder) { setCouponError(`Pedido mínimo de R$ ${found.minOrder.toFixed(2)}`); setValidatingCoupon(false); return; }
-
       setAppliedCoupon(found);
       setCouponError("");
       setValidatingCoupon(false);
@@ -130,8 +130,67 @@ export default function CheckoutPage() {
     setCouponError("");
   };
 
-  const canProceedAddress = name.trim() && phone.trim() && (deliveryType === "pickup" || (street.trim() && number.trim() && neighborhood.trim()));
-  const canProceedPayment = !!selectedPayment;
+  const canProceedCustomer = name.trim() && phone.trim();
+  const canProceedDelivery = isTableOrder || deliveryType === "pickup" || (street.trim() && number.trim() && neighborhood.trim());
+
+  const buildWhatsAppMessage = (orderNumber?: number) => {
+    let msg = `🛒 *Novo Pedido${orderNumber ? ` #${orderNumber}` : ""}*\n`;
+    msg += `📋 *${storeName || "Loja"}*\n\n`;
+
+    msg += `👤 *Cliente:* ${name}\n`;
+    msg += `📞 *Telefone:* ${phone}\n\n`;
+
+    msg += `📦 *Itens:*\n`;
+    cartFromState.forEach((item) => {
+      const itemName = item.secondFlavor ? `½ ${item.name} + ½ ${item.secondFlavor.name}` : item.name;
+      msg += `• ${item.emoji} ${item.qty}x ${itemName} — R$ ${(item.price * item.qty).toFixed(2)}\n`;
+      if (item.addons && item.addons.length > 0) {
+        item.addons.forEach((addon) => {
+          msg += `   ﹂+ ${addon.name}${addon.qty > 1 ? ` x${addon.qty}` : ""}${addon.price > 0 ? ` R$ ${(addon.price * addon.qty).toFixed(2)}` : " Grátis"}\n`;
+        });
+      }
+    });
+
+    msg += `\n`;
+
+    if (isTableOrder) {
+      msg += `🍽️ *Mesa:* ${tableNumber}\n`;
+    } else if (deliveryType === "pickup") {
+      msg += `🏪 *Retirada no local*\n`;
+    } else {
+      msg += `🛵 *Entrega:* ${street}, ${number}${complement ? ` - ${complement}` : ""} - ${neighborhood}\n`;
+    }
+
+    msg += `💳 *Pagamento:* ${PAYMENT_OPTIONS.find((p) => p.id === selectedPayment)?.name}\n`;
+    if (selectedPayment === "dinheiro" && changeFor) {
+      msg += `💵 *Troco para:* R$ ${changeFor}\n`;
+    }
+
+    if (notes.trim()) {
+      msg += `📝 *Obs:* ${notes}\n`;
+    }
+
+    if (couponDiscount > 0) {
+      msg += `🏷️ *Cupom:* ${appliedCoupon?.code} (-R$ ${couponDiscount.toFixed(2)})\n`;
+    }
+
+    msg += `\n`;
+    msg += `💰 *Subtotal:* R$ ${subtotal.toFixed(2)}\n`;
+    if (deliveryFee > 0) msg += `🛵 *Taxa:* R$ ${deliveryFee.toFixed(2)}\n`;
+    if (couponDiscount > 0) msg += `🏷️ *Desconto:* -R$ ${couponDiscount.toFixed(2)}\n`;
+    msg += `✅ *Total: R$ ${total.toFixed(2)}*`;
+
+    return msg;
+  };
+
+  const sendWhatsApp = (orderNumber?: number) => {
+    if (!storePhone) return;
+    const cleanPhone = storePhone.replace(/\D/g, "");
+    const phoneWithCountry = cleanPhone.startsWith("55") ? cleanPhone : `55${cleanPhone}`;
+    const message = buildWhatsAppMessage(orderNumber);
+    const url = `https://wa.me/${phoneWithCountry}?text=${encodeURIComponent(message)}`;
+    window.open(url, "_blank");
+  };
 
   const handleFinalize = async () => {
     if (!storeId) {
@@ -139,7 +198,6 @@ export default function CheckoutPage() {
       return;
     }
 
-    // Verify store is still active
     const { data: storeCheck } = await supabase
       .from("stores")
       .select("is_active")
@@ -155,9 +213,7 @@ export default function CheckoutPage() {
 
     const items = cartFromState.map((ci) => ({
       id: ci.id,
-      name: ci.secondFlavor
-        ? `½ ${ci.name} + ½ ${ci.secondFlavor.name}`
-        : ci.name,
+      name: ci.secondFlavor ? `½ ${ci.name} + ½ ${ci.secondFlavor.name}` : ci.name,
       price: ci.price,
       qty: ci.qty,
       emoji: ci.emoji,
@@ -167,20 +223,17 @@ export default function CheckoutPage() {
 
     const orderId = crypto.randomUUID();
 
-    // Build notes
     let orderNotes = "";
     if (isTableOrder) {
       orderNotes = `Mesa ${tableNumber}`;
-      if (tableCustomerName.trim()) {
-        orderNotes += ` | Cliente: ${tableCustomerName.trim()}`;
-      }
-      if (tableNotes.trim()) {
-        orderNotes += ` | ${tableNotes.trim()}`;
-      }
-    } else {
-      if (changeFor && selectedPayment === "dinheiro") {
-        orderNotes = `Troco para R$ ${changeFor}`;
-      }
+      if (name.trim()) orderNotes += ` | Cliente: ${name.trim()}`;
+    }
+    if (notes.trim()) {
+      orderNotes += orderNotes ? ` | ${notes.trim()}` : notes.trim();
+    }
+    if (changeFor && selectedPayment === "dinheiro") {
+      const changeNote = `Troco para R$ ${changeFor}`;
+      orderNotes += orderNotes ? ` | ${changeNote}` : changeNote;
     }
 
     const fullAddress = isTableOrder
@@ -192,10 +245,8 @@ export default function CheckoutPage() {
     const orderPayload: any = {
       id: orderId,
       store_id: storeId,
-      customer_name: isTableOrder
-        ? (tableCustomerName.trim() || `Mesa ${tableNumber}`)
-        : name,
-      customer_phone: isTableOrder ? null : phone,
+      customer_name: isTableOrder ? (name.trim() || `Mesa ${tableNumber}`) : name,
+      customer_phone: phone || null,
       customer_address: fullAddress,
       items: items as any,
       status: "novo",
@@ -205,16 +256,20 @@ export default function CheckoutPage() {
       delivery_fee: deliveryFee,
       discount: couponDiscount,
       total,
-      notes: orderNotes ? (appliedCoupon ? `${orderNotes} | Cupom: ${appliedCoupon.code}` : orderNotes) : (appliedCoupon ? `Cupom: ${appliedCoupon.code}` : null),
+      notes: orderNotes
+        ? (appliedCoupon ? `${orderNotes} | Cupom: ${appliedCoupon.code}` : orderNotes)
+        : (appliedCoupon ? `Cupom: ${appliedCoupon.code}` : null),
     };
 
     if (tableId) {
       orderPayload.table_id = tableId;
     }
 
-    const { error } = await supabase
+    const { data: insertedOrder, error } = await supabase
       .from("store_orders")
-      .insert(orderPayload);
+      .insert(orderPayload)
+      .select("order_number")
+      .single();
 
     setSubmitting(false);
 
@@ -223,9 +278,13 @@ export default function CheckoutPage() {
       return;
     }
 
-    // Increment coupon usage
     if (appliedCoupon) {
       updateCoupon(appliedCoupon.id, { usedCount: appliedCoupon.usedCount + 1 });
+    }
+
+    // Send WhatsApp message to store
+    if (storePhone) {
+      sendWhatsApp(insertedOrder?.order_number);
     }
 
     navigate(`/${slug}/acompanhar/${orderId}`, { replace: true });
@@ -246,16 +305,17 @@ export default function CheckoutPage() {
     );
   }
 
-  // Steps differ for table orders vs regular
   const allSteps: { key: CheckoutStep; label: string; icon: React.ReactNode }[] = isTableOrder
     ? [
+        { key: "summary", label: "Resumo", icon: <ClipboardList className="h-4 w-4" /> },
+        { key: "customer", label: "Dados", icon: <User className="h-4 w-4" /> },
         { key: "payment", label: "Pagamento", icon: <CreditCard className="h-4 w-4" /> },
-        { key: "review", label: "Confirmar", icon: <CheckCircle2 className="h-4 w-4" /> },
       ]
     : [
-        { key: "address", label: "Entrega", icon: <MapPin className="h-4 w-4" /> },
+        { key: "summary", label: "Resumo", icon: <ClipboardList className="h-4 w-4" /> },
+        { key: "customer", label: "Dados", icon: <User className="h-4 w-4" /> },
+        { key: "delivery", label: "Entrega", icon: <MapPin className="h-4 w-4" /> },
         { key: "payment", label: "Pagamento", icon: <CreditCard className="h-4 w-4" /> },
-        { key: "review", label: "Confirmar", icon: <CheckCircle2 className="h-4 w-4" /> },
       ];
 
   const stepIndex = allSteps.findIndex((s) => s.key === step);
@@ -265,6 +325,12 @@ export default function CheckoutPage() {
       navigate(`/${slug}${isTableOrder ? `?mesa=${tableNumber}&table_id=${tableId}` : ""}`);
     } else {
       setStep(allSteps[stepIndex - 1].key);
+    }
+  };
+
+  const goNext = () => {
+    if (stepIndex < allSteps.length - 1) {
+      setStep(allSteps[stepIndex + 1].key);
     }
   };
 
@@ -315,162 +381,57 @@ export default function CheckoutPage() {
       </div>
 
       <div className="mx-auto max-w-2xl px-4 pb-32 space-y-4">
-        {/* Step: Address (only for non-table orders) */}
-        {step === "address" && !isTableOrder && (
+        {/* Step 1: Summary + Observations */}
+        {step === "summary" && (
           <div className="space-y-4">
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-base">Tipo de Entrega</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <RadioGroup value={deliveryType} onValueChange={(v) => setDeliveryType(v as "delivery" | "pickup")} className="grid grid-cols-2 gap-3">
-                  <Label htmlFor="delivery" className={`flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 p-4 transition-colors ${deliveryType === "delivery" ? "border-primary bg-primary/5" : "border-border"}`}>
-                    <RadioGroupItem value="delivery" id="delivery" className="sr-only" />
-                    <Truck className="h-6 w-6" />
-                    <span className="text-sm font-medium">Delivery</span>
-                  </Label>
-                  <Label htmlFor="pickup" className={`flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 p-4 transition-colors ${deliveryType === "pickup" ? "border-primary bg-primary/5" : "border-border"}`}>
-                    <RadioGroupItem value="pickup" id="pickup" className="sr-only" />
-                    <Store className="h-6 w-6" />
-                    <span className="text-sm font-medium">Retirada</span>
-                  </Label>
-                </RadioGroup>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-base">Seus Dados</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="name">Nome</Label>
-                  <Input id="name" placeholder="Seu nome completo" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="phone">Telefone</Label>
-                  <Input id="phone" placeholder="(11) 99999-9999" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} />
-                </div>
-              </CardContent>
-            </Card>
-
-            {deliveryType === "delivery" && (
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <MapPin className="h-4 w-4" /> Endereço de Entrega
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <div className="grid grid-cols-3 gap-3">
-                    <div className="col-span-2 space-y-1.5">
-                      <Label htmlFor="street">Rua</Label>
-                      <Input id="street" placeholder="Nome da rua" value={street} onChange={(e) => setStreet(e.target.value)} maxLength={200} />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="num">Nº</Label>
-                      <Input id="num" placeholder="Nº" value={number} onChange={(e) => setNumber(e.target.value)} maxLength={10} />
-                    </div>
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="complement">Complemento</Label>
-                    <Input id="complement" placeholder="Apto, bloco..." value={complement} onChange={(e) => setComplement(e.target.value)} maxLength={100} />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="neighborhood">Bairro</Label>
-                    <Input id="neighborhood" placeholder="Bairro" value={neighborhood} onChange={(e) => setNeighborhood(e.target.value)} maxLength={100} />
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-
-            <Button className="w-full h-12 rounded-xl text-base" disabled={!canProceedAddress} onClick={() => setStep("payment")}>
-              Continuar para Pagamento
-            </Button>
-          </div>
-        )}
-
-        {/* Step: Payment */}
-        {step === "payment" && (
-          <div className="space-y-4">
-            {/* Table info banner */}
-            {isTableOrder && (
-              <Card className="border-primary/30 bg-primary/5">
-                <CardContent className="flex items-center gap-3 py-4">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
-                    <UtensilsCrossed className="h-6 w-6 text-primary" />
-                  </div>
-                  <div>
-                    <p className="font-bold text-lg">Mesa {tableNumber}</p>
-                    <p className="text-xs text-muted-foreground">Pedido presencial — sem taxa de entrega</p>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Customer name for table orders (optional, goes to notes) */}
-            {isTableOrder && (
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base">Identificação (opcional)</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="table-name">Seu nome</Label>
-                    <Input
-                      id="table-name"
-                      placeholder="Ex: João"
-                      value={tableCustomerName}
-                      onChange={(e) => setTableCustomerName(e.target.value)}
-                      maxLength={100}
-                    />
-                    <p className="text-[11px] text-muted-foreground">
-                      Para identificar seu pedido na cozinha
-                    </p>
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="table-notes">Observações</Label>
-                    <Textarea
-                      id="table-notes"
-                      placeholder="Alguma observação? (opcional)"
-                      value={tableNotes}
-                      onChange={(e) => setTableNotes(e.target.value)}
-                      maxLength={300}
-                      rows={2}
-                    />
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-base flex items-center gap-2">
-                  <CreditCard className="h-4 w-4" /> Forma de Pagamento
+                  <ClipboardList className="h-4 w-4" /> Resumo do Pedido
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
-                {PAYMENT_OPTIONS.map((pm) => (
-                  <Label
-                    key={pm.id}
-                    htmlFor={`pay-${pm.id}`}
-                    className={`flex cursor-pointer items-center gap-3 rounded-lg border-2 p-3 transition-colors ${
-                      selectedPayment === pm.id ? "border-primary bg-primary/5" : "border-border"
-                    }`}
-                  >
-                    <RadioGroup value={selectedPayment} onValueChange={setSelectedPayment}>
-                      <RadioGroupItem value={pm.id} id={`pay-${pm.id}`} />
-                    </RadioGroup>
-                    <span className="text-lg">{pm.icon}</span>
-                    <span className="text-sm font-medium">{pm.name}</span>
-                  </Label>
-                ))}
-                {selectedPayment === "dinheiro" && (
-                  <div className="mt-3 space-y-1.5">
-                    <Label htmlFor="change">Troco para</Label>
-                    <Input id="change" placeholder="R$ 50,00 (opcional)" value={changeFor} onChange={(e) => setChangeFor(e.target.value)} maxLength={10} />
+                {cartFromState.map((item, idx) => (
+                  <div key={idx} className="text-sm space-y-0.5">
+                    <div className="flex items-center justify-between">
+                      <span>
+                        {item.emoji} {item.qty}x{" "}
+                        {item.secondFlavor ? `½ ${item.name} + ½ ${item.secondFlavor.name}` : item.name}
+                      </span>
+                      <span className="font-medium">R$ {(item.price * item.qty).toFixed(2)}</span>
+                    </div>
+                    {item.addons && item.addons.length > 0 && (
+                      <div className="ml-6 space-y-0.5">
+                        {item.addons.map((addon) => (
+                          <div key={addon.id} className="flex justify-between text-xs text-muted-foreground">
+                            <span>+ {addon.name} {addon.qty > 1 ? `x${addon.qty}` : ""}</span>
+                            {addon.price > 0 && <span>R$ {(addon.price * addon.qty).toFixed(2)}</span>}
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                )}
+                ))}
+                <Separator className="my-2" />
+                <div className="flex justify-between font-medium">
+                  <span>Subtotal</span>
+                  <span>R$ {subtotal.toFixed(2)}</span>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base">Observações</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Textarea
+                  placeholder="Alguma observação? Ex: sem cebola, ponto da carne... (opcional)"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  maxLength={300}
+                  rows={3}
+                />
               </CardContent>
             </Card>
 
@@ -521,111 +482,188 @@ export default function CheckoutPage() {
               </CardContent>
             </Card>
 
-            <Button className="w-full h-12 rounded-xl text-base" disabled={!canProceedPayment} onClick={() => setStep("review")}>
-              Revisar Pedido
+            <Button className="w-full h-12 rounded-xl text-base" onClick={goNext}>
+              Continuar
             </Button>
           </div>
         )}
 
-        {/* Step: Review */}
-        {step === "review" && (
+        {/* Step 2: Customer data */}
+        {step === "customer" && (
           <div className="space-y-4">
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle className="text-base">Itens do Pedido</CardTitle>
+                <CardTitle className="text-base flex items-center gap-2">
+                  <User className="h-4 w-4" /> Seus Dados
+                </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-2">
-                {cartFromState.map((item, idx) => (
-                  <div key={idx} className="text-sm space-y-0.5">
-                    <div className="flex items-center justify-between">
-                      <span>
-                        {item.emoji} {item.qty}x{" "}
-                        {item.secondFlavor
-                          ? `½ ${item.name} + ½ ${item.secondFlavor.name}`
-                          : item.name}
-                      </span>
-                      <span className="font-medium">R$ {(item.price * item.qty).toFixed(2)}</span>
-                    </div>
-                    {item.addons && item.addons.length > 0 && (
-                      <div className="ml-6 space-y-0.5">
-                        {item.addons.map((addon) => (
-                          <div key={addon.id} className="flex justify-between text-xs text-muted-foreground">
-                            <span>+ {addon.name} {addon.qty > 1 ? `x${addon.qty}` : ""}</span>
-                            {addon.price > 0 && <span>R$ {(addon.price * addon.qty).toFixed(2)}</span>}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ))}
+              <CardContent className="space-y-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="name">Nome</Label>
+                  <Input id="name" placeholder="Seu nome completo" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="phone">Telefone</Label>
+                  <Input id="phone" placeholder="(11) 99999-9999" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} />
+                </div>
               </CardContent>
             </Card>
 
+            <Button className="w-full h-12 rounded-xl text-base" disabled={!canProceedCustomer} onClick={goNext}>
+              {isTableOrder ? "Continuar para Pagamento" : "Continuar para Entrega"}
+            </Button>
+          </div>
+        )}
+
+        {/* Step 3: Delivery (skipped for table orders) */}
+        {step === "delivery" && !isTableOrder && (
+          <div className="space-y-4">
             <Card>
-              <CardContent className="py-4 space-y-2 text-sm">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base">Tipo de Entrega</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <RadioGroup value={deliveryType} onValueChange={(v) => setDeliveryType(v as "delivery" | "pickup")} className="grid grid-cols-2 gap-3">
+                  <Label htmlFor="delivery" className={`flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 p-4 transition-colors ${deliveryType === "delivery" ? "border-primary bg-primary/5" : "border-border"}`}>
+                    <RadioGroupItem value="delivery" id="delivery" className="sr-only" />
+                    <Truck className="h-6 w-6" />
+                    <span className="text-sm font-medium">Delivery</span>
+                  </Label>
+                  <Label htmlFor="pickup" className={`flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 p-4 transition-colors ${deliveryType === "pickup" ? "border-primary bg-primary/5" : "border-border"}`}>
+                    <RadioGroupItem value="pickup" id="pickup" className="sr-only" />
+                    <Store className="h-6 w-6" />
+                    <span className="text-sm font-medium">Retirada</span>
+                  </Label>
+                </RadioGroup>
+              </CardContent>
+            </Card>
+
+            {deliveryType === "delivery" && (
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <MapPin className="h-4 w-4" /> Endereço de Entrega
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <div className="grid grid-cols-3 gap-3">
+                    <div className="col-span-2 space-y-1.5">
+                      <Label htmlFor="street">Rua</Label>
+                      <Input id="street" placeholder="Nome da rua" value={street} onChange={(e) => setStreet(e.target.value)} maxLength={200} />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="num">Nº</Label>
+                      <Input id="num" placeholder="Nº" value={number} onChange={(e) => setNumber(e.target.value)} maxLength={10} />
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="complement">Complemento</Label>
+                    <Input id="complement" placeholder="Apto, bloco..." value={complement} onChange={(e) => setComplement(e.target.value)} maxLength={100} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="neighborhood">Bairro</Label>
+                    <Input id="neighborhood" placeholder="Bairro" value={neighborhood} onChange={(e) => setNeighborhood(e.target.value)} maxLength={100} />
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            <Button className="w-full h-12 rounded-xl text-base" disabled={!canProceedDelivery} onClick={goNext}>
+              Continuar para Pagamento
+            </Button>
+          </div>
+        )}
+
+        {/* Step 4: Payment + Confirm */}
+        {step === "payment" && (
+          <div className="space-y-4">
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <CreditCard className="h-4 w-4" /> Forma de Pagamento
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {PAYMENT_OPTIONS.map((pm) => (
+                  <Label
+                    key={pm.id}
+                    htmlFor={`pay-${pm.id}`}
+                    className={`flex cursor-pointer items-center gap-3 rounded-lg border-2 p-3 transition-colors ${
+                      selectedPayment === pm.id ? "border-primary bg-primary/5" : "border-border"
+                    }`}
+                  >
+                    <RadioGroup value={selectedPayment} onValueChange={setSelectedPayment}>
+                      <RadioGroupItem value={pm.id} id={`pay-${pm.id}`} />
+                    </RadioGroup>
+                    <span className="text-lg">{pm.icon}</span>
+                    <span className="text-sm font-medium">{pm.name}</span>
+                  </Label>
+                ))}
+                {selectedPayment === "dinheiro" && (
+                  <div className="mt-3 space-y-1.5">
+                    <Label htmlFor="change">Troco para</Label>
+                    <Input id="change" placeholder="R$ 50,00 (opcional)" value={changeFor} onChange={(e) => setChangeFor(e.target.value)} maxLength={10} />
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Review summary */}
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base">Resumo Final</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Cliente</span>
+                  <span>{name || (isTableOrder ? `Mesa ${tableNumber}` : "—")}</span>
+                </div>
+                {phone && (
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Telefone</span>
+                    <span>{phone}</span>
+                  </div>
+                )}
                 {isTableOrder ? (
-                  <>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Local</span>
-                      <span className="font-medium flex items-center gap-1">
-                        <UtensilsCrossed className="h-3 w-3" />
-                        Mesa {tableNumber}
-                      </span>
-                    </div>
-                    {tableCustomerName.trim() && (
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">Cliente</span>
-                        <span>{tableCustomerName}</span>
-                      </div>
-                    )}
-                  </>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Local</span>
+                    <span className="flex items-center gap-1"><UtensilsCrossed className="h-3 w-3" /> Mesa {tableNumber}</span>
+                  </div>
                 ) : (
-                  <>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Entrega</span>
-                      <span>{deliveryType === "pickup" ? "Retirada no local" : `${street}, ${number} - ${neighborhood}`}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Contato</span>
-                      <span>{phone}</span>
-                    </div>
-                  </>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Entrega</span>
+                    <span className="text-right max-w-[200px]">
+                      {deliveryType === "pickup" ? "Retirada no local" : `${street}, ${number} - ${neighborhood}`}
+                    </span>
+                  </div>
                 )}
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Pagamento</span>
                   <span>{PAYMENT_OPTIONS.find((p) => p.id === selectedPayment)?.name}</span>
                 </div>
-                {tableNotes.trim() && (
+                {notes.trim() && (
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Observação</span>
-                    <span className="text-right max-w-[200px]">{tableNotes}</span>
+                    <span className="text-muted-foreground">Obs</span>
+                    <span className="text-right max-w-[200px]">{notes}</span>
                   </div>
                 )}
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardContent className="py-4 space-y-2 text-sm">
+                <Separator />
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Subtotal</span>
                   <span>R$ {subtotal.toFixed(2)}</span>
                 </div>
-                {!isTableOrder && (
+                {!isTableOrder && deliveryFee > 0 && (
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Taxa de entrega</span>
-                    <span>{deliveryFee === 0 ? "Grátis" : `R$ ${deliveryFee.toFixed(2)}`}</span>
+                    <span>R$ {deliveryFee.toFixed(2)}</span>
                   </div>
                 )}
                 {couponDiscount > 0 && (
                   <div className="flex justify-between text-success">
-                    <span className="flex items-center gap-1">
-                      <Tag className="h-3 w-3" />
-                      Cupom ({appliedCoupon?.code})
-                    </span>
+                    <span className="flex items-center gap-1"><Tag className="h-3 w-3" /> Cupom ({appliedCoupon?.code})</span>
                     <span>-R$ {couponDiscount.toFixed(2)}</span>
                   </div>
                 )}
-                <Separator />
                 <div className="flex justify-between text-lg font-bold">
                   <span>Total</span>
                   <span className="text-primary">R$ {total.toFixed(2)}</span>
@@ -634,8 +672,25 @@ export default function CheckoutPage() {
             </Card>
 
             <Button className="w-full h-14 rounded-xl text-base font-bold" onClick={handleFinalize} disabled={submitting}>
-              {submitting ? "Enviando..." : `Confirmar Pedido • R$ ${total.toFixed(2)}`}
+              {submitting ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Enviando...
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="mr-2 h-5 w-5" />
+                  Confirmar Pedido • R$ {total.toFixed(2)}
+                </>
+              )}
             </Button>
+
+            {storePhone && (
+              <p className="text-center text-xs text-muted-foreground flex items-center justify-center gap-1">
+                <MessageCircle className="h-3 w-3" />
+                Ao confirmar, o pedido será enviado via WhatsApp para a loja
+              </p>
+            )}
           </div>
         )}
       </div>
