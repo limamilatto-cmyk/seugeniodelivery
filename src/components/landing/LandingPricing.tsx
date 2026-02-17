@@ -7,7 +7,7 @@ const plans = [
   {
     name: "Profissional",
     description: "Tudo que você precisa para vender mais",
-    price: "99,99",
+    price: "99,90",
     period: "/mês",
     features: [
       "Cardápio digital ilimitado",
