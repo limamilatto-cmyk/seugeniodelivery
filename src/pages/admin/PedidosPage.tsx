@@ -22,6 +22,7 @@ import { OrderListItem } from "@/components/admin/orders/OrderListItem";
 import { OrderDetailPanel } from "@/components/admin/orders/OrderDetailPanel";
 import { CustomerListPanel } from "@/components/admin/orders/CustomerListPanel";
 import { OrderEditDialog } from "@/components/admin/orders/OrderEditDialog";
+import { OrderAddItemsDialog } from "@/components/admin/orders/OrderAddItemsDialog";
 
 interface StoreMotoboy {
   id: string;
@@ -77,6 +78,7 @@ export default function PedidosPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [viewMode, setViewMode] = useState<"active" | "history" | "customers">("active");
   const [editingOrder, setEditingOrder] = useState<StoreOrder | null>(null);
+  const [addingItemsOrder, setAddingItemsOrder] = useState<StoreOrder | null>(null);
   const [dateFrom, setDateFrom] = useState<Date | undefined>(undefined);
   const [dateTo, setDateTo] = useState<Date | undefined>(undefined);
   const [currentPage, setCurrentPage] = useState(1);
@@ -328,6 +330,30 @@ export default function PedidosPage() {
       toast({ title: "Erro ao editar pedido", description: error.message, variant: "destructive" });
     } else {
       toast({ title: "Pedido atualizado!" });
+      fetchOrders();
+    }
+  };
+
+  const handleAddItems = async (order: StoreOrder, newItems: any[]) => {
+    if (newItems.length === 0) return;
+    const updatedItems = [...(order.items as any[]), ...newItems];
+    const addedSubtotal = newItems.reduce((sum, i) => sum + i.price * i.qty, 0);
+    const newSubtotal = order.subtotal + addedSubtotal;
+    const newTotal = newSubtotal + order.delivery_fee - order.discount;
+
+    const { error } = await supabase
+      .from("store_orders")
+      .update({
+        items: updatedItems,
+        subtotal: newSubtotal,
+        total: newTotal,
+      })
+      .eq("id", order.id);
+
+    if (error) {
+      toast({ title: "Erro ao adicionar itens", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Itens adicionados ao pedido!" });
       fetchOrders();
     }
   };
@@ -725,6 +751,7 @@ export default function PedidosPage() {
               onAssignMotoboy={handleAssignMotoboy}
               onSendWhatsApp={handleSendWhatsApp}
               onEditOrder={(order) => setEditingOrder(order)}
+              onAddItems={(order) => setAddingItemsOrder(order)}
             />
           ) : (
             <div className="rounded-xl border bg-card shadow-sm flex flex-col items-center justify-center h-64 text-muted-foreground">
@@ -756,6 +783,7 @@ export default function PedidosPage() {
                 onAssignMotoboy={handleAssignMotoboy}
                 onSendWhatsApp={handleSendWhatsApp}
                 onEditOrder={(order) => setEditingOrder(order)}
+                onAddItems={(order) => setAddingItemsOrder(order)}
               />
             </div>
           </div>
@@ -770,6 +798,17 @@ export default function PedidosPage() {
         onOpenChange={(open) => { if (!open) setEditingOrder(null); }}
         onSave={handleEditOrder}
       />
+
+      {store && (
+        <OrderAddItemsDialog
+          storeId={store.id}
+          open={!!addingItemsOrder}
+          onOpenChange={(open) => { if (!open) setAddingItemsOrder(null); }}
+          onConfirm={(items) => {
+            if (addingItemsOrder) handleAddItems(addingItemsOrder, items);
+          }}
+        />
+      )}
     </div>
   );
 }
