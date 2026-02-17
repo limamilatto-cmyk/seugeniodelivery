@@ -29,6 +29,8 @@ import {
   Filter,
   FileDown,
   Palette,
+  Bell,
+  BellOff,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { jsPDF } from "jspdf";
@@ -56,6 +58,14 @@ interface TableOrder {
   items: any[];
 }
 
+interface TableCall {
+  id: string;
+  table_id: string;
+  table_number: number;
+  status: string;
+  created_at: string;
+}
+
 export default function MesasPage() {
   const { store } = useOutletContext<{ store: CurrentStore }>();
   const { toast } = useToast();
@@ -70,6 +80,7 @@ export default function MesasPage() {
   const [transferFrom, setTransferFrom] = useState<StoreTable | null>(null);
   const [qrFgColor, setQrFgColor] = useState(() => localStorage.getItem("qr-fg-color") || "#1a3a6b");
   const [qrBgColor, setQrBgColor] = useState(() => localStorage.getItem("qr-bg-color") || "#ffffff");
+  const [tableCalls, setTableCalls] = useState<TableCall[]>([]);
 
   const baseUrl = window.location.origin;
 
@@ -103,7 +114,33 @@ export default function MesasPage() {
 
   useEffect(() => { fetchTables(); }, [fetchTables]);
 
-  // Realtime — table status changes
+  // Fetch pending waiter calls
+  const fetchCalls = useCallback(async () => {
+    if (!store) return;
+    const { data } = await supabase
+      .from("table_calls" as any)
+      .select("*")
+      .eq("store_id", store.id)
+      .eq("status", "pending")
+      .order("created_at", { ascending: true });
+    setTableCalls((data || []) as unknown as TableCall[]);
+  }, [store]);
+
+  useEffect(() => { fetchCalls(); }, [fetchCalls]);
+
+  const handleDismissCall = async (callId: string) => {
+    await supabase.from("table_calls" as any).update({ status: "answered" }).eq("id", callId);
+    setTableCalls((prev) => prev.filter((c) => c.id !== callId));
+  };
+
+  const handleDismissAllCalls = async () => {
+    if (tableCalls.length === 0) return;
+    const ids = tableCalls.map((c) => c.id);
+    await supabase.from("table_calls" as any).update({ status: "answered" }).in("id", ids);
+    setTableCalls([]);
+  };
+
+  // Realtime — table status changes + waiter calls
   useEffect(() => {
     if (!store) return;
     const channel = supabase
@@ -111,7 +148,6 @@ export default function MesasPage() {
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "store_tables", filter: `store_id=eq.${store.id}` }, (payload) => {
         const updated = payload.new as any;
         const old = payload.old as any;
-        // Play sound when a table goes from free to occupied (new order)
         if (old.status === "free" && updated.status === "occupied") {
           playOrderNotificationSound();
           toast({ title: "🔔 Novo pedido na mesa!", description: `Mesa ${updated.number} recebeu um pedido.` });
@@ -120,9 +156,15 @@ export default function MesasPage() {
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "store_tables", filter: `store_id=eq.${store.id}` }, () => fetchTables())
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "store_tables", filter: `store_id=eq.${store.id}` }, () => fetchTables())
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "table_calls", filter: `store_id=eq.${store.id}` }, (payload) => {
+        const call = payload.new as any;
+        playOrderNotificationSound();
+        toast({ title: "🔔 Garçom chamado!", description: `Mesa ${call.table_number} está chamando o garçom.` });
+        fetchCalls();
+      })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [store, fetchTables, toast]);
+  }, [store, fetchTables, fetchCalls, toast]);
 
   const handleAddTables = async () => {
     if (!store || newTableCount < 1) return;
@@ -473,6 +515,56 @@ export default function MesasPage() {
           <Button variant="ghost" size="sm" className="ml-auto" onClick={() => setTransferFrom(null)}>
             Cancelar
           </Button>
+        </div>
+      )}
+
+      {/* Waiter calls */}
+      {tableCalls.length > 0 && (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Bell className="h-5 w-5 text-warning animate-bounce" />
+              <span className="text-sm font-bold text-warning">
+                {tableCalls.length} {tableCalls.length === 1 ? "chamada" : "chamadas"} de garçom
+              </span>
+            </div>
+            {tableCalls.length > 1 && (
+              <Button variant="ghost" size="sm" className="text-xs gap-1" onClick={handleDismissAllCalls}>
+                <BellOff className="h-3.5 w-3.5" />
+                Dispensar todas
+              </Button>
+            )}
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
+            {tableCalls.map((call) => (
+              <div
+                key={call.id}
+                className="flex items-center justify-between rounded-lg border border-warning/50 bg-warning/10 px-4 py-3 animate-pulse"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-warning/20 font-display text-lg font-bold text-warning">
+                    {call.table_number}
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold">Mesa {call.table_number}</p>
+                    <p className="text-xs text-muted-foreground">
+                      <Clock className="inline h-3 w-3 mr-0.5" />
+                      {getElapsedTime(call.created_at)}
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="text-xs border-warning/40 text-warning hover:bg-warning/20"
+                  onClick={() => handleDismissCall(call.id)}
+                >
+                  <BellOff className="mr-1 h-3 w-3" />
+                  Atender
+                </Button>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 

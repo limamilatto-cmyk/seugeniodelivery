@@ -1124,6 +1124,48 @@ export type Database = {
         }
         Relationships: []
       }
+      table_calls: {
+        Row: {
+          created_at: string
+          id: string
+          status: string
+          store_id: string
+          table_id: string
+          table_number: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          status?: string
+          store_id: string
+          table_id: string
+          table_number: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          status?: string
+          store_id?: string
+          table_id?: string
+          table_number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "table_calls_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "table_calls_table_id_fkey"
+            columns: ["table_id"]
+            isOneToOne: false
+            referencedRelation: "store_tables"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tasks: {
         Row: {
           completed_at: string | null
