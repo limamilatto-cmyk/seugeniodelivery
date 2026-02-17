@@ -82,6 +82,7 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
   const [loading, setLoading] = useState(true);
   const [newSizeName, setNewSizeName] = useState("");
   const [collapsedCats, setCollapsedCats] = useState<Set<string>>(new Set());
+  const [savedPrices, setSavedPrices] = useState<Map<string, string>>(new Map());
   const [newAddonName, setNewAddonName] = useState("");
   const [newAddonPrice, setNewAddonPrice] = useState("");
   const [newAddonCategoryId, setNewAddonCategoryId] = useState("");
@@ -757,38 +758,44 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
                             {sizes.filter((s) => s.is_active).map((size) => {
                               const price = getPrice(product.id, size.id);
                               const numPrice = parseFloat(price) || 0;
+                              const key = `${product.id}__${size.id}`;
                               const isEnabled = numPrice > 0;
                               return (
                                 <TableCell key={size.id} className="text-center">
                                   <div className="flex flex-col items-center gap-1">
-                                    {isEnabled ? (
-                                      <>
-                                        <div className="flex items-center gap-1 justify-center">
-                                          <span className="text-xs text-muted-foreground">R$</span>
-                                          <Input
-                                            type="number"
-                                            step="0.01"
-                                            min="0"
-                                            className="h-8 w-20 text-center text-sm"
-                                            value={price}
-                                            placeholder="0.00"
-                                            onChange={(e) => handlePriceChange(product.id, size.id, e.target.value)}
-                                            onBlur={() => {}} />
-                                        </div>
-                                        <button
-                                          onClick={() => handlePriceChange(product.id, size.id, "0")}
-                                          className="text-[10px] text-muted-foreground hover:text-destructive transition-colors"
-                                        >
-                                          Ocultar
-                                        </button>
-                                      </>
-                                    ) : (
-                                      <button
-                                        onClick={() => handlePriceChange(product.id, size.id, "1")}
-                                        className="text-[10px] text-muted-foreground hover:text-primary transition-colors border border-dashed border-muted-foreground/30 rounded-md px-3 py-1.5 hover:border-primary/50"
-                                      >
-                                        + Ativar
-                                      </button>
+                                    <Switch
+                                      checked={isEnabled}
+                                      onCheckedChange={async (checked) => {
+                                        if (!checked) {
+                                          // Save current price before hiding
+                                          if (numPrice > 0) {
+                                            setSavedPrices((prev) => new Map(prev).set(key, price));
+                                          }
+                                          handlePriceChange(product.id, size.id, "0");
+                                        } else {
+                                          // Restore saved price
+                                          const restored = savedPrices.get(key) || "1";
+                                          handlePriceChange(product.id, size.id, restored);
+                                        }
+                                      }}
+                                      className="scale-75"
+                                    />
+                                    {isEnabled && (
+                                      <div className="flex items-center gap-1 justify-center">
+                                        <span className="text-xs text-muted-foreground">R$</span>
+                                        <Input
+                                          type="number"
+                                          step="0.01"
+                                          min="0"
+                                          className="h-8 w-20 text-center text-sm"
+                                          value={price}
+                                          placeholder="0.00"
+                                          onChange={(e) => handlePriceChange(product.id, size.id, e.target.value)}
+                                          onBlur={() => {}} />
+                                      </div>
+                                    )}
+                                    {!isEnabled && (
+                                      <span className="text-[10px] text-muted-foreground">Oculto</span>
                                     )}
                                   </div>
                                 </TableCell>
