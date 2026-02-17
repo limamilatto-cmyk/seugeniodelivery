@@ -57,6 +57,13 @@ interface CategoryAddon {
   category_id: string;
 }
 
+interface DeliveryZone {
+  id: string;
+  name: string;
+  fee: number;
+  estimated_time: string | null;
+}
+
 // Half-and-half selection state
 interface HalfHalfState {
   firstFlavor: PizzaProduct & { price: number };
@@ -94,6 +101,8 @@ export default function PDVPage() {
   const [notes, setNotes] = useState("");
   const [address, setAddress] = useState("");
   const [deliveryFee, setDeliveryFee] = useState(0);
+  const [deliveryZones, setDeliveryZones] = useState<DeliveryZone[]>([]);
+  const [selectedZoneId, setSelectedZoneId] = useState<string | null>(null);
   const [orderCompleted, setOrderCompleted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -234,6 +243,15 @@ export default function PDVPage() {
         setBordas((bordasData || []) as CategoryAddon[]);
         if (sizes.length > 0) setSelectedPizzaSize(sizes[0].id);
       }
+
+      // Fetch delivery zones
+      const { data: zonesData } = await supabase
+        .from("store_delivery_zones")
+        .select("id, name, fee, estimated_time")
+        .eq("store_id", store.id)
+        .eq("is_active", true)
+        .order("name");
+      setDeliveryZones((zonesData || []) as DeliveryZone[]);
 
       setLoadingProducts(false);
     };
@@ -446,6 +464,7 @@ export default function PDVPage() {
       setPhone("");
       setAddress("");
       setDeliveryFee(0);
+      setSelectedZoneId(null);
       setNotes("");
       setPaymentMethod("dinheiro");
       setOrigin("pdv");
@@ -846,6 +865,36 @@ export default function PDVPage() {
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-primary">
                     <Truck className="h-3.5 w-3.5" /> Dados da Entrega
                   </div>
+                  {deliveryZones.length > 0 && (
+                    <div>
+                      <label className="text-xs font-medium text-muted-foreground">Zona / Bairro</label>
+                      <Select
+                        value={selectedZoneId || "manual"}
+                        onValueChange={(v) => {
+                          if (v === "manual") {
+                            setSelectedZoneId(null);
+                            setDeliveryFee(0);
+                          } else {
+                            setSelectedZoneId(v);
+                            const zone = deliveryZones.find((z) => z.id === v);
+                            if (zone) setDeliveryFee(zone.fee);
+                          }
+                        }}
+                      >
+                        <SelectTrigger className="h-9 text-sm">
+                          <SelectValue placeholder="Selecione a zona" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {deliveryZones.map((z) => (
+                            <SelectItem key={z.id} value={z.id}>
+                              {z.name} — R$ {z.fee.toFixed(2)}{z.estimated_time ? ` (${z.estimated_time})` : ""}
+                            </SelectItem>
+                          ))}
+                          <SelectItem value="manual">✏️ Informar manualmente</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
                   <div>
                     <label className="text-xs font-medium text-muted-foreground">Endereço *</label>
                     <div className="relative">
@@ -855,7 +904,18 @@ export default function PDVPage() {
                   </div>
                   <div>
                     <label className="text-xs font-medium text-muted-foreground">Taxa de Entrega (R$)</label>
-                    <Input type="number" min="0" step="0.5" placeholder="0.00" className="h-9 text-sm" value={deliveryFee || ""} onChange={(e) => setDeliveryFee(Number(e.target.value) || 0)} />
+                    <Input
+                      type="number"
+                      min="0"
+                      step="0.5"
+                      placeholder="0.00"
+                      className="h-9 text-sm"
+                      value={deliveryFee || ""}
+                      onChange={(e) => {
+                        setDeliveryFee(Number(e.target.value) || 0);
+                        setSelectedZoneId(null);
+                      }}
+                    />
                   </div>
                 </div>
               )}
