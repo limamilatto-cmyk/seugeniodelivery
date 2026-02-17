@@ -23,6 +23,7 @@ interface PizzaSize {
   name: string;
   sort_order: number;
   is_active: boolean;
+  max_flavors: number;
 }
 
 interface ProductPrice {
@@ -245,18 +246,45 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
               Nenhum tamanho cadastrado. Adicione tamanhos como Média, Família, Maracanã.
             </p> :
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-3">
               {sizes.map((size) =>
             <div
               key={size.id}
-              className={`flex items-center gap-2 rounded-lg border px-3 py-2 transition-colors ${
+              className={`flex flex-col gap-2 rounded-lg border px-3 py-2 transition-colors ${
               size.is_active ? "border-primary bg-primary/5" : "border-border opacity-50"}`
               }>
-
+              <div className="flex items-center gap-2">
                   <span className="font-medium text-sm">{size.name}</span>
                   <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">
                     {prices.filter((p) => p.size_id === size.id && p.price > 0).length}/{pizzaProducts.length}
                   </span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[10px] text-muted-foreground whitespace-nowrap">Sabores:</span>
+                <div className="flex gap-0.5">
+                  {[1, 2, 3, 4].map((n) => (
+                    <button
+                      key={n}
+                      onClick={async () => {
+                        await supabase
+                          .from("store_pizza_sizes")
+                          .update({ max_flavors: n })
+                          .eq("id", size.id);
+                        setSizes((prev) =>
+                          prev.map((s) => s.id === size.id ? { ...s, max_flavors: n } : s)
+                        );
+                      }}
+                      className={`h-6 w-6 rounded text-[10px] font-bold transition-colors ${
+                        size.max_flavors === n
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-muted text-muted-foreground hover:bg-muted/80"
+                      }`}
+                    >
+                      {n}
+                    </button>
+                  ))}
+                </div>
+              </div>
                   <Popover>
                     <PopoverTrigger asChild>
                       <Button

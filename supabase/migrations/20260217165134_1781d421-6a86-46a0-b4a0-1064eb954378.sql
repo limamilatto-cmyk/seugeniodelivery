@@ -1,0 +1,1 @@
+ALTER TABLE public.store_pizza_sizes ADD COLUMN max_flavors integer NOT NULL DEFAULT 1;

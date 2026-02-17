@@ -729,6 +729,7 @@ export type Database = {
           created_at: string
           id: string
           is_active: boolean
+          max_flavors: number
           name: string
           sort_order: number
           store_id: string
@@ -737,6 +738,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          max_flavors?: number
           name: string
           sort_order?: number
           store_id: string
@@ -745,6 +747,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean
+          max_flavors?: number
           name?: string
           sort_order?: number
           store_id?: string
