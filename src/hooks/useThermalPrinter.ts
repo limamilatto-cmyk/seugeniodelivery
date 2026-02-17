@@ -190,9 +190,9 @@ export function useThermalPrinter() {
 
   const disconnect = useCallback(async () => {
     setState({
-      connected: true,
+      connected: false,
       connecting: false,
-      printerInfo: { name: "Driver do Sistema" },
+      printerInfo: null,
       error: null,
     });
     await savePrinterPreference("Driver do Sistema", false);
