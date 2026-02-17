@@ -22,6 +22,7 @@ import {
   ClipboardList,
   User,
   MessageCircle,
+  Copy,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -615,7 +616,17 @@ export default function CheckoutPage() {
                     {pixKey && (
                       <div className="space-y-1">
                         <p className="text-xs text-muted-foreground">Chave PIX:</p>
-                        <p className="font-mono text-sm font-bold bg-background rounded-lg px-3 py-2 select-all border">{pixKey}</p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard.writeText(pixKey);
+                            toast({ title: "Chave PIX copiada!" });
+                          }}
+                          className="w-full flex items-center justify-between font-mono text-sm font-bold bg-background rounded-lg px-3 py-2 border hover:bg-accent transition-colors text-left"
+                        >
+                          <span className="break-all">{pixKey}</span>
+                          <Copy className="h-4 w-4 ml-2 shrink-0 text-muted-foreground" />
+                        </button>
                       </div>
                     )}
                     {pixQrcodeUrl && (
