@@ -41,6 +41,7 @@ interface CheckoutCartItem {
   addons?: { id: string; name: string; price: number; qty: number }[];
   addonsTotal?: number;
   secondFlavor?: { id: string; name: string; price: number; emoji: string | null };
+  category?: string;
 }
 
 const PAYMENT_OPTIONS = [
@@ -223,6 +224,7 @@ export default function CheckoutPage() {
       emoji: ci.emoji,
       addons: ci.addons || [],
       secondFlavor: ci.secondFlavor || null,
+      category: ci.category || null,
     }));
 
     const orderId = crypto.randomUUID();

@@ -78,6 +78,7 @@ interface CartItem {
   addonsTotal: number;
   secondFlavor?: SecondFlavor;
   sizeName?: string;
+  category?: string;
 }
 export default function StorePage() {
   const {
@@ -221,6 +222,7 @@ export default function StorePage() {
         addonsTotal,
         secondFlavor,
         sizeName: selectedSize?.name,
+        category: product.category_name || undefined,
       }];
     });
   };
