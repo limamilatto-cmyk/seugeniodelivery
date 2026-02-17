@@ -1,4 +1,4 @@
-import { Navigate, Outlet, Link, useLocation } from "react-router-dom";
+import { Navigate, Outlet, Link, useLocation, useNavigate } from "react-router-dom";
 import { WhatsAppFab } from "@/components/WhatsAppFab";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AdminSidebar } from "./AdminSidebar";
@@ -6,14 +6,17 @@ import { PrinterStatus } from "./PrinterStatus";
 import { PageTransition } from "./PageTransition";
 import { useCurrentStore } from "@/hooks/useCurrentStore";
 import { Button } from "@/components/ui/button";
-import { Shield, X, ExternalLink } from "lucide-react";
+import { Shield, X, ExternalLink, Bell, CreditCard } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { usePendingTableCallsData } from "@/hooks/usePendingTableCalls";
 
 export function AdminLayout() {
   const { store, loading, hasStore, isOverride, clearOverride, refetch } = useCurrentStore();
   const { toast } = useToast();
+  const navigate = useNavigate();
+  const pendingCalls = usePendingTableCallsData();
 
   const toggleStoreActive = async () => {
     if (!store) return;
@@ -72,6 +75,21 @@ export function AdminLayout() {
           )}
           <header className="sticky top-0 z-10 flex h-14 items-center gap-4 border-b bg-background/80 px-6 backdrop-blur-sm">
             <SidebarTrigger />
+            {pendingCalls.length > 0 && (
+              <button
+                onClick={() => navigate("/admin/mesas")}
+                className="flex items-center gap-2 rounded-full bg-destructive px-3 py-1.5 text-xs font-semibold text-destructive-foreground animate-pulse"
+              >
+                {pendingCalls[0].type === "payment" ? (
+                  <CreditCard className="h-3.5 w-3.5" />
+                ) : (
+                  <Bell className="h-3.5 w-3.5" />
+                )}
+                {pendingCalls.length === 1
+                  ? `Mesa ${pendingCalls[0].table_number} ${pendingCalls[0].type === "payment" ? "quer pagar" : "chamando"}`
+                  : `${pendingCalls.length} chamadas pendentes`}
+              </button>
+            )}
             {store && (
               <span className="text-sm text-muted-foreground">
                 /{store.slug}
