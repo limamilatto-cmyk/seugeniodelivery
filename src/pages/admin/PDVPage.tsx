@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { ShoppingBag, Plus, Minus, Search, Trash2, User, Phone, Check, PackageOpen, Maximize, Minimize } from "lucide-react";
+import { ShoppingBag, Plus, Minus, Search, Trash2, User, Phone, Check, PackageOpen, Maximize, Minimize, Pizza } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
@@ -23,6 +23,29 @@ interface PDVProduct {
 interface PDVCartItem {
   product: PDVProduct;
   qty: number;
+  sizeName?: string;
+  itemKey: string; // unique key for cart (productId or productId__sizeId)
+}
+
+interface PizzaSize {
+  id: string;
+  name: string;
+  sort_order: number;
+}
+
+interface PizzaProduct {
+  id: string;
+  name: string;
+  emoji: string | null;
+  image_url: string | null;
+  category_name: string;
+  category_id: string | null;
+}
+
+interface ProductPrice {
+  product_id: string;
+  size_id: string;
+  price: number;
 }
 
 type PaymentMethod = "dinheiro" | "pix" | "credito" | "debito";
@@ -40,6 +63,9 @@ export default function PDVPage() {
   const { toast } = useToast();
 
   const [products, setProducts] = useState<PDVProduct[]>([]);
+  const [pizzaProducts, setPizzaProducts] = useState<PizzaProduct[]>([]);
+  const [pizzaSizes, setPizzaSizes] = useState<PizzaSize[]>([]);
+  const [pizzaPrices, setPizzaPrices] = useState<ProductPrice[]>([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("Todos");
@@ -52,6 +78,8 @@ export default function PDVPage() {
   const [orderCompleted, setOrderCompleted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [showPizzas, setShowPizzas] = useState(false);
+  const [selectedPizzaSize, setSelectedPizzaSize] = useState<string | null>(null);
 
   const toggleFullscreen = useCallback(() => {
     if (!document.fullscreenElement) {
@@ -73,35 +101,84 @@ export default function PDVPage() {
       return;
     }
 
-    const fetchProducts = async () => {
+    const fetchAll = async () => {
       setLoadingProducts(true);
-      const { data, error } = await supabase
+
+      // Fetch categories to know which are pizza (allow_half)
+      const { data: categoriesData } = await supabase
+        .from("store_categories")
+        .select("id, name, allow_half")
+        .eq("store_id", store.id)
+        .eq("is_active", true);
+
+      const pizzaCatIds = new Set(
+        (categoriesData || []).filter((c: any) => c.allow_half).map((c: any) => c.id)
+      );
+      const catNameMap = new Map(
+        (categoriesData || []).map((c: any) => [c.id, c.name])
+      );
+
+      // Fetch all active products
+      const { data: allProducts } = await supabase
         .from("store_products")
-        .select("id, name, price, emoji, image_url, category_id, store_categories(name)")
+        .select("id, name, price, emoji, image_url, category_id")
         .eq("store_id", store.id)
         .eq("is_active", true)
         .order("sort_order");
 
-      if (error) {
-        console.error("Error fetching products:", error);
-        setLoadingProducts(false);
-        return;
+      const regularProducts: PDVProduct[] = [];
+      const pizzaProds: PizzaProduct[] = [];
+
+      (allProducts || []).forEach((p: any) => {
+        if (p.category_id && pizzaCatIds.has(p.category_id)) {
+          pizzaProds.push({
+            id: p.id,
+            name: p.name,
+            emoji: p.emoji || "🍕",
+            image_url: p.image_url || null,
+            category_name: catNameMap.get(p.category_id) || "Pizza",
+            category_id: p.category_id,
+          });
+        } else {
+          regularProducts.push({
+            id: p.id,
+            name: p.name,
+            price: Number(p.price),
+            emoji: p.emoji || "🍽️",
+            image_url: p.image_url || null,
+            category_name: catNameMap.get(p.category_id) || "Sem categoria",
+          });
+        }
+      });
+
+      setProducts(regularProducts);
+      setPizzaProducts(pizzaProds);
+
+      // Fetch pizza sizes and prices
+      if (pizzaProds.length > 0) {
+        const [{ data: sizesData }, { data: pricesData }] = await Promise.all([
+          supabase
+            .from("store_pizza_sizes")
+            .select("id, name, sort_order")
+            .eq("store_id", store.id)
+            .eq("is_active", true)
+            .order("sort_order"),
+          supabase
+            .from("store_product_prices")
+            .select("product_id, size_id, price")
+            .eq("store_id", store.id),
+        ]);
+
+        const sizes = (sizesData || []) as PizzaSize[];
+        setPizzaSizes(sizes);
+        setPizzaPrices((pricesData || []) as ProductPrice[]);
+        if (sizes.length > 0) setSelectedPizzaSize(sizes[0].id);
       }
 
-      const mapped: PDVProduct[] = (data || []).map((p: any) => ({
-        id: p.id,
-        name: p.name,
-        price: Number(p.price),
-        emoji: p.emoji || "🍽️",
-        image_url: p.image_url || null,
-        category_name: p.store_categories?.name || "Sem categoria",
-      }));
-
-      setProducts(mapped);
       setLoadingProducts(false);
     };
 
-    fetchProducts();
+    fetchAll();
   }, [store]);
 
   const categories = useMemo(() => {
@@ -110,33 +187,62 @@ export default function PDVPage() {
   }, [products]);
 
   const filtered = useMemo(() => {
+    if (showPizzas) {
+      if (!selectedPizzaSize) return [];
+      const priceMap = new Map<string, number>();
+      pizzaPrices.forEach((p) => priceMap.set(`${p.product_id}__${p.size_id}`, p.price));
+      
+      return pizzaProducts
+        .filter((p) => {
+          const price = priceMap.get(`${p.id}__${selectedPizzaSize}`) || 0;
+          if (price <= 0) return false;
+          if (search) return p.name.toLowerCase().includes(search.toLowerCase());
+          return true;
+        })
+        .map((p) => ({
+          ...p,
+          price: priceMap.get(`${p.id}__${selectedPizzaSize}`) || 0,
+        }));
+    }
     return products.filter((p) => {
       const matchCategory = selectedCategory === "Todos" || p.category_name === selectedCategory;
       const matchSearch = p.name.toLowerCase().includes(search.toLowerCase());
       return matchCategory && matchSearch;
     });
-  }, [products, search, selectedCategory]);
+  }, [products, pizzaProducts, pizzaPrices, search, selectedCategory, showPizzas, selectedPizzaSize]);
 
-  const addToCart = (product: PDVProduct) => {
+  const addToCart = (product: { id: string; name: string; price: number; emoji: string | null; image_url: string | null }, sizeName?: string) => {
+    const key = sizeName ? `${product.id}__${sizeName}` : product.id;
+    const pdvProduct: PDVProduct = {
+      id: product.id,
+      name: sizeName ? `${product.name} (${sizeName})` : product.name,
+      price: product.price,
+      emoji: product.emoji || "🍽️",
+      image_url: product.image_url,
+      category_name: "",
+    };
+
     setCart((prev) => {
-      const exists = prev.find((i) => i.product.id === product.id);
-      if (exists) return prev.map((i) => (i.product.id === product.id ? { ...i, qty: i.qty + 1 } : i));
-      return [...prev, { product, qty: 1 }];
+      const exists = prev.find((i) => i.itemKey === key);
+      if (exists) return prev.map((i) => (i.itemKey === key ? { ...i, qty: i.qty + 1 } : i));
+      return [...prev, { product: pdvProduct, qty: 1, sizeName, itemKey: key }];
     });
   };
 
-  const updateQty = (productId: string, delta: number) => {
+  const updateQty = (itemKey: string, delta: number) => {
     setCart((prev) =>
-      prev.map((i) => (i.product.id === productId ? { ...i, qty: i.qty + delta } : i)).filter((i) => i.qty > 0)
+      prev.map((i) => (i.itemKey === itemKey ? { ...i, qty: i.qty + delta } : i)).filter((i) => i.qty > 0)
     );
   };
 
-  const removeFromCart = (productId: string) => {
-    setCart((prev) => prev.filter((i) => i.product.id !== productId));
+  const removeFromCart = (itemKey: string) => {
+    setCart((prev) => prev.filter((i) => i.itemKey !== itemKey));
   };
 
   const subtotal = cart.reduce((sum, i) => sum + i.product.price * i.qty, 0);
   const total = subtotal;
+
+  const selectedSizeName = pizzaSizes.find((s) => s.id === selectedPizzaSize)?.name;
 
   const finalizeSale = async () => {
     if (!store) return;
@@ -216,20 +322,61 @@ export default function PDVPage() {
             <Input placeholder="Buscar produto..." className="pl-10" value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
 
-          {categories.length > 1 && (
-            <div className="flex gap-2 overflow-x-auto pb-1">
-              {categories.map((cat) => (
-                <Button
-                  key={cat}
-                  variant={selectedCategory === cat ? "default" : "outline"}
-                  size="sm"
-                  className="shrink-0 rounded-full"
-                  onClick={() => setSelectedCategory(cat)}
-                >
-                  {cat}
-                </Button>
-              ))}
+          {/* Toggle between regular products and pizzas */}
+          {pizzaProducts.length > 0 && (
+            <div className="flex gap-2">
+              <Button
+                variant={!showPizzas ? "default" : "outline"}
+                size="sm"
+                className="rounded-full gap-1.5"
+                onClick={() => setShowPizzas(false)}
+              >
+                🍽️ Produtos
+              </Button>
+              <Button
+                variant={showPizzas ? "default" : "outline"}
+                size="sm"
+                className="rounded-full gap-1.5"
+                onClick={() => setShowPizzas(true)}
+              >
+                <Pizza className="h-4 w-4" /> Pizzas
+              </Button>
             </div>
+          )}
+
+          {/* Category / Size filters */}
+          {showPizzas ? (
+            pizzaSizes.length > 0 && (
+              <div className="flex gap-2 overflow-x-auto pb-1">
+                {pizzaSizes.map((size) => (
+                  <Button
+                    key={size.id}
+                    variant={selectedPizzaSize === size.id ? "default" : "outline"}
+                    size="sm"
+                    className="shrink-0 rounded-full"
+                    onClick={() => setSelectedPizzaSize(size.id)}
+                  >
+                    {size.name}
+                  </Button>
+                ))}
+              </div>
+            )
+          ) : (
+            categories.length > 1 && (
+              <div className="flex gap-2 overflow-x-auto pb-1">
+                {categories.map((cat) => (
+                  <Button
+                    key={cat}
+                    variant={selectedCategory === cat ? "default" : "outline"}
+                    size="sm"
+                    className="shrink-0 rounded-full"
+                    onClick={() => setSelectedCategory(cat)}
+                  >
+                    {cat}
+                  </Button>
+                ))}
+              </div>
+            )
           )}
 
           {loadingProducts ? (
@@ -240,19 +387,16 @@ export default function PDVPage() {
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <PackageOpen className="h-12 w-12 text-muted-foreground/30" />
               <p className="mt-4 text-lg font-medium text-muted-foreground">
-                {products.length === 0 ? "Nenhum produto cadastrado" : "Nenhum produto encontrado"}
+                {showPizzas ? "Nenhum sabor disponível neste tamanho" : products.length === 0 ? "Nenhum produto cadastrado" : "Nenhum produto encontrado"}
               </p>
-              {products.length === 0 && (
-                <p className="text-sm text-muted-foreground">Cadastre produtos em Produtos para usar o PDV</p>
-              )}
             </div>
           ) : (
             <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-              {filtered.map((p) => (
+              {filtered.map((p: any) => (
                 <Card
-                  key={p.id}
+                  key={showPizzas ? `${p.id}__${selectedPizzaSize}` : p.id}
                   className="cursor-pointer transition-all hover:shadow-md hover:border-primary/30 active:scale-[0.98]"
-                  onClick={() => addToCart(p)}
+                  onClick={() => addToCart(p, showPizzas ? selectedSizeName : undefined)}
                 >
                   <CardContent className="p-3 flex items-center gap-3">
                     {p.image_url ? (
@@ -262,7 +406,7 @@ export default function PDVPage() {
                         className="h-12 w-12 rounded-lg object-cover shrink-0"
                       />
                     ) : (
-                      <span className="text-2xl shrink-0">{p.emoji}</span>
+                      <span className="text-2xl shrink-0">{p.emoji || "🍕"}</span>
                     )}
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-medium truncate">{p.name}</div>
@@ -293,7 +437,7 @@ export default function PDVPage() {
               ) : (
                 <div className="space-y-2 max-h-[280px] overflow-y-auto pr-1">
                   {cart.map((item) => (
-                    <div key={item.product.id} className="flex items-center gap-2 rounded-lg border p-2">
+                    <div key={item.itemKey} className="flex items-center gap-2 rounded-lg border p-2">
                       <span className="text-lg">{item.product.emoji}</span>
                       <div className="flex-1 min-w-0">
                         <div className="text-sm font-medium truncate">{item.product.name}</div>
@@ -302,14 +446,14 @@ export default function PDVPage() {
                         </div>
                       </div>
                       <div className="flex items-center gap-1">
-                        <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => updateQty(item.product.id, -1)}>
+                        <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => updateQty(item.itemKey, -1)}>
                           <Minus className="h-3 w-3" />
                         </Button>
                         <span className="w-6 text-center text-sm font-medium">{item.qty}</span>
-                        <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => updateQty(item.product.id, 1)}>
+                        <Button variant="outline" size="icon" className="h-7 w-7" onClick={() => updateQty(item.itemKey, 1)}>
                           <Plus className="h-3 w-3" />
                         </Button>
-                        <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => removeFromCart(item.product.id)}>
+                        <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => removeFromCart(item.itemKey)}>
                           <Trash2 className="h-3 w-3" />
                         </Button>
                       </div>
