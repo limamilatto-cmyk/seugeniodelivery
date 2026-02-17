@@ -228,7 +228,7 @@ export default function AffiliatePage() {
         </div>
         <h1 className="font-display text-3xl font-bold text-foreground mb-2">Programa de Afiliados</h1>
         <p className="text-center text-muted-foreground max-w-md mb-8">
-          Indique o Seu Genio e ganhe <span className="font-bold text-accent">10% de comissão</span> por cada indicação validada.
+          Indique o Seu Genio e ganhe <span className="font-bold text-accent">R$150,00 de comissão</span> por cada indicação validada.
         </p>
 
         <Card className="w-full max-w-md">
