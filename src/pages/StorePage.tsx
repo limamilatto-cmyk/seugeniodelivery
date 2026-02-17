@@ -280,6 +280,18 @@ export default function StorePage() {
                   <p className="text-xs text-muted-foreground">
                     {products.filter(p => p.category_name === catName).length} sabores
                   </p>
+                  {(() => {
+                    const catProducts = products.filter(p => p.category_name === catName);
+                    const minPrice = catProducts.reduce((min, p) => {
+                      const price = p.minSizePrice || p.price;
+                      return price > 0 && (min === 0 || price < min) ? price : min;
+                    }, 0);
+                    return minPrice > 0 ? (
+                      <p className="text-sm font-semibold text-primary mt-0.5">
+                        A partir de R$ {minPrice.toFixed(2)}
+                      </p>
+                    ) : null;
+                  })()}
                 </div>
               </button>
             ))}
