@@ -84,6 +84,15 @@ export default function MesasPage() {
   const [qrFgColor, setQrFgColor] = useState(() => localStorage.getItem("qr-fg-color") || "#1a3a6b");
   const [qrBgColor, setQrBgColor] = useState(() => localStorage.getItem("qr-bg-color") || "#ffffff");
   const [tableCalls, setTableCalls] = useState<TableCall[]>([]);
+  const [callWaiterEnabled, setCallWaiterEnabled] = useState(true);
+  const [callPaymentEnabled, setCallPaymentEnabled] = useState(true);
+
+  useEffect(() => {
+    if (store) {
+      setCallWaiterEnabled((store as any).table_call_waiter ?? true);
+      setCallPaymentEnabled((store as any).table_call_payment ?? true);
+    }
+  }, [store]);
 
   const baseUrl = window.location.origin;
 
@@ -474,9 +483,10 @@ export default function MesasPage() {
         <span className="text-sm font-medium text-muted-foreground">Botões visíveis para o cliente:</span>
         <div className="flex items-center gap-2">
           <Switch
-            checked={(store as any)?.table_call_waiter ?? true}
+            checked={callWaiterEnabled}
             onCheckedChange={async (checked) => {
               if (!store) return;
+              setCallWaiterEnabled(checked);
               await supabase.from("stores").update({ table_call_waiter: checked } as any).eq("id", store.id);
               toast({ title: checked ? "Chamar Garçom ativado" : "Chamar Garçom desativado" });
             }}
@@ -485,9 +495,10 @@ export default function MesasPage() {
         </div>
         <div className="flex items-center gap-2">
           <Switch
-            checked={(store as any)?.table_call_payment ?? true}
+            checked={callPaymentEnabled}
             onCheckedChange={async (checked) => {
               if (!store) return;
+              setCallPaymentEnabled(checked);
               await supabase.from("stores").update({ table_call_payment: checked } as any).eq("id", store.id);
               toast({ title: checked ? "Pagar no Cartão ativado" : "Pagar no Cartão desativado" });
             }}
