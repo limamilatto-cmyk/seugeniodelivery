@@ -17,6 +17,7 @@ interface ProductData {
   emoji: string | null;
   image_url: string | null;
   category_name?: string | null;
+  category_id?: string | null;
   store_id?: string;
 }
 
@@ -64,14 +65,16 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
   const [loading, setLoading] = useState(true);
 
   // Half-and-half pizza state
-  const [flavorMode, setFlavorMode] = useState<1 | 2>(1);
-  const [secondFlavor, setSecondFlavor] = useState<ProductData | null>(null);
+  const [maxFlavors, setMaxFlavors] = useState(1);
+  const [flavorMode, setFlavorMode] = useState(1);
+  const [selectedFlavors, setSelectedFlavors] = useState<ProductData[]>([]);
 
   // Pizza sizes state
   const [pizzaSizes, setPizzaSizes] = useState<PizzaSize[]>([]);
   const [selectedSize, setSelectedSize] = useState<PizzaSize | null>(null);
   const [categoryAddons, setCategoryAddons] = useState<CategoryAddon[]>([]);
   const [selectedCategoryAddons, setSelectedCategoryAddons] = useState<Record<string, boolean>>({});
+  const [sizeCatFlavorsMap, setSizeCatFlavorsMap] = useState<Map<string, number>>(new Map());
 
   const otherPizzas = (sameCategoryProducts || []).filter((p) => p.id !== product.id);
   const showHalfOption = isPizzaCategory && otherPizzas.length > 0;
@@ -92,12 +95,25 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
 
       // Fetch pizza sizes if this is a pizza category
       if (isPizzaCategory && storeId) {
-        const { data: sizesData } = await supabase
-          .from("store_pizza_sizes")
-          .select("id, name")
-          .eq("store_id", storeId)
-          .eq("is_active", true)
-          .order("sort_order");
+        const [{ data: sizesData }, { data: scfData }] = await Promise.all([
+          supabase
+            .from("store_pizza_sizes")
+            .select("id, name, max_flavors")
+            .eq("store_id", storeId)
+            .eq("is_active", true)
+            .order("sort_order"),
+          supabase
+            .from("store_pizza_size_category_flavors")
+            .select("size_id, category_id, max_flavors")
+            .eq("store_id", storeId),
+        ]);
+
+        // Build size-category flavors map: "sizeId__catId" -> max_flavors
+        const scfMap = new Map<string, number>();
+        (scfData || []).forEach((row: any) => {
+          scfMap.set(`${row.size_id}__${row.category_id}`, row.max_flavors);
+        });
+        setSizeCatFlavorsMap(scfMap);
 
         if (sizesData && sizesData.length > 0) {
           // Fetch prices for this product
@@ -114,12 +130,19 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
               id: s.id,
               name: s.name,
               price: priceMap.get(s.id) || product.price,
+              defaultMaxFlavors: s.max_flavors || 1,
             }))
             .filter((s: PizzaSize) => s.price > 0);
 
           setPizzaSizes(mappedSizes);
           if (mappedSizes.length > 0) {
             setSelectedSize(mappedSizes[0]);
+            // Set initial max flavors
+            const catId = product.category_id;
+            const catMax = catId ? scfMap.get(`${mappedSizes[0].id}__${catId}`) : undefined;
+            const mf = catMax ?? (mappedSizes[0] as any).defaultMaxFlavors ?? 1;
+            setMaxFlavors(mf);
+            setFlavorMode(1);
           }
         }
       }
@@ -188,21 +211,37 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
         selected.push({ id: ca.id, name: ca.name, price: ca.price, qty: 1 });
       });
 
+    // Use first extra flavor as secondFlavor for cart compatibility
+    const firstExtra = selectedFlavors.length > 0 ? selectedFlavors[0] : null;
     const sf: SecondFlavor | undefined =
-      flavorMode === 2 && secondFlavor
-        ? { id: secondFlavor.id, name: secondFlavor.name, price: secondFlavor.price, emoji: secondFlavor.emoji }
+      flavorMode > 1 && firstExtra
+        ? { id: firstExtra.id, name: firstExtra.name, price: firstExtra.price, emoji: firstExtra.emoji }
         : undefined;
 
     onAddToCart(product, selected, qty, sf, selectedSize || undefined);
     onClose();
   };
 
+  // Update max flavors when size changes
+  const handleSizeSelect = (size: PizzaSize) => {
+    setSelectedSize(size);
+    const catId = product.category_id;
+    const catMax = catId ? sizeCatFlavorsMap.get(`${size.id}__${catId}`) : undefined;
+    const mf = catMax ?? (size as any).defaultMaxFlavors ?? 1;
+    setMaxFlavors(mf);
+    // Reset flavor mode if current exceeds new max
+    if (flavorMode > mf) {
+      setFlavorMode(1);
+      setSelectedFlavors([]);
+    }
+  };
+
   // Price calculation
   const sizePrice = selectedSize ? selectedSize.price : product.price;
-  const basePrice =
-    flavorMode === 2 && secondFlavor
-      ? Math.max(sizePrice, secondFlavor.price)
-      : sizePrice;
+  const allFlavorPrices = [sizePrice, ...selectedFlavors.map((f) => f.price)];
+  const basePrice = flavorMode > 1 && selectedFlavors.length > 0
+    ? Math.max(...allFlavorPrices)
+    : sizePrice;
 
   const addonsTotal = addons
     .filter((a) => selectedAddons[a.id])
@@ -273,7 +312,7 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
                 {pizzaSizes.map((size) => (
                   <button
                     key={size.id}
-                    onClick={() => setSelectedSize(size)}
+                    onClick={() => handleSizeSelect(size)}
                     className={`flex-1 min-w-[100px] rounded-xl border-2 px-3 py-2.5 text-center transition-colors ${
                       selectedSize?.id === size.id
                         ? "border-primary bg-primary/10 text-primary"
@@ -288,51 +327,55 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
             </div>
           )}
 
-          {/* Half-and-half pizza option */}
-          {showHalfOption && (
+          {/* Flavor mode selector */}
+          {showHalfOption && maxFlavors > 1 && (
             <div className="space-y-3">
               <h3 className="text-sm font-semibold text-foreground">Quantos sabores?</h3>
               <div className="flex gap-2">
-                <button
-                  onClick={() => {
-                    setFlavorMode(1);
-                    setSecondFlavor(null);
-                  }}
-                  className={`flex-1 rounded-xl border-2 px-4 py-2.5 text-sm font-medium transition-colors ${
-                    flavorMode === 1
-                      ? "border-primary bg-primary/10 text-primary"
-                      : "border-border text-muted-foreground hover:border-primary/30"
-                  }`}
-                >
-                  🍕 1 Sabor
-                </button>
-                <button
-                  onClick={() => setFlavorMode(2)}
-                  className={`flex-1 rounded-xl border-2 px-4 py-2.5 text-sm font-medium transition-colors ${
-                    flavorMode === 2
-                      ? "border-primary bg-primary/10 text-primary"
-                      : "border-border text-muted-foreground hover:border-primary/30"
-                  }`}
-                >
-                  🍕 2 Sabores
-                </button>
+                {Array.from({ length: maxFlavors }, (_, i) => i + 1).map((n) => (
+                  <button
+                    key={n}
+                    onClick={() => {
+                      setFlavorMode(n);
+                      if (n === 1) setSelectedFlavors([]);
+                      else setSelectedFlavors((prev) => prev.slice(0, n - 1));
+                    }}
+                    className={`flex-1 rounded-xl border-2 px-4 py-2.5 text-sm font-medium transition-colors ${
+                      flavorMode === n
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border text-muted-foreground hover:border-primary/30"
+                    }`}
+                  >
+                    🍕 {n} {n === 1 ? "Sabor" : "Sabores"}
+                  </button>
+                ))}
               </div>
 
-              {flavorMode === 2 && (
+              {flavorMode > 1 && (
                 <div className="space-y-2">
                   <p className="text-xs text-muted-foreground">
-                    Escolha o 2º sabor. Será cobrado o valor da pizza mais cara.
+                    Escolha {flavorMode - 1 === 1 ? "o outro sabor" : `mais ${flavorMode - 1} sabores`}. Será cobrado o valor da pizza mais cara.
                   </p>
                   <div className="max-h-48 overflow-y-auto space-y-1.5 rounded-xl border p-2">
                     {otherPizzas.map((pizza) => {
-                      const isSelected = secondFlavor?.id === pizza.id;
+                      const isSelected = selectedFlavors.some((f) => f.id === pizza.id);
+                      const canSelectMore = selectedFlavors.length < flavorMode - 1;
                       return (
                         <button
                           key={pizza.id}
-                          onClick={() => setSecondFlavor(pizza)}
+                          onClick={() => {
+                            if (isSelected) {
+                              setSelectedFlavors((prev) => prev.filter((f) => f.id !== pizza.id));
+                            } else if (canSelectMore) {
+                              setSelectedFlavors((prev) => [...prev, pizza]);
+                            }
+                          }}
+                          disabled={!isSelected && !canSelectMore}
                           className={`flex w-full items-center gap-3 rounded-lg p-2.5 text-left transition-colors ${
                             isSelected
                               ? "bg-primary/10 border border-primary"
+                              : !canSelectMore
+                              ? "opacity-40 border border-transparent cursor-not-allowed"
                               : "hover:bg-muted border border-transparent"
                           }`}
                         >
@@ -351,11 +394,11 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
                     })}
                   </div>
 
-                  {secondFlavor && (
+                  {selectedFlavors.length > 0 && (
                     <div className="flex items-center gap-2 rounded-lg bg-primary/5 border border-primary/20 p-2.5">
                       <span className="text-sm">🍕</span>
                       <span className="text-xs text-foreground font-medium">
-                        ½ {product.name} + ½ {secondFlavor.name}
+                        {[product.name, ...selectedFlavors.map((f) => f.name)].join(" + ")}
                       </span>
                       <span className="ml-auto text-xs font-bold text-foreground">
                         R$ {basePrice.toFixed(2)}
@@ -525,7 +568,7 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
           <Button
             className="w-full h-12 rounded-2xl text-base font-semibold"
             onClick={handleAdd}
-            disabled={flavorMode === 2 && !secondFlavor}
+            disabled={flavorMode > 1 && selectedFlavors.length < flavorMode - 1}
           >
             <ShoppingCart className="mr-2 h-5 w-5" />
             Adicionar • R$ {total.toFixed(2)}
