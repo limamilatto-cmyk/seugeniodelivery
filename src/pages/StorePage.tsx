@@ -418,14 +418,34 @@ export default function StorePage() {
 
       {/* Table action buttons */}
       {tableId && tableNumber && !isStoreClosed && (
-        <>
-          {/* Payment button */}
+        <div className={`fixed z-20 right-4 flex flex-col items-end gap-2 ${
+          cartCount > 0 && !showCart ? "bottom-20" : "bottom-4"
+        }`}>
+          {/* Coming notifications (balloon above buttons) */}
+          {waiterComing && (
+            <div className="flex items-center gap-3 rounded-2xl bg-success px-4 py-3 shadow-xl text-success-foreground animate-bounce max-w-[260px]">
+              <span className="text-xl">🏃‍♂️</span>
+              <div>
+                <p className="font-bold text-xs">Garçom a caminho!</p>
+                <p className="text-[10px] opacity-90">Já estamos indo até sua mesa.</p>
+              </div>
+            </div>
+          )}
+          {paymentComing && (
+            <div className="flex items-center gap-3 rounded-2xl bg-success px-4 py-3 shadow-xl text-success-foreground animate-bounce max-w-[260px]">
+              <span className="text-xl">💳</span>
+              <div>
+                <p className="font-bold text-xs">Atendente a caminho!</p>
+                <p className="text-[10px] opacity-90">Indo com a maquininha.</p>
+              </div>
+            </div>
+          )}
+
+          {/* Payment button (above waiter button) */}
           <button
             onClick={handleCallPayment}
             disabled={callingPayment || paymentCalled || paymentComing}
-            className={`fixed z-20 flex items-center gap-2 rounded-full px-4 py-3 shadow-lg text-sm font-semibold transition-all ${
-              cartCount > 0 && !showCart ? "bottom-20" : "bottom-4"
-            } left-4 ${
+            className={`flex items-center gap-2 rounded-full px-4 py-3 shadow-lg text-sm font-semibold transition-all ${
               paymentComing
                 ? "bg-success text-success-foreground"
                 : paymentCalled
@@ -437,45 +457,22 @@ export default function StorePage() {
             {paymentComing ? "💳 A caminho!" : paymentCalled ? "Pagamento solicitado!" : "Pagar no Cartão"}
           </button>
 
-          {/* Waiter button + notification balloon above it */}
-          <div className={`fixed z-20 right-4 flex flex-col items-end gap-2 ${
-            cartCount > 0 && !showCart ? "bottom-20" : "bottom-4"
-          }`}>
-            {/* Coming notifications (balloon above button) */}
-            {waiterComing && (
-              <div className="flex items-center gap-3 rounded-2xl bg-success px-4 py-3 shadow-xl text-success-foreground animate-bounce max-w-[260px]">
-                <span className="text-xl">🏃‍♂️</span>
-                <div>
-                  <p className="font-bold text-xs">Garçom a caminho!</p>
-                  <p className="text-[10px] opacity-90">Já estamos indo até sua mesa.</p>
-                </div>
-              </div>
-            )}
-            {paymentComing && (
-              <div className="flex items-center gap-3 rounded-2xl bg-success px-4 py-3 shadow-xl text-success-foreground animate-bounce max-w-[260px]">
-                <span className="text-xl">💳</span>
-                <div>
-                  <p className="font-bold text-xs">Atendente a caminho!</p>
-                  <p className="text-[10px] opacity-90">Indo com a maquininha.</p>
-                </div>
-              </div>
-            )}
-            <button
-              onClick={handleCallWaiter}
-              disabled={callingWaiter || waiterCalled || waiterComing}
-              className={`flex items-center gap-2 rounded-full px-4 py-3 shadow-lg text-sm font-semibold transition-all ${
-                waiterComing
+          {/* Waiter button */}
+          <button
+            onClick={handleCallWaiter}
+            disabled={callingWaiter || waiterCalled || waiterComing}
+            className={`flex items-center gap-2 rounded-full px-4 py-3 shadow-lg text-sm font-semibold transition-all ${
+              waiterComing
+                ? "bg-success text-success-foreground"
+                : waiterCalled
                   ? "bg-success text-success-foreground"
-                  : waiterCalled
-                    ? "bg-success text-success-foreground"
-                    : "bg-warning text-warning-foreground hover:bg-warning/90"
-              }`}
-            >
-              <Bell className={`h-4 w-4 ${callingWaiter ? "animate-spin" : waiterCalled || waiterComing ? "" : "animate-bounce"}`} />
-              {waiterComing ? "🏃 A caminho!" : waiterCalled ? "Garçom chamado!" : "Chamar Garçom"}
-            </button>
-          </div>
-        </>
+                  : "bg-warning text-warning-foreground hover:bg-warning/90"
+            }`}
+          >
+            <Bell className={`h-4 w-4 ${callingWaiter ? "animate-spin" : waiterCalled || waiterComing ? "" : "animate-bounce"}`} />
+            {waiterComing ? "🏃 A caminho!" : waiterCalled ? "Garçom chamado!" : "Chamar Garçom"}
+          </button>
+        </div>
       )}
     </div>;
 }
