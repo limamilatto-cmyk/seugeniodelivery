@@ -826,9 +826,9 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
             <p className="text-sm text-muted-foreground mb-4">
               Defina o preço de cada sabor por tamanho. Apenas produtos de categorias com "múltiplos sabores" ativado aparecem aqui.
             </p>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto overflow-y-auto max-h-[60vh] relative">
               <Table>
-                <TableHeader>
+                <TableHeader className="sticky top-0 z-10 bg-card">
                   <TableRow>
                     <TableHead className="min-w-[200px]">Sabor</TableHead>
                     {sizes.filter((s) => s.is_active).map((size) =>
