@@ -724,6 +724,55 @@ export type Database = {
           },
         ]
       }
+      store_pizza_size_category_flavors: {
+        Row: {
+          category_id: string
+          created_at: string
+          id: string
+          max_flavors: number
+          size_id: string
+          store_id: string
+        }
+        Insert: {
+          category_id: string
+          created_at?: string
+          id?: string
+          max_flavors?: number
+          size_id: string
+          store_id: string
+        }
+        Update: {
+          category_id?: string
+          created_at?: string
+          id?: string
+          max_flavors?: number
+          size_id?: string
+          store_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_pizza_size_category_flavors_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "store_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_pizza_size_category_flavors_size_id_fkey"
+            columns: ["size_id"]
+            isOneToOne: false
+            referencedRelation: "store_pizza_sizes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_pizza_size_category_flavors_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       store_pizza_sizes: {
         Row: {
           category_id: string | null
