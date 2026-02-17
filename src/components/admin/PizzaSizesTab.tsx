@@ -78,6 +78,7 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
   const [newAddonCategoryId, setNewAddonCategoryId] = useState("");
   const [newPizzaName, setNewPizzaName] = useState("");
   const [newPizzaCategoryId, setNewPizzaCategoryId] = useState("");
+  const [newCategoryName, setNewCategoryName] = useState("");
 
   const fetchAll = async () => {
     setLoading(true);
@@ -219,8 +220,84 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
 
   }
 
+  const handleAddCategory = async () => {
+    if (!newCategoryName.trim()) return;
+    const { data, error } = await supabase.from("store_categories").insert({
+      store_id: storeId,
+      name: newCategoryName.trim(),
+      allow_half: true,
+      sort_order: pizzaCategories.length,
+    }).select().single();
+    if (error) {
+      toast({ title: "Erro ao criar categoria", description: error.message, variant: "destructive" });
+    } else {
+      setNewCategoryName("");
+      setPizzaCategories((prev) => [...prev, data as Category]);
+      setAllCategories((prev) => [...prev, data as Category]);
+    }
+  };
+
+  const handleDeleteCategory = async (catId: string) => {
+    const { error } = await supabase.from("store_categories").delete().eq("id", catId);
+    if (error) {
+      toast({ title: "Erro ao excluir", description: error.message, variant: "destructive" });
+    } else {
+      setPizzaCategories((prev) => prev.filter((c) => c.id !== catId));
+      setAllCategories((prev) => prev.filter((c) => c.id !== catId));
+    }
+  };
+
   return (
     <div className="space-y-6">
+      {/* Pizza Categories */}
+      <Card>
+        <CardContent className="p-4">
+          <h3 className="font-display font-bold text-lg mb-3 flex items-center gap-2">
+            <Pizza className="h-5 w-5 text-primary" />
+            Categorias de Pizza
+          </h3>
+          <div className="flex items-center gap-2 mb-4">
+            <Input
+              placeholder="Nova categoria (ex: Pizza Salgada, Pizza Doce)"
+              value={newCategoryName}
+              onChange={(e) => setNewCategoryName(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && handleAddCategory()}
+              className="max-w-sm"
+            />
+            <Button size="sm" onClick={handleAddCategory} disabled={!newCategoryName.trim()}>
+              <Plus className="h-4 w-4 mr-1" /> Adicionar
+            </Button>
+          </div>
+          {pizzaCategories.length === 0 ? (
+            <p className="text-sm text-muted-foreground py-4 text-center">
+              Nenhuma categoria de pizza cadastrada. Adicione categorias como "Pizza Salgada" e "Pizza Doce".
+            </p>
+          ) : (
+            <div className="flex flex-wrap gap-3">
+              {pizzaCategories.map((cat) => (
+                <div
+                  key={cat.id}
+                  className="flex items-center gap-2 rounded-lg border border-primary bg-primary/5 px-3 py-2"
+                >
+                  <span className="font-medium text-sm">{cat.name}</span>
+                  <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">
+                    {allProducts.filter((p) => p.category_id === cat.id).length} sabores
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 w-6 p-0 text-destructive hover:text-destructive"
+                    onClick={() => handleDeleteCategory(cat.id)}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
       {/* Add size */}
       <Card>
         <CardContent className="p-4">
