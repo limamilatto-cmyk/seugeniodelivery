@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ShoppingCart, Store, Search, ClipboardList } from "lucide-react";
+import { ShoppingCart, Store, Search, ClipboardList, Bell } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -101,6 +101,24 @@ export default function StorePage() {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<ProductData | null>(null);
+  const [callingWaiter, setCallingWaiter] = useState(false);
+  const [waiterCalled, setWaiterCalled] = useState(false);
+
+  const handleCallWaiter = async () => {
+    if (!storeData || !tableId || !tableNumber) return;
+    setCallingWaiter(true);
+    const { error } = await supabase.from("table_calls" as any).insert({
+      store_id: storeData.id,
+      table_id: tableId,
+      table_number: parseInt(tableNumber),
+    });
+    setCallingWaiter(false);
+    if (!error) {
+      setWaiterCalled(true);
+      setTimeout(() => setWaiterCalled(false), 30000); // reset after 30s
+    }
+  };
+
   useEffect(() => {
     if (!slug) return;
     const fetchStore = async () => {
@@ -348,5 +366,23 @@ export default function StorePage() {
             Ver carrinho • {cartCount} {cartCount === 1 ? "item" : "itens"} • R$ {cartTotal.toFixed(2)}
           </Button>
         </div>}
+
+      {/* Call waiter button (only when on a table) */}
+      {tableId && tableNumber && !isStoreClosed && (
+        <button
+          onClick={handleCallWaiter}
+          disabled={callingWaiter || waiterCalled}
+          className={`fixed z-20 flex items-center gap-2 rounded-full px-4 py-3 shadow-lg text-sm font-semibold transition-all ${
+            cartCount > 0 && !showCart ? "bottom-20" : "bottom-4"
+          } right-4 ${
+            waiterCalled
+              ? "bg-success text-success-foreground"
+              : "bg-warning text-warning-foreground hover:bg-warning/90"
+          }`}
+        >
+          <Bell className={`h-4 w-4 ${callingWaiter ? "animate-spin" : waiterCalled ? "" : "animate-bounce"}`} />
+          {waiterCalled ? "Garçom chamado!" : "Chamar Garçom"}
+        </button>
+      )}
     </div>;
 }
