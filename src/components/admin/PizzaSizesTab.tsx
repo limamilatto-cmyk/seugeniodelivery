@@ -42,6 +42,13 @@ interface Product {
   is_active: boolean;
 }
 
+interface SizeCategoryFlavors {
+  id?: string;
+  size_id: string;
+  category_id: string;
+  max_flavors: number;
+}
+
 interface Category {
   id: string;
   name: string;
@@ -70,6 +77,7 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
   const [pizzaCategories, setPizzaCategories] = useState<Category[]>([]);
   const [allCategories, setAllCategories] = useState<Category[]>([]);
   const [categoryAddons, setCategoryAddons] = useState<CategoryAddon[]>([]);
+  const [sizeCatFlavors, setSizeCatFlavors] = useState<SizeCategoryFlavors[]>([]);
   const [loading, setLoading] = useState(true);
   const [newSizeName, setNewSizeName] = useState("");
   const [collapsedCats, setCollapsedCats] = useState<Set<string>>(new Set());
@@ -138,10 +146,17 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
       addonsData = data || [];
     }
 
+    // Fetch size-category flavor configs
+    const { data: scfData } = await supabase
+      .from("store_pizza_size_category_flavors")
+      .select("*")
+      .eq("store_id", storeId);
+
     setSizes((sizesData || []) as PizzaSize[]);
     setPizzaProducts(prodsData as Product[]);
     setPrices((pricesData || []) as ProductPrice[]);
     setCategoryAddons(addonsData as CategoryAddon[]);
+    setSizeCatFlavors((scfData || []) as SizeCategoryFlavors[]);
     setLoading(false);
   };
 
@@ -377,32 +392,55 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
                     {prices.filter((p) => p.size_id === size.id && p.price > 0).length}/{pizzaProducts.length}
                   </span>
               </div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-[10px] text-muted-foreground whitespace-nowrap">Sabores:</span>
-                <div className="flex gap-0.5">
-                  {[1, 2, 3, 4].map((n) => (
-                    <button
-                      key={n}
-                      onClick={async () => {
-                        await supabase
-                          .from("store_pizza_sizes")
-                          .update({ max_flavors: n })
-                          .eq("id", size.id);
-                        setSizes((prev) =>
-                          prev.map((s) => s.id === size.id ? { ...s, max_flavors: n } : s)
-                        );
-                      }}
-                      className={`h-6 w-6 rounded text-[10px] font-bold transition-colors ${
-                        size.max_flavors === n
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-muted text-muted-foreground hover:bg-muted/80"
-                      }`}
-                    >
-                      {n}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              {/* Per-category flavor selectors */}
+              {pizzaCategories.map((cat) => {
+                const existing = sizeCatFlavors.find((f) => f.size_id === size.id && f.category_id === cat.id);
+                const currentMax = existing?.max_flavors ?? size.max_flavors;
+                return (
+                  <div key={cat.id} className="flex items-center gap-1.5">
+                    <span className="text-[10px] text-muted-foreground whitespace-nowrap truncate max-w-[80px]" title={cat.name}>
+                      {cat.name.replace("Pizza ", "")}:
+                    </span>
+                    <div className="flex gap-0.5">
+                      {[1, 2, 3, 4].map((n) => (
+                        <button
+                          key={n}
+                          onClick={async () => {
+                            if (existing) {
+                              await supabase
+                                .from("store_pizza_size_category_flavors")
+                                .update({ max_flavors: n })
+                                .eq("id", existing.id);
+                              setSizeCatFlavors((prev) =>
+                                prev.map((f) => f.id === existing.id ? { ...f, max_flavors: n } : f)
+                              );
+                            } else {
+                              const { data } = await supabase
+                                .from("store_pizza_size_category_flavors")
+                                .insert({
+                                  store_id: storeId,
+                                  size_id: size.id,
+                                  category_id: cat.id,
+                                  max_flavors: n,
+                                })
+                                .select()
+                                .single();
+                              if (data) setSizeCatFlavors((prev) => [...prev, data as SizeCategoryFlavors]);
+                            }
+                          }}
+                          className={`h-6 w-6 rounded text-[10px] font-bold transition-colors ${
+                            currentMax === n
+                              ? "bg-primary text-primary-foreground"
+                              : "bg-muted text-muted-foreground hover:bg-muted/80"
+                          }`}
+                        >
+                          {n}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
                   <Popover>
                     <PopoverTrigger asChild>
                       <Button
