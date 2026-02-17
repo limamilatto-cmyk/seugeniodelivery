@@ -334,13 +334,20 @@ export default function PedidosPage() {
 
   // ---------- Computed ----------
 
-  // Counts for status filter cards
+  // Today's orders for counters (so they reflect the current day, not all time)
+  const todayOrders = useMemo(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return orders.filter((o) => new Date(o.created_at) >= today);
+  }, [orders]);
+
+  // Counts for status filter cards (based on today's orders)
   const statusCounts: Record<string, number> = {
-    novo: orders.filter((o) => o.status === "novo").length,
-    preparando: orders.filter((o) => o.status === "preparando").length,
-    saiu_entrega: orders.filter((o) => o.status === "saiu_entrega").length,
-    entregue: orders.filter((o) => o.status === "entregue").length,
-    cancelado: orders.filter((o) => o.status === "cancelado").length,
+    novo: todayOrders.filter((o) => o.status === "novo").length,
+    preparando: todayOrders.filter((o) => o.status === "preparando").length,
+    saiu_entrega: todayOrders.filter((o) => o.status === "saiu_entrega").length,
+    entregue: todayOrders.filter((o) => o.status === "entregue").length,
+    cancelado: todayOrders.filter((o) => o.status === "cancelado").length,
   };
 
   const statusCards = [
@@ -351,12 +358,12 @@ export default function PedidosPage() {
     { key: "cancelado", label: "Cancelado", count: statusCounts.cancelado, borderColor: "border-destructive", activeColor: "border-destructive bg-destructive/10" },
   ];
 
-  // Counts for origin filter cards
-  const originKeys = [...new Set(orders.map((o) => o.origin))];
+  // Counts for origin filter cards (based on today's orders)
+  const originKeys = [...new Set(todayOrders.map((o) => o.origin))];
   const originCards = originKeys.map((key) => ({
     key,
     label: ORIGIN_LABELS[key] || key,
-    count: orders.filter((o) => o.origin === key).length,
+    count: todayOrders.filter((o) => o.origin === key).length,
   }));
 
   // Filtered orders
