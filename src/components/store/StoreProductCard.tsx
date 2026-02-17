@@ -7,6 +7,7 @@ interface ProductData {
   price: number;
   emoji: string | null;
   image_url: string | null;
+  minSizePrice?: number;
 }
 
 type MenuLayout = "grid" | "list" | "compact";
@@ -76,7 +77,7 @@ export function StoreProductCard({ product, onAdd, disabled, layout = "grid", me
         <span className="text-lg shrink-0">{product.emoji || "🍽️"}</span>
         <span className="flex-1 text-xs font-medium truncate">{product.name}</span>
         <span className="text-xs font-bold shrink-0" style={priceColor ? { color: priceColor } : undefined}>
-          R$ {product.price.toFixed(2)}
+          {product.minSizePrice ? `A partir de R$ ${product.minSizePrice.toFixed(2)}` : `R$ ${product.price.toFixed(2)}`}
         </span>
         <div className={`flex h-5 w-5 items-center justify-center rounded-full ${addBtnClasses}`} style={addBtnStyle}>
           <Plus className="h-3 w-3" />
@@ -104,7 +105,7 @@ export function StoreProductCard({ product, onAdd, disabled, layout = "grid", me
           <h3 className="text-sm font-semibold">{product.name}</h3>
           {product.description && <p className="text-xs text-muted-foreground line-clamp-1 mt-0.5">{product.description}</p>}
           <span className="mt-1 text-sm font-bold" style={priceColor ? { color: priceColor } : undefined}>
-            R$ {product.price.toFixed(2)}
+            {product.minSizePrice ? `A partir de R$ ${product.minSizePrice.toFixed(2)}` : `R$ ${product.price.toFixed(2)}`}
           </span>
         </div>
         <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full shadow-md transition-transform group-hover:scale-110 ${addBtnClasses}`} style={addBtnStyle}>
@@ -128,7 +129,7 @@ export function StoreProductCard({ product, onAdd, disabled, layout = "grid", me
           <p className="text-xs text-muted-foreground line-clamp-2">{product.description}</p>
         )}
         <span className="mt-1 text-sm font-bold" style={priceColor ? { color: priceColor } : undefined}>
-          R$ {product.price.toFixed(2)}
+          {product.minSizePrice ? `A partir de R$ ${product.minSizePrice.toFixed(2)}` : `R$ ${product.price.toFixed(2)}`}
         </span>
       </div>
       <div className={`relative flex h-20 w-20 shrink-0 items-center justify-center ${borderClass} bg-muted sm:h-24 sm:w-24`}>
