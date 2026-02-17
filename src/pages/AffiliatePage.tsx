@@ -1,13 +1,28 @@
 import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Store, Gift, Users, DollarSign, Copy, Check, ArrowLeft, Link2, Loader2 } from "lucide-react";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import {
+  Gift, Users, DollarSign, Copy, Check, ArrowLeft, Link2, Loader2,
+  Mail, Lock, User, AlertCircle, LogOut, Share2, TrendingUp, Calendar,
+} from "lucide-react";
 import { toast } from "sonner";
+import { z } from "zod";
+
+const loginSchema = z.object({
+  email: z.string().email("Email inválido"),
+  password: z.string().min(6, "Mínimo 6 caracteres"),
+});
+
+const signupSchema = loginSchema.extend({
+  fullName: z.string().min(2, "Nome deve ter no mínimo 2 caracteres"),
+});
 
 interface Affiliate {
   id: string;
@@ -16,6 +31,7 @@ interface Affiliate {
   total_earnings: number;
   commission_rate: number;
   is_active: boolean;
+  created_at: string;
 }
 
 interface Referral {
@@ -28,13 +44,21 @@ interface Referral {
 }
 
 export default function AffiliatePage() {
-  const { user } = useAuth();
-  const navigate = useNavigate();
+  const { user, signIn, signUp, signOut } = useAuth();
   const [affiliate, setAffiliate] = useState<Affiliate | null>(null);
   const [referrals, setReferrals] = useState<Referral[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  // Auth form state
+  const [authTab, setAuthTab] = useState<string>("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [authError, setAuthError] = useState("");
+  const [authSuccess, setAuthSuccess] = useState("");
+  const [authLoading, setAuthLoading] = useState(false);
 
   useEffect(() => {
     if (!user) {
@@ -79,11 +103,7 @@ export default function AffiliatePage() {
   };
 
   const becomeAffiliate = async () => {
-    if (!user) {
-      navigate("/auth");
-      return;
-    }
-
+    if (!user) return;
     setCreating(true);
     const code = generateCode();
 
@@ -107,6 +127,40 @@ export default function AffiliatePage() {
     setCreating(false);
   };
 
+  const handleAuth = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError("");
+    setAuthSuccess("");
+
+    try {
+      if (authTab === "login") {
+        const parsed = loginSchema.parse({ email, password });
+        setAuthLoading(true);
+        const { error } = await signIn(parsed.email, parsed.password);
+        if (error) {
+          setAuthError(error.message.includes("Invalid login") ? "Email ou senha incorretos." : error.message);
+          return;
+        }
+      } else {
+        const parsed = signupSchema.parse({ email, password, fullName });
+        setAuthLoading(true);
+        const { error } = await signUp(parsed.email, parsed.password, parsed.fullName);
+        if (error) {
+          setAuthError(error.message.includes("already registered") ? "Email já cadastrado. Faça login." : error.message);
+          return;
+        }
+        setAuthSuccess("Conta criada! Verifique seu email ou faça login.");
+        setAuthTab("login");
+      }
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        setAuthError(err.errors[0].message);
+      }
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
   const referralLink = affiliate
     ? `${window.location.origin}/auth?ref=${affiliate.referral_code}`
     : "";
@@ -118,6 +172,18 @@ export default function AffiliatePage() {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const shareLink = () => {
+    if (navigator.share) {
+      navigator.share({
+        title: "Seu Genio - Programa de Afiliados",
+        text: "Crie seu cardápio digital com o Seu Genio! Use meu link:",
+        url: referralLink,
+      }).catch(() => {});
+    } else {
+      copyLink();
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
@@ -126,101 +192,223 @@ export default function AffiliatePage() {
     );
   }
 
-  // Not logged in
+  // ===== NOT LOGGED IN: Show auth forms =====
   if (!user) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 gap-6">
-        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-accent/10">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-accent/5 via-background to-primary/5 px-4 py-12">
+        <Link
+          to="/"
+          className="mb-6 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+        >
+          ← Voltar ao site
+        </Link>
+
+        <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-accent/10">
           <Gift className="h-8 w-8 text-accent" />
         </div>
-        <h1 className="font-display text-2xl font-bold text-foreground">Programa de Afiliados</h1>
-        <p className="text-center text-muted-foreground max-w-sm">
-          Faça login ou crie sua conta para se tornar um afiliado e começar a ganhar comissões.
+        <h1 className="font-display text-3xl font-bold text-foreground mb-2">Programa de Afiliados</h1>
+        <p className="text-center text-muted-foreground max-w-md mb-8">
+          Indique o Seu Genio e ganhe <span className="font-bold text-accent">10% de comissão</span> por cada indicação validada.
         </p>
-        <div className="flex gap-3">
-          <Button variant="outline" asChild>
-            <Link to="/">← Voltar</Link>
-          </Button>
-          <Button asChild>
-            <Link to="/auth">Entrar / Criar Conta</Link>
-          </Button>
-        </div>
+
+        <Card className="w-full max-w-md">
+          <CardContent className="pt-6">
+            <Tabs value={authTab} onValueChange={setAuthTab}>
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="login">Login</TabsTrigger>
+                <TabsTrigger value="signup">Cadastrar</TabsTrigger>
+              </TabsList>
+
+              <form onSubmit={handleAuth} className="mt-6 space-y-4">
+                <TabsContent value="signup" className="mt-0 space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="aff-name">Nome completo</Label>
+                    <div className="relative">
+                      <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                      <Input
+                        id="aff-name"
+                        placeholder="Seu nome"
+                        value={fullName}
+                        onChange={(e) => setFullName(e.target.value)}
+                        className="pl-10"
+                      />
+                    </div>
+                  </div>
+                </TabsContent>
+
+                <div className="space-y-2">
+                  <Label htmlFor="aff-email">Email</Label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      id="aff-email"
+                      type="email"
+                      placeholder="seu@email.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="pl-10"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="aff-pass">Senha</Label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      id="aff-pass"
+                      type="password"
+                      placeholder="••••••"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="pl-10"
+                    />
+                  </div>
+                </div>
+
+                {authError && (
+                  <div className="flex items-center gap-2 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+                    <AlertCircle className="h-4 w-4 shrink-0" />
+                    {authError}
+                  </div>
+                )}
+
+                {authSuccess && (
+                  <div className="rounded-lg bg-success/10 p-3 text-sm text-success">
+                    {authSuccess}
+                  </div>
+                )}
+
+                <Button type="submit" className="w-full" disabled={authLoading}>
+                  {authLoading ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : authTab === "login" ? (
+                    "Entrar"
+                  ) : (
+                    "Criar Conta de Afiliado"
+                  )}
+                </Button>
+              </form>
+            </Tabs>
+          </CardContent>
+        </Card>
       </div>
     );
   }
 
-  // Logged in but not affiliate yet
+  // ===== LOGGED IN BUT NOT AFFILIATE: Activate =====
   if (!affiliate) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 gap-6">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-accent/5 via-background to-primary/5 px-4 gap-6">
         <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-accent/10">
           <Gift className="h-8 w-8 text-accent" />
         </div>
-        <h1 className="font-display text-2xl font-bold text-foreground">Programa de Afiliados</h1>
+        <h1 className="font-display text-2xl font-bold text-foreground">Ativar Conta de Afiliado</h1>
         <p className="text-center text-muted-foreground max-w-sm">
-          Indique o Seu Genio e ganhe 10% de comissão por cada novo cadastro. Clique abaixo para ativar.
+          Olá! Clique abaixo para ativar seu perfil de afiliado e começar a ganhar comissões de 10%.
         </p>
         <div className="flex gap-3">
           <Button variant="outline" asChild>
             <Link to="/">← Voltar</Link>
           </Button>
-          <Button onClick={becomeAffiliate} disabled={creating}>
+          <Button onClick={becomeAffiliate} disabled={creating} size="lg">
             {creating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Gift className="mr-2 h-4 w-4" />}
-            Tornar-me Afiliado
+            Ativar Agora
           </Button>
         </div>
+        <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => signOut()}>
+          <LogOut className="mr-2 h-3.5 w-3.5" /> Sair da conta
+        </Button>
       </div>
     );
   }
 
-  // Affiliate dashboard
+  // ===== AFFILIATE DASHBOARD =====
+  const pendingReferrals = referrals.filter((r) => r.status === "pending").length;
+  const approvedReferrals = referrals.filter((r) => r.status === "approved").length;
+  const totalPending = referrals.filter((r) => !r.paid).reduce((s, r) => s + r.commission_amount, 0);
+
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-gradient-to-br from-accent/5 via-background to-primary/5">
       <header className="sticky top-0 z-20 border-b bg-background/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-14 max-w-4xl items-center gap-4 px-4">
-          <Button variant="ghost" size="icon" asChild>
-            <Link to="/"><ArrowLeft className="h-5 w-5" /></Link>
-          </Button>
-          <div className="flex items-center gap-2">
-            <Gift className="h-5 w-5 text-accent" />
-            <span className="font-display text-lg font-bold">Painel do Afiliado</span>
+        <div className="mx-auto flex h-14 max-w-4xl items-center justify-between px-4">
+          <div className="flex items-center gap-3">
+            <Button variant="ghost" size="icon" asChild>
+              <Link to="/"><ArrowLeft className="h-5 w-5" /></Link>
+            </Button>
+            <div className="flex items-center gap-2">
+              <Gift className="h-5 w-5 text-accent" />
+              <span className="font-display text-lg font-bold">Painel do Afiliado</span>
+            </div>
           </div>
+          <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => signOut()}>
+            <LogOut className="mr-2 h-3.5 w-3.5" /> Sair
+          </Button>
         </div>
       </header>
 
       <div className="mx-auto max-w-4xl px-4 py-8 space-y-6">
+        {/* Welcome */}
+        <div className="rounded-2xl border bg-card p-6">
+          <div className="flex items-center justify-between flex-wrap gap-4">
+            <div>
+              <p className="text-sm text-muted-foreground">Bem-vindo de volta!</p>
+              <h2 className="font-display text-xl font-bold text-foreground">
+                Código: <span className="text-accent">{affiliate.referral_code}</span>
+              </h2>
+              <p className="text-xs text-muted-foreground mt-1">
+                Afiliado desde {new Date(affiliate.created_at).toLocaleDateString("pt-BR")}
+              </p>
+            </div>
+            <Badge variant={affiliate.is_active ? "default" : "secondary"} className="text-sm px-3 py-1">
+              {affiliate.is_active ? "✅ Ativo" : "Inativo"}
+            </Badge>
+          </div>
+        </div>
+
         {/* Stats */}
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-4">
           <Card>
-            <CardContent className="flex items-center gap-4 p-5">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
-                <Users className="h-6 w-6 text-primary" />
+            <CardContent className="flex items-center gap-3 p-4">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 shrink-0">
+                <Users className="h-5 w-5 text-primary" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-foreground">{affiliate.total_referrals}</p>
-                <p className="text-xs text-muted-foreground">Indicações</p>
+                <p className="text-2xl font-bold font-display text-foreground">{affiliate.total_referrals}</p>
+                <p className="text-[11px] text-muted-foreground">Indicações</p>
               </div>
             </CardContent>
           </Card>
           <Card>
-            <CardContent className="flex items-center gap-4 p-5">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-accent/10">
-                <DollarSign className="h-6 w-6 text-accent" />
+            <CardContent className="flex items-center gap-3 p-4">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/10 shrink-0">
+                <DollarSign className="h-5 w-5 text-accent" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-foreground">R$ {affiliate.total_earnings.toFixed(2)}</p>
-                <p className="text-xs text-muted-foreground">Ganhos Totais</p>
+                <p className="text-2xl font-bold font-display text-foreground">R$ {affiliate.total_earnings.toFixed(2)}</p>
+                <p className="text-[11px] text-muted-foreground">Ganhos Totais</p>
               </div>
             </CardContent>
           </Card>
           <Card>
-            <CardContent className="flex items-center gap-4 p-5">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
-                <Link2 className="h-6 w-6 text-primary" />
+            <CardContent className="flex items-center gap-3 p-4">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-warning/10 shrink-0">
+                <TrendingUp className="h-5 w-5 text-warning" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-foreground">{affiliate.commission_rate}%</p>
-                <p className="text-xs text-muted-foreground">Comissão</p>
+                <p className="text-2xl font-bold font-display text-foreground">R$ {totalPending.toFixed(2)}</p>
+                <p className="text-[11px] text-muted-foreground">A Receber</p>
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="flex items-center gap-3 p-4">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 shrink-0">
+                <Link2 className="h-5 w-5 text-primary" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold font-display text-foreground">{affiliate.commission_rate}%</p>
+                <p className="text-[11px] text-muted-foreground">Comissão</p>
               </div>
             </CardContent>
           </Card>
@@ -229,32 +417,81 @@ export default function AffiliatePage() {
         {/* Referral link */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Seu Link de Indicação</CardTitle>
-            <CardDescription>Compartilhe este link para ganhar comissões</CardDescription>
+            <CardTitle className="text-base flex items-center gap-2">
+              <Link2 className="h-4 w-4 text-primary" /> Seu Link de Indicação
+            </CardTitle>
+            <CardDescription>Compartilhe este link para ganhar comissões a cada novo cadastro</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-3">
             <div className="flex gap-2">
-              <Input value={referralLink} readOnly className="font-mono text-sm" />
+              <Input value={referralLink} readOnly className="font-mono text-sm bg-muted/50" />
               <Button variant="outline" onClick={copyLink} className="shrink-0">
                 {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
               </Button>
+              <Button onClick={shareLink} className="shrink-0">
+                <Share2 className="h-4 w-4" />
+              </Button>
             </div>
-            <p className="mt-2 text-xs text-muted-foreground">
-              Código: <span className="font-mono font-bold text-foreground">{affiliate.referral_code}</span>
-            </p>
+          </CardContent>
+        </Card>
+
+        {/* How it works */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Como funciona?</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="flex items-start gap-3">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-sm font-bold text-accent-foreground shrink-0">1</div>
+                <div>
+                  <p className="text-sm font-medium text-foreground">Compartilhe seu link</p>
+                  <p className="text-xs text-muted-foreground">Envie para amigos, redes sociais, grupos</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-sm font-bold text-accent-foreground shrink-0">2</div>
+                <div>
+                  <p className="text-sm font-medium text-foreground">Alguém se cadastra</p>
+                  <p className="text-xs text-muted-foreground">O cadastro fica vinculado a você automaticamente</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-sm font-bold text-accent-foreground shrink-0">3</div>
+                <div>
+                  <p className="text-sm font-medium text-foreground">Receba comissão</p>
+                  <p className="text-xs text-muted-foreground">{affiliate.commission_rate}% por indicação validada</p>
+                </div>
+              </div>
+            </div>
           </CardContent>
         </Card>
 
         {/* Referrals list */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Indicações Recentes</CardTitle>
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-base flex items-center gap-2">
+                <Calendar className="h-4 w-4 text-muted-foreground" /> Indicações Recentes
+              </CardTitle>
+              <div className="flex gap-2">
+                {pendingReferrals > 0 && (
+                  <Badge variant="secondary">{pendingReferrals} pendente{pendingReferrals > 1 ? "s" : ""}</Badge>
+                )}
+                {approvedReferrals > 0 && (
+                  <Badge>{approvedReferrals} aprovada{approvedReferrals > 1 ? "s" : ""}</Badge>
+                )}
+              </div>
+            </div>
           </CardHeader>
           <CardContent>
             {referrals.length === 0 ? (
-              <p className="py-8 text-center text-sm text-muted-foreground">
-                Nenhuma indicação ainda. Compartilhe seu link para começar a ganhar!
-              </p>
+              <div className="py-8 text-center">
+                <Users className="mx-auto h-10 w-10 text-muted-foreground/30" />
+                <p className="mt-3 text-sm text-muted-foreground">
+                  Nenhuma indicação ainda. Compartilhe seu link para começar a ganhar!
+                </p>
+              </div>
             ) : (
               <div className="space-y-3">
                 {referrals.map((r) => (
@@ -282,6 +519,7 @@ export default function AffiliatePage() {
                       <Badge variant={r.status === "approved" ? "default" : "secondary"}>
                         {r.status === "approved" ? "Aprovado" : r.status === "pending" ? "Pendente" : r.status}
                       </Badge>
+                      {r.paid && <Badge variant="outline" className="text-[10px]">Pago</Badge>}
                     </div>
                   </div>
                 ))}
