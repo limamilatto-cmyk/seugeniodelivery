@@ -147,17 +147,17 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
   const handleAddSize = async () => {
     if (!newSizeName.trim()) return;
 
-    const { error } = await supabase.from("store_pizza_sizes").insert({
+    const { data, error } = await supabase.from("store_pizza_sizes").insert({
       store_id: storeId,
       name: newSizeName.trim(),
       sort_order: sizes.length
-    });
+    }).select().single();
 
     if (error) {
       toast({ title: "Erro ao criar tamanho", description: error.message, variant: "destructive" });
     } else {
       setNewSizeName("");
-      fetchAll();
+      setSizes((prev) => [...prev, data as PizzaSize]);
     }
   };
 
@@ -166,7 +166,8 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
     if (error) {
       toast({ title: "Erro ao excluir", description: error.message, variant: "destructive" });
     } else {
-      fetchAll();
+      setSizes((prev) => prev.filter((s) => s.id !== id));
+      setPrices((prev) => prev.filter((p) => p.size_id !== id));
     }
   };
 
@@ -175,7 +176,7 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
     from("store_pizza_sizes").
     update({ is_active: !size.is_active }).
     eq("id", size.id);
-    fetchAll();
+    setSizes((prev) => prev.map((s) => s.id === size.id ? { ...s, is_active: !s.is_active } : s));
   };
 
   const handlePriceChange = async (productId: string, sizeId: string, value: string) => {
@@ -291,8 +292,8 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
                           price: 0
                         }));
                         if (toInsert.length > 0) {
-                          await supabase.from("store_product_prices").insert(toInsert);
-                          fetchAll();
+                          const { data } = await supabase.from("store_product_prices").insert(toInsert).select();
+                          if (data) setPrices((prev) => [...prev, ...(data as ProductPrice[])]);
                         }
                       }}>
 
@@ -313,21 +314,22 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
                             checked={isLinked}
                             onCheckedChange={async (checked) => {
                               if (checked) {
-                                await supabase.from("store_product_prices").insert({
+                                const { data } = await supabase.from("store_product_prices").insert({
                                   store_id: storeId,
                                   product_id: product.id,
                                   size_id: size.id,
                                   price: 0
-                                });
+                                }).select().single();
+                                if (data) setPrices((prev) => [...prev, data as ProductPrice]);
                               } else {
                                 const existing = prices.find(
                                   (p) => p.product_id === product.id && p.size_id === size.id
                                 );
                                 if (existing) {
                                   await supabase.from("store_product_prices").delete().eq("id", existing.id);
+                                  setPrices((prev) => prev.filter((p) => p.id !== existing.id));
                                 }
                               }
-                              fetchAll();
                             }} />
 
                               <span>{product.emoji || "🍕"} {product.name}</span>
@@ -385,18 +387,20 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && newPizzaName.trim() && newPizzaCategoryId) {
                     (async () => {
-                      const { error } = await supabase.from("store_products").insert({
+                      const { data, error } = await supabase.from("store_products").insert({
                         store_id: storeId,
                         name: newPizzaName.trim(),
                         category_id: newPizzaCategoryId,
                         emoji: "🍕",
                         price: 0,
-                      });
+                      }).select("id, name, emoji, category_id, description").single();
                       if (error) {
                         toast({ title: "Erro", description: error.message, variant: "destructive" });
                       } else {
                         setNewPizzaName("");
-                        fetchAll();
+                        const prod = data as Product;
+                        setAllProducts((prev) => [...prev, prod]);
+                        setPizzaProducts((prev) => [...prev, prod]);
                       }
                     })();
                   }
@@ -407,18 +411,20 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
                 size="sm"
                 onClick={async () => {
                   if (!newPizzaName.trim() || !newPizzaCategoryId) return;
-                  const { error } = await supabase.from("store_products").insert({
+                  const { data, error } = await supabase.from("store_products").insert({
                     store_id: storeId,
                     name: newPizzaName.trim(),
                     category_id: newPizzaCategoryId,
                     emoji: "🍕",
                     price: 0,
-                  });
+                  }).select("id, name, emoji, category_id, description").single();
                   if (error) {
                     toast({ title: "Erro", description: error.message, variant: "destructive" });
                   } else {
                     setNewPizzaName("");
-                    fetchAll();
+                    const prod = data as Product;
+                    setAllProducts((prev) => [...prev, prod]);
+                    setPizzaProducts((prev) => [...prev, prod]);
                   }
                 }}
                 disabled={!newPizzaName.trim() || !newPizzaCategoryId}
@@ -465,7 +471,7 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
                                     .from("store_products")
                                     .update({ description: val || null })
                                     .eq("id", product.id);
-                                  fetchAll();
+                                  setAllProducts((prev) => prev.map((p) => p.id === product.id ? { ...p, description: val || null } : p));
                                 }
                               }}
                             />
@@ -478,7 +484,7 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
                                   .from("store_products")
                                   .update({ is_active: checked })
                                   .eq("id", product.id);
-                                fetchAll();
+                                setAllProducts((prev) => prev.map((p) => p.id === product.id ? { ...p, is_active: checked } : p));
                               }}
                               className="scale-75"
                             />
@@ -488,7 +494,8 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
                               className="h-6 w-6 p-0 text-destructive hover:text-destructive"
                               onClick={async () => {
                                 await supabase.from("store_products").delete().eq("id", product.id);
-                                fetchAll();
+                                setAllProducts((prev) => prev.filter((p) => p.id !== product.id));
+                                setPizzaProducts((prev) => prev.filter((p) => p.id !== product.id));
                               }}
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -544,7 +551,7 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
                         value={getPrice(product.id, size.id)}
                         placeholder="0.00"
                         onChange={(e) => handlePriceChange(product.id, size.id, e.target.value)}
-                        onBlur={() => fetchAll()} />
+                        onBlur={() => {}} />
 
                           </div>
                         </TableCell>
@@ -613,19 +620,19 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
               size="sm"
               onClick={async () => {
                 if (!newAddonName.trim() || !newAddonCategoryId) return;
-                const { error } = await supabase.from("store_category_addons").insert({
+                const { data, error } = await supabase.from("store_category_addons").insert({
                   store_id: storeId,
                   category_id: newAddonCategoryId,
                   name: newAddonName.trim(),
                   price: parseFloat(newAddonPrice) || 0,
                   sort_order: categoryAddons.length
-                });
+                }).select().single();
                 if (error) {
                   toast({ title: "Erro", description: error.message, variant: "destructive" });
                 } else {
                   setNewAddonName("");
                   setNewAddonPrice("");
-                  fetchAll();
+                  if (data) setCategoryAddons((prev) => [...prev, data as CategoryAddon]);
                 }
               }}
               disabled={!newAddonName.trim() || !newAddonCategoryId}>
@@ -665,7 +672,7 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
                           from("store_category_addons").
                           update({ is_active: !addon.is_active }).
                           eq("id", addon.id);
-                          fetchAll();
+                          setCategoryAddons((prev) => prev.map((a) => a.id === addon.id ? { ...a, is_active: !a.is_active } : a));
                         }}
                         className="scale-75" />
 
@@ -675,7 +682,7 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
                         className="h-6 w-6 p-0 text-destructive hover:text-destructive"
                         onClick={async () => {
                           await supabase.from("store_category_addons").delete().eq("id", addon.id);
-                          fetchAll();
+                          setCategoryAddons((prev) => prev.filter((a) => a.id !== addon.id));
                         }}>
 
                               <Trash2 className="h-3.5 w-3.5" />
