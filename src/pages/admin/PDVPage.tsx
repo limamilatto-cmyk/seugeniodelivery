@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { ShoppingBag, Plus, Minus, Search, Trash2, User, Phone, Check, PackageOpen, Maximize, Minimize, Pizza } from "lucide-react";
+import { ShoppingBag, Plus, Minus, Search, Trash2, User, Phone, Check, PackageOpen, Maximize, Minimize, Pizza, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
@@ -24,13 +24,14 @@ interface PDVCartItem {
   product: PDVProduct;
   qty: number;
   sizeName?: string;
-  itemKey: string; // unique key for cart (productId or productId__sizeId)
+  itemKey: string;
 }
 
 interface PizzaSize {
   id: string;
   name: string;
   sort_order: number;
+  max_flavors: number;
 }
 
 interface PizzaProduct {
@@ -46,6 +47,12 @@ interface ProductPrice {
   product_id: string;
   size_id: string;
   price: number;
+}
+
+// Half-and-half selection state
+interface HalfHalfState {
+  firstFlavor: PizzaProduct & { price: number };
+  secondFlavor: (PizzaProduct & { price: number }) | null;
 }
 
 type PaymentMethod = "dinheiro" | "pix" | "credito" | "debito";
@@ -81,6 +88,9 @@ export default function PDVPage() {
   const [showPizzas, setShowPizzas] = useState(false);
   const [selectedPizzaSize, setSelectedPizzaSize] = useState<string | null>(null);
 
+  // Half-and-half state
+  const [halfHalf, setHalfHalf] = useState<HalfHalfState | null>(null);
+
   const toggleFullscreen = useCallback(() => {
     if (!document.fullscreenElement) {
       document.documentElement.requestFullscreen().then(() => setIsFullscreen(true)).catch(() => {});
@@ -104,7 +114,6 @@ export default function PDVPage() {
     const fetchAll = async () => {
       setLoadingProducts(true);
 
-      // Fetch categories to know which are pizza (allow_half)
       const { data: categoriesData } = await supabase
         .from("store_categories")
         .select("id, name, allow_half")
@@ -118,7 +127,6 @@ export default function PDVPage() {
         (categoriesData || []).map((c: any) => [c.id, c.name])
       );
 
-      // Fetch all active products
       const { data: allProducts } = await supabase
         .from("store_products")
         .select("id, name, price, emoji, image_url, category_id")
@@ -154,12 +162,11 @@ export default function PDVPage() {
       setProducts(regularProducts);
       setPizzaProducts(pizzaProds);
 
-      // Fetch pizza sizes and prices
       if (pizzaProds.length > 0) {
         const [{ data: sizesData }, { data: pricesData }] = await Promise.all([
           supabase
             .from("store_pizza_sizes")
-            .select("id, name, sort_order")
+            .select("id, name, sort_order, max_flavors")
             .eq("store_id", store.id)
             .eq("is_active", true)
             .order("sort_order"),
@@ -181,6 +188,15 @@ export default function PDVPage() {
     fetchAll();
   }, [store]);
 
+  // Price map for quick lookups
+  const priceMap = useMemo(() => {
+    const map = new Map<string, number>();
+    pizzaPrices.forEach((p) => map.set(`${p.product_id}__${p.size_id}`, p.price));
+    return map;
+  }, [pizzaPrices]);
+
+  const getPizzaPrice = (productId: string, sizeId: string) => priceMap.get(`${productId}__${sizeId}`) || 0;
+
   const categories = useMemo(() => {
     const cats = Array.from(new Set(products.map((p) => p.category_name)));
     return ["Todos", ...cats];
@@ -189,19 +205,16 @@ export default function PDVPage() {
   const filtered = useMemo(() => {
     if (showPizzas) {
       if (!selectedPizzaSize) return [];
-      const priceMap = new Map<string, number>();
-      pizzaPrices.forEach((p) => priceMap.set(`${p.product_id}__${p.size_id}`, p.price));
-      
       return pizzaProducts
         .filter((p) => {
-          const price = priceMap.get(`${p.id}__${selectedPizzaSize}`) || 0;
+          const price = getPizzaPrice(p.id, selectedPizzaSize);
           if (price <= 0) return false;
           if (search) return p.name.toLowerCase().includes(search.toLowerCase());
           return true;
         })
         .map((p) => ({
           ...p,
-          price: priceMap.get(`${p.id}__${selectedPizzaSize}`) || 0,
+          price: getPizzaPrice(p.id, selectedPizzaSize),
         }));
     }
     return products.filter((p) => {
@@ -209,13 +222,83 @@ export default function PDVPage() {
       const matchSearch = p.name.toLowerCase().includes(search.toLowerCase());
       return matchCategory && matchSearch;
     });
-  }, [products, pizzaProducts, pizzaPrices, search, selectedCategory, showPizzas, selectedPizzaSize]);
+  }, [products, pizzaProducts, priceMap, search, selectedCategory, showPizzas, selectedPizzaSize]);
 
-  const addToCart = (product: { id: string; name: string; price: number; emoji: string | null; image_url: string | null }, sizeName?: string) => {
-    const key = sizeName ? `${product.id}__${sizeName}` : product.id;
+  const currentSize = pizzaSizes.find((s) => s.id === selectedPizzaSize);
+  const canHalfHalf = currentSize && currentSize.max_flavors >= 2;
+
+  const handlePizzaClick = (p: PizzaProduct & { price: number }) => {
+    if (!selectedPizzaSize || !currentSize) return;
+
+    // If half-half is active and we're picking the second flavor
+    if (halfHalf && !halfHalf.secondFlavor) {
+      if (p.id === halfHalf.firstFlavor.id) return; // can't pick same
+      const secondPrice = getPizzaPrice(p.id, selectedPizzaSize);
+      setHalfHalf({ ...halfHalf, secondFlavor: { ...p, price: secondPrice } });
+      return;
+    }
+
+    // If can do half-half, start selection mode
+    if (canHalfHalf && pizzaProducts.length > 1) {
+      setHalfHalf({ firstFlavor: p, secondFlavor: null });
+      return;
+    }
+
+    // Otherwise add directly (single flavor)
+    addPizzaToCart(p.id, p.name, p.price, p.emoji, currentSize.name);
+  };
+
+  const addPizzaToCart = (id: string, name: string, price: number, emoji: string | null, sizeName: string, secondName?: string) => {
+    const displayName = secondName
+      ? `½ ${name} + ½ ${secondName} (${sizeName})`
+      : `${name} (${sizeName})`;
+    const key = secondName
+      ? `${id}__${secondName}__${sizeName}`
+      : `${id}__${sizeName}`;
+
+    const pdvProduct: PDVProduct = {
+      id,
+      name: displayName,
+      price,
+      emoji: emoji || "🍕",
+      image_url: null,
+      category_name: "Pizza",
+    };
+
+    setCart((prev) => {
+      const exists = prev.find((i) => i.itemKey === key);
+      if (exists) return prev.map((i) => (i.itemKey === key ? { ...i, qty: i.qty + 1 } : i));
+      return [...prev, { product: pdvProduct, qty: 1, sizeName, itemKey: key }];
+    });
+  };
+
+  const confirmHalfHalf = () => {
+    if (!halfHalf || !currentSize || !selectedPizzaSize) return;
+    const { firstFlavor, secondFlavor } = halfHalf;
+
+    if (secondFlavor) {
+      // Price = highest of the two
+      const finalPrice = Math.max(firstFlavor.price, secondFlavor.price);
+      addPizzaToCart(
+        firstFlavor.id,
+        firstFlavor.name,
+        finalPrice,
+        firstFlavor.emoji,
+        currentSize.name,
+        secondFlavor.name
+      );
+    } else {
+      // Single flavor
+      addPizzaToCart(firstFlavor.id, firstFlavor.name, firstFlavor.price, firstFlavor.emoji, currentSize.name);
+    }
+    setHalfHalf(null);
+  };
+
+  const addToCart = (product: { id: string; name: string; price: number; emoji: string | null; image_url: string | null }) => {
+    const key = product.id;
     const pdvProduct: PDVProduct = {
       id: product.id,
-      name: sizeName ? `${product.name} (${sizeName})` : product.name,
+      name: product.name,
       price: product.price,
       emoji: product.emoji || "🍽️",
       image_url: product.image_url,
@@ -225,7 +308,7 @@ export default function PDVPage() {
     setCart((prev) => {
       const exists = prev.find((i) => i.itemKey === key);
       if (exists) return prev.map((i) => (i.itemKey === key ? { ...i, qty: i.qty + 1 } : i));
-      return [...prev, { product: pdvProduct, qty: 1, sizeName, itemKey: key }];
+      return [...prev, { product: pdvProduct, qty: 1, itemKey: key }];
     });
   };
 
@@ -241,8 +324,6 @@ export default function PDVPage() {
 
   const subtotal = cart.reduce((sum, i) => sum + i.product.price * i.qty, 0);
   const total = subtotal;
-
-  const selectedSizeName = pizzaSizes.find((s) => s.id === selectedPizzaSize)?.name;
 
   const finalizeSale = async () => {
     if (!store) return;
@@ -329,7 +410,7 @@ export default function PDVPage() {
                 variant={!showPizzas ? "default" : "outline"}
                 size="sm"
                 className="rounded-full gap-1.5"
-                onClick={() => setShowPizzas(false)}
+                onClick={() => { setShowPizzas(false); setHalfHalf(null); }}
               >
                 🍽️ Produtos
               </Button>
@@ -354,9 +435,10 @@ export default function PDVPage() {
                     variant={selectedPizzaSize === size.id ? "default" : "outline"}
                     size="sm"
                     className="shrink-0 rounded-full"
-                    onClick={() => setSelectedPizzaSize(size.id)}
+                    onClick={() => { setSelectedPizzaSize(size.id); setHalfHalf(null); }}
                   >
                     {size.name}
+                    {size.max_flavors >= 2 && <span className="ml-1 text-[10px] opacity-70">½+½</span>}
                   </Button>
                 ))}
               </div>
@@ -379,6 +461,95 @@ export default function PDVPage() {
             )
           )}
 
+          {/* Half-and-half selection panel */}
+          {halfHalf && (
+            <div className="rounded-xl border-2 border-primary bg-primary/5 p-4 space-y-3 animate-in fade-in slide-in-from-top-2 duration-200">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+                  <Pizza className="h-4 w-4 text-primary" />
+                  Montando Pizza {currentSize?.name}
+                </h3>
+                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setHalfHalf(null)}>
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+
+              {/* Selected flavors display */}
+              <div className="flex items-center gap-2">
+                <div className="flex-1 rounded-lg border bg-card p-2.5 text-center">
+                  <span className="text-lg">{halfHalf.firstFlavor.emoji || "🍕"}</span>
+                  <p className="text-xs font-medium truncate mt-1">{halfHalf.firstFlavor.name}</p>
+                  <p className="text-[10px] text-muted-foreground">R$ {halfHalf.firstFlavor.price.toFixed(2)}</p>
+                </div>
+                <span className="text-lg font-bold text-primary">+</span>
+                <div className={`flex-1 rounded-lg border p-2.5 text-center ${halfHalf.secondFlavor ? "bg-card" : "bg-muted/50 border-dashed"}`}>
+                  {halfHalf.secondFlavor ? (
+                    <>
+                      <span className="text-lg">{halfHalf.secondFlavor.emoji || "🍕"}</span>
+                      <p className="text-xs font-medium truncate mt-1">{halfHalf.secondFlavor.name}</p>
+                      <p className="text-[10px] text-muted-foreground">R$ {halfHalf.secondFlavor.price.toFixed(2)}</p>
+                    </>
+                  ) : (
+                    <>
+                      <span className="text-lg">❓</span>
+                      <p className="text-xs text-muted-foreground mt-1">Escolha o 2º sabor</p>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {/* Price info */}
+              {halfHalf.secondFlavor && (
+                <div className="flex items-center justify-between text-sm rounded-lg bg-card border p-2.5">
+                  <span className="text-muted-foreground">Preço (sabor mais caro):</span>
+                  <span className="font-bold text-primary">
+                    R$ {Math.max(halfHalf.firstFlavor.price, halfHalf.secondFlavor.price).toFixed(2)}
+                  </span>
+                </div>
+              )}
+
+              {/* Action buttons */}
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="flex-1"
+                  onClick={() => {
+                    // Add as single flavor
+                    if (currentSize) {
+                      addPizzaToCart(
+                        halfHalf.firstFlavor.id,
+                        halfHalf.firstFlavor.name,
+                        halfHalf.firstFlavor.price,
+                        halfHalf.firstFlavor.emoji,
+                        currentSize.name
+                      );
+                    }
+                    setHalfHalf(null);
+                  }}
+                >
+                  Inteira (1 sabor)
+                </Button>
+                <Button
+                  size="sm"
+                  className="flex-1"
+                  disabled={!halfHalf.secondFlavor}
+                  onClick={confirmHalfHalf}
+                >
+                  <Check className="mr-1.5 h-3.5 w-3.5" />
+                  Meio a Meio
+                </Button>
+              </div>
+
+              {/* Second flavor hint */}
+              {!halfHalf.secondFlavor && (
+                <p className="text-xs text-muted-foreground text-center">
+                  👇 Clique em outro sabor abaixo para completar a pizza meio a meio
+                </p>
+              )}
+            </div>
+          )}
+
           {loadingProducts ? (
             <div className="flex items-center justify-center py-12">
               <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
@@ -392,30 +563,52 @@ export default function PDVPage() {
             </div>
           ) : (
             <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-              {filtered.map((p: any) => (
-                <Card
-                  key={showPizzas ? `${p.id}__${selectedPizzaSize}` : p.id}
-                  className="cursor-pointer transition-all hover:shadow-md hover:border-primary/30 active:scale-[0.98]"
-                  onClick={() => addToCart(p, showPizzas ? selectedSizeName : undefined)}
-                >
-                  <CardContent className="p-3 flex items-center gap-3">
-                    {p.image_url ? (
-                      <img
-                        src={p.image_url}
-                        alt={p.name}
-                        className="h-12 w-12 rounded-lg object-cover shrink-0"
-                      />
-                    ) : (
-                      <span className="text-2xl shrink-0">{p.emoji || "🍕"}</span>
-                    )}
-                    <div className="flex-1 min-w-0">
-                      <div className="text-sm font-medium truncate">{p.name}</div>
-                      <div className="font-display text-sm font-bold text-primary">R$ {p.price.toFixed(2)}</div>
-                    </div>
-                    <Plus className="h-4 w-4 shrink-0 text-muted-foreground" />
-                  </CardContent>
-                </Card>
-              ))}
+              {filtered.map((p: any) => {
+                const isFirstFlavor = halfHalf?.firstFlavor.id === p.id;
+                const isSecondFlavor = halfHalf?.secondFlavor?.id === p.id;
+                const isSelected = isFirstFlavor || isSecondFlavor;
+
+                return (
+                  <Card
+                    key={showPizzas ? `${p.id}__${selectedPizzaSize}` : p.id}
+                    className={`cursor-pointer transition-all active:scale-[0.98] ${
+                      isSelected
+                        ? "border-primary bg-primary/5 shadow-md"
+                        : "hover:shadow-md hover:border-primary/30"
+                    } ${isFirstFlavor && halfHalf && !halfHalf.secondFlavor ? "opacity-50 cursor-not-allowed" : ""}`}
+                    onClick={() => {
+                      if (showPizzas) {
+                        handlePizzaClick(p);
+                      } else {
+                        addToCart(p);
+                      }
+                    }}
+                  >
+                    <CardContent className="p-3 flex items-center gap-3">
+                      {p.image_url ? (
+                        <img
+                          src={p.image_url}
+                          alt={p.name}
+                          className="h-12 w-12 rounded-lg object-cover shrink-0"
+                        />
+                      ) : (
+                        <span className="text-2xl shrink-0">{p.emoji || "🍕"}</span>
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm font-medium truncate">{p.name}</div>
+                        <div className="font-display text-sm font-bold text-primary">R$ {p.price.toFixed(2)}</div>
+                      </div>
+                      {isSelected ? (
+                        <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary shrink-0">
+                          <Check className="h-3.5 w-3.5 text-primary-foreground" />
+                        </div>
+                      ) : (
+                        <Plus className="h-4 w-4 shrink-0 text-muted-foreground" />
+                      )}
+                    </CardContent>
+                  </Card>
+                );
+              })}
             </div>
           )}
         </div>
