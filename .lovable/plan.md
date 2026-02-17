@@ -1,21 +1,35 @@
 
-# Sistema Multi-Tenant: Cada Usuario com Seu Proprio Cardapio e Link
 
-## Status: Fase 1 e 2 Implementadas ✅
+## Plano: Lista de Pizzas separadas por Salgada e Doce
 
-### ✅ Concluído
-1. **Migração SQL** - Tabelas `stores`, `store_categories`, `store_products`, `store_orders`, `store_delivery_zones` criadas com RLS
-2. **Autenticação** - Página `/auth` com login/cadastro, AuthContext, ProtectedRoute
-3. **Criação de Loja** - Página `/criar-loja` com slug único e validação
-4. **Rotas Multi-tenant** - `/:slug` para cardápio público, `/admin` protegido
-5. **Loja Pública** - StorePage carrega dados via slug do Supabase
-6. **Checkout** - Pedidos salvos na tabela `store_orders` vinculados ao `store_id`
-7. **Acompanhamento** - OrderTrackingPage com realtime do Supabase
-8. **Admin Produtos** - CRUD completo com Supabase (criar, editar, excluir)
+### O que sera feito
 
-### 🔜 Próximos Passos
-- Admin Pedidos: listar pedidos reais da loja e atualizar status
-- Admin Categorias: CRUD de categorias da loja
-- Admin Dashboard: dados reais (vendas do dia, pedidos etc.)
-- Admin Configurações: editar dados da loja (nome, telefone, horários)
-- Zonas de entrega por loja no checkout
+Reorganizar a aba Pizza para exibir todos os sabores em formato de lista, separados em duas secoes: **Pizza Salgada** e **Pizza Doce**.
+
+### Etapas
+
+**1. Criar categorias separadas no banco de dados**
+- Criar a categoria "Pizza Salgada" com `allow_half = true`
+- Criar a categoria "Pizza Doce" com `allow_half = true`
+- Mover os sabores existentes para as categorias corretas:
+  - Salgadas: Calabresa, Margherita, Portuguesa, Frango com Catupiry, Quatro Queijos, Pepperoni, Napolitana, Bacon, Mussarela
+  - Doce: Chocolate
+- Remover ou desativar a categoria "Pizza" antiga
+
+**2. Atualizar a interface da aba Pizza**
+- Mostrar todos os sabores em formato de **lista/tabela** agrupados por categoria (Salgada / Doce)
+- Cada sabor mostra: emoji, nome, switch ativo/inativo, botao excluir
+- Formulario de adicao com dropdown para escolher "Pizza Salgada" ou "Pizza Doce"
+- Visual limpo com cabecalhos de secao para cada tipo
+
+**3. Adicionar pizzas em lote**
+- Campo de texto onde o usuario pode digitar o nome e selecionar a categoria
+- Botao de adicionar que insere na categoria escolhida (salgada ou doce)
+
+### Detalhes tecnicos
+
+- Migracao SQL para criar as duas novas categorias e atualizar o `category_id` dos produtos existentes
+- Atualizar a secao "Adicionar Sabores" no `PizzaSizesTab.tsx` para renderizar uma lista agrupada por categoria (salgada vs doce)
+- A grid de precos por tamanho continuara funcionando normalmente pois usa `allow_half` para filtrar categorias
+- Nenhuma nova tabela necessaria - apenas reorganizacao de dados existentes
+
