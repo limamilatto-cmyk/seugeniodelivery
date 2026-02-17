@@ -41,6 +41,7 @@ interface Referral {
   commission_amount: number;
   paid: boolean;
   created_at: string;
+  referred_name?: string;
 }
 
 export default function AffiliatePage() {
@@ -87,7 +88,26 @@ export default function AffiliatePage() {
         .eq("affiliate_id", data.id)
         .order("created_at", { ascending: false });
 
-      setReferrals((refs || []) as Referral[]);
+      // Fetch referred user names
+      const referralsList = (refs || []) as Referral[];
+      if (referralsList.length > 0) {
+        const userIds = referralsList.map((r) => r.referred_user_id);
+        const { data: profilesData } = await supabase
+          .from("profiles")
+          .select("user_id, full_name")
+          .in("user_id", userIds);
+
+        const nameMap: Record<string, string> = {};
+        profilesData?.forEach((p) => {
+          nameMap[p.user_id] = p.full_name || "Sem nome";
+        });
+
+        referralsList.forEach((r) => {
+          r.referred_name = nameMap[r.referred_user_id];
+        });
+      }
+
+      setReferrals(referralsList);
     }
 
     setLoading(false);
@@ -505,7 +525,7 @@ export default function AffiliatePage() {
                       </div>
                       <div>
                         <p className="text-sm font-medium text-foreground">
-                          Indicação #{r.id.slice(0, 8)}
+                          {r.referred_name || `Indicação #${r.id.slice(0, 8)}`}
                         </p>
                         <p className="text-xs text-muted-foreground">
                           {new Date(r.created_at).toLocaleDateString("pt-BR")}
