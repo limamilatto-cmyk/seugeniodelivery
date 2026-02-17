@@ -92,6 +92,8 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
   const [newCategoryName, setNewCategoryName] = useState("");
   const [editingCatId, setEditingCatId] = useState<string | null>(null);
   const [editingCatName, setEditingCatName] = useState("");
+  const [editingSizeId, setEditingSizeId] = useState<string | null>(null);
+  const [editingSizeName, setEditingSizeName] = useState("");
 
   const fetchAll = async () => {
     setLoading(true);
@@ -390,7 +392,41 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
               size.is_active ? "border-primary bg-primary/5" : "border-border opacity-50"}`
               }>
               <div className="flex items-center gap-2">
-                  <span className="font-medium text-sm">{size.name}</span>
+                  {editingSizeId === size.id ? (
+                    <Input
+                      autoFocus
+                      value={editingSizeName}
+                      onChange={(e) => setEditingSizeName(e.target.value)}
+                      onBlur={async () => {
+                        if (editingSizeName.trim() && editingSizeName.trim() !== size.name) {
+                          await supabase.from("store_pizza_sizes").update({ name: editingSizeName.trim() }).eq("id", size.id);
+                          setSizes((prev) => prev.map((s) => s.id === size.id ? { ...s, name: editingSizeName.trim() } : s));
+                          toast({ title: `Renomeado para "${editingSizeName.trim()}"` });
+                        }
+                        setEditingSizeId(null);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+                        if (e.key === "Escape") setEditingSizeId(null);
+                      }}
+                      className="h-7 text-sm font-medium w-28"
+                    />
+                  ) : (
+                    <span
+                      className="font-medium text-sm cursor-pointer hover:text-primary transition-colors"
+                      onClick={() => { setEditingSizeId(size.id); setEditingSizeName(size.name); }}
+                      title="Clique para editar o nome"
+                    >
+                      {size.name}
+                    </span>
+                  )}
+                  <button
+                    className="text-muted-foreground hover:text-primary transition-colors"
+                    onClick={() => { setEditingSizeId(size.id); setEditingSizeName(size.name); }}
+                    title="Editar nome"
+                  >
+                    <Pencil className="h-3 w-3" />
+                  </button>
                   <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">
                     {prices.filter((p) => p.size_id === size.id && p.price > 0).length}/{pizzaProducts.length}
                   </span>
