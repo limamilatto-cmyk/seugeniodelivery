@@ -28,6 +28,7 @@ import logoSeuGenio from "@/assets/logo-seu-genio.png";
 import { useNavigate } from "react-router-dom";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useNewOrdersCount } from "@/hooks/useNewOrdersCount";
+import { usePendingTableCalls } from "@/hooks/usePendingTableCalls";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
@@ -135,10 +136,13 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
   const navigate = useNavigate();
   const { toast } = useToast();
   const newOrdersCount = useNewOrdersCount();
+  const pendingCalls = usePendingTableCalls();
 
-  const mainItemsWithBadge: SidebarItemDef[] = mainItems.map((item) =>
-    item.url === "/admin/pedidos" ? { ...item, badge: newOrdersCount } : item
-  );
+  const mainItemsWithBadge: SidebarItemDef[] = mainItems.map((item) => {
+    if (item.url === "/admin/pedidos") return { ...item, badge: newOrdersCount };
+    if (item.url === "/admin/mesas") return { ...item, badge: pendingCalls };
+    return item;
+  });
 
   const handleLogout = async () => {
     const { error } = await supabase.auth.signOut();
