@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { ShoppingBag, Plus, Minus, Search, Trash2, User, Phone, Check, PackageOpen, Maximize, Minimize, Pizza, X } from "lucide-react";
+import { ShoppingBag, Plus, Minus, Search, Trash2, User, Phone, Check, PackageOpen, Maximize, Minimize, Pizza, X, MapPin, Truck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
@@ -65,7 +65,7 @@ interface HalfHalfState {
 }
 
 type PaymentMethod = "dinheiro" | "pix" | "credito" | "debito";
-type OrderOrigin = "pdv" | "telefone" | "whatsapp";
+type OrderOrigin = "pdv" | "telefone" | "whatsapp" | "delivery";
 
 const PAYMENT_OPTIONS = [
   { id: "dinheiro" as const, name: "Dinheiro", icon: "💵" },
@@ -92,6 +92,8 @@ export default function PDVPage() {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("dinheiro");
   const [origin, setOrigin] = useState<OrderOrigin>("pdv");
   const [notes, setNotes] = useState("");
+  const [address, setAddress] = useState("");
+  const [deliveryFee, setDeliveryFee] = useState(0);
   const [orderCompleted, setOrderCompleted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -384,8 +386,9 @@ export default function PDVPage() {
     setCart((prev) => prev.filter((i) => i.itemKey !== itemKey));
   };
 
+  const isDelivery = origin === "delivery";
   const subtotal = cart.reduce((sum, i) => sum + i.product.price * i.qty, 0);
-  const total = subtotal;
+  const total = subtotal + (isDelivery ? deliveryFee : 0);
 
   const finalizeSale = async () => {
     if (!store) return;
@@ -395,6 +398,10 @@ export default function PDVPage() {
     }
     if (!customer.trim()) {
       toast({ title: "Cliente obrigatório", description: "Informe o nome do cliente", variant: "destructive" });
+      return;
+    }
+    if (isDelivery && !address.trim()) {
+      toast({ title: "Endereço obrigatório", description: "Informe o endereço para entrega", variant: "destructive" });
       return;
     }
 
@@ -412,11 +419,12 @@ export default function PDVPage() {
       store_id: store.id,
       customer_name: customer.trim(),
       customer_phone: phone.trim() || null,
+      customer_address: isDelivery ? address.trim() || null : null,
       items,
-      origin,
+      origin: isDelivery ? "delivery" : origin,
       payment_method: paymentMethod,
       subtotal,
-      delivery_fee: 0,
+      delivery_fee: isDelivery ? deliveryFee : 0,
       discount: 0,
       total,
       notes: notes.trim() || null,
@@ -436,6 +444,8 @@ export default function PDVPage() {
       setCart([]);
       setCustomer("");
       setPhone("");
+      setAddress("");
+      setDeliveryFee(0);
       setNotes("");
       setPaymentMethod("dinheiro");
       setOrigin("pdv");
@@ -823,12 +833,32 @@ export default function PDVPage() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="pdv">Balcão</SelectItem>
+                      <SelectItem value="delivery">🛵 Entrega</SelectItem>
                       <SelectItem value="telefone">Telefone</SelectItem>
                       <SelectItem value="whatsapp">WhatsApp</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
               </div>
+
+              {isDelivery && (
+                <div className="space-y-2 rounded-lg border border-dashed border-primary/30 bg-primary/5 p-3">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-primary">
+                    <Truck className="h-3.5 w-3.5" /> Dados da Entrega
+                  </div>
+                  <div>
+                    <label className="text-xs font-medium text-muted-foreground">Endereço *</label>
+                    <div className="relative">
+                      <MapPin className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                      <Input placeholder="Rua, número, bairro..." className="pl-8 h-9 text-sm" value={address} onChange={(e) => setAddress(e.target.value)} />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-xs font-medium text-muted-foreground">Taxa de Entrega (R$)</label>
+                    <Input type="number" min="0" step="0.5" placeholder="0.00" className="h-9 text-sm" value={deliveryFee || ""} onChange={(e) => setDeliveryFee(Number(e.target.value) || 0)} />
+                  </div>
+                </div>
+              )}
 
               <div>
                 <label className="text-xs font-medium text-muted-foreground">Observações</label>
@@ -840,6 +870,12 @@ export default function PDVPage() {
                   <span className="text-muted-foreground">Subtotal</span>
                   <span>R$ {subtotal.toFixed(2)}</span>
                 </div>
+                {isDelivery && deliveryFee > 0 && (
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Taxa de entrega</span>
+                    <span>R$ {deliveryFee.toFixed(2)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between text-lg font-bold font-display">
                   <span>Total</span>
                   <span className="text-primary">R$ {total.toFixed(2)}</span>
