@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ShoppingCart, Store, Search, ClipboardList, Bell } from "lucide-react";
+import { ShoppingCart, Store, Search, ClipboardList, Bell, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -104,6 +104,9 @@ export default function StorePage() {
   const [callingWaiter, setCallingWaiter] = useState(false);
   const [waiterCalled, setWaiterCalled] = useState(false);
   const [waiterComing, setWaiterComing] = useState(false);
+  const [callingPayment, setCallingPayment] = useState(false);
+  const [paymentCalled, setPaymentCalled] = useState(false);
+  const [paymentComing, setPaymentComing] = useState(false);
 
   const handleCallWaiter = async () => {
     if (!storeData || !tableId || !tableNumber) return;
@@ -112,6 +115,7 @@ export default function StorePage() {
       store_id: storeData.id,
       table_id: tableId,
       table_number: parseInt(tableNumber),
+      type: "waiter",
     });
     setCallingWaiter(false);
     if (!error) {
@@ -120,7 +124,23 @@ export default function StorePage() {
     }
   };
 
-  // Listen for waiter answering the call
+  const handleCallPayment = async () => {
+    if (!storeData || !tableId || !tableNumber) return;
+    setCallingPayment(true);
+    const { error } = await supabase.from("table_calls" as any).insert({
+      store_id: storeData.id,
+      table_id: tableId,
+      table_number: parseInt(tableNumber),
+      type: "payment",
+    });
+    setCallingPayment(false);
+    if (!error) {
+      setPaymentCalled(true);
+      setTimeout(() => setPaymentCalled(false), 30000);
+    }
+  };
+
+  // Listen for staff answering calls
   useEffect(() => {
     if (!storeData || !tableId) return;
     const channel = supabase
@@ -133,9 +153,15 @@ export default function StorePage() {
       }, (payload) => {
         const updated = payload.new as any;
         if (updated.status === "answered") {
-          setWaiterCalled(false);
-          setWaiterComing(true);
-          setTimeout(() => setWaiterComing(false), 15000);
+          if (updated.type === "payment") {
+            setPaymentCalled(false);
+            setPaymentComing(true);
+            setTimeout(() => setPaymentComing(false), 15000);
+          } else {
+            setWaiterCalled(false);
+            setWaiterComing(true);
+            setTimeout(() => setWaiterComing(false), 15000);
+          }
         }
       })
       .subscribe();
@@ -390,12 +416,13 @@ export default function StorePage() {
           </Button>
         </div>}
 
-      {/* Call waiter button (only when on a table) */}
+      {/* Table action buttons */}
       {tableId && tableNumber && !isStoreClosed && (
         <>
+          {/* Coming notifications */}
           {waiterComing && (
             <div className={`fixed z-30 left-4 right-4 flex items-center gap-3 rounded-2xl bg-success px-5 py-4 shadow-xl text-success-foreground animate-bounce ${
-              cartCount > 0 && !showCart ? "bottom-24" : "bottom-20"
+              cartCount > 0 && !showCart ? "bottom-28" : "bottom-24"
             }`}>
               <span className="text-2xl">🏃‍♂️</span>
               <div>
@@ -404,6 +431,37 @@ export default function StorePage() {
               </div>
             </div>
           )}
+          {paymentComing && (
+            <div className={`fixed z-30 left-4 right-4 flex items-center gap-3 rounded-2xl bg-success px-5 py-4 shadow-xl text-success-foreground animate-bounce ${
+              cartCount > 0 && !showCart ? "bottom-28" : "bottom-24"
+            }`}>
+              <span className="text-2xl">💳</span>
+              <div>
+                <p className="font-bold text-sm">Atendente a caminho!</p>
+                <p className="text-xs opacity-90">Já estamos indo com a maquininha de cartão.</p>
+              </div>
+            </div>
+          )}
+
+          {/* Payment button */}
+          <button
+            onClick={handleCallPayment}
+            disabled={callingPayment || paymentCalled || paymentComing}
+            className={`fixed z-20 flex items-center gap-2 rounded-full px-4 py-3 shadow-lg text-sm font-semibold transition-all ${
+              cartCount > 0 && !showCart ? "bottom-20" : "bottom-4"
+            } left-4 ${
+              paymentComing
+                ? "bg-success text-success-foreground"
+                : paymentCalled
+                  ? "bg-success text-success-foreground"
+                  : "bg-primary text-primary-foreground hover:bg-primary/90"
+            }`}
+          >
+            <CreditCard className={`h-4 w-4 ${callingPayment ? "animate-spin" : ""}`} />
+            {paymentComing ? "💳 A caminho!" : paymentCalled ? "Pagamento solicitado!" : "Pagar no Cartão"}
+          </button>
+
+          {/* Waiter button */}
           <button
             onClick={handleCallWaiter}
             disabled={callingWaiter || waiterCalled || waiterComing}

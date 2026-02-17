@@ -1132,6 +1132,7 @@ export type Database = {
           store_id: string
           table_id: string
           table_number: number
+          type: string
         }
         Insert: {
           created_at?: string
@@ -1140,6 +1141,7 @@ export type Database = {
           store_id: string
           table_id: string
           table_number: number
+          type?: string
         }
         Update: {
           created_at?: string
@@ -1148,6 +1150,7 @@ export type Database = {
           store_id?: string
           table_id?: string
           table_number?: number
+          type?: string
         }
         Relationships: [
           {
