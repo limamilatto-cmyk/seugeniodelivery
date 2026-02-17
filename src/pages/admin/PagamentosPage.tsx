@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
+import { useOutletContext } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
@@ -14,9 +15,14 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { Plus, Trash2, CreditCard } from "lucide-react";
+import { Plus, Trash2, CreditCard, QrCode, Key, Upload, Loader2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import type { CurrentStore } from "@/hooks/useCurrentStore";
 
 export default function PagamentosPage() {
+  const { store } = useOutletContext<{ store: CurrentStore | null }>();
+  const { toast } = useToast();
   const { methods, loading, toggleMethod, updateFee, addMethod, removeMethod } =
     usePaymentMethods();
 
@@ -24,6 +30,62 @@ export default function PagamentosPage() {
   const [newMethod, setNewMethod] = useState("");
   const [newName, setNewName] = useState("");
   const [newIcon, setNewIcon] = useState("💳");
+
+  // PIX config
+  const [pixKey, setPixKey] = useState("");
+  const [pixQrcodeUrl, setPixQrcodeUrl] = useState<string | null>(null);
+  const [savingPix, setSavingPix] = useState(false);
+  const [uploadingQr, setUploadingQr] = useState(false);
+  const qrInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (store) {
+      setPixKey((store as any).pix_key || "");
+      setPixQrcodeUrl((store as any).pix_qrcode_url || null);
+    }
+  }, [store]);
+
+  const handleSavePix = async () => {
+    if (!store) return;
+    setSavingPix(true);
+    const { error } = await supabase
+      .from("stores")
+      .update({ pix_key: pixKey || null, pix_qrcode_url: pixQrcodeUrl } as any)
+      .eq("id", store.id);
+    setSavingPix(false);
+    if (error) {
+      toast({ title: "Erro ao salvar", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "✅ Configuração PIX salva!" });
+    }
+  };
+
+  const handleQrUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !store) return;
+    if (!file.type.startsWith("image/")) {
+      toast({ title: "Erro", description: "Selecione uma imagem.", variant: "destructive" });
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      toast({ title: "Erro", description: "Máximo 2MB.", variant: "destructive" });
+      return;
+    }
+    setUploadingQr(true);
+    const ext = file.name.split(".").pop();
+    const filePath = `pix-qrcode/${store.id}/qrcode.${ext}`;
+    await supabase.storage.from("product-images").remove([filePath]);
+    const { error: upErr } = await supabase.storage.from("product-images").upload(filePath, file, { upsert: true });
+    if (upErr) {
+      toast({ title: "Erro ao enviar", description: upErr.message, variant: "destructive" });
+      setUploadingQr(false);
+      return;
+    }
+    const { data: pub } = supabase.storage.from("product-images").getPublicUrl(filePath);
+    setPixQrcodeUrl(pub.publicUrl);
+    setUploadingQr(false);
+    toast({ title: "QR Code enviado! Clique em Salvar para confirmar." });
+  };
 
   const handleAdd = async () => {
     if (!newMethod.trim() || !newName.trim()) return;
@@ -35,6 +97,7 @@ export default function PagamentosPage() {
   };
 
   const enabledCount = methods.filter((m) => m.enabled).length;
+  const hasPixMethod = methods.some((m) => m.method === "pix" && m.enabled);
 
   if (loading) {
     return (
@@ -172,6 +235,85 @@ export default function PagamentosPage() {
             </Card>
           ))}
         </div>
+      )}
+
+      {/* PIX Configuration */}
+      {hasPixMethod && (
+        <Card className="border-primary/20">
+          <CardHeader>
+            <CardTitle className="font-display flex items-center gap-2 text-lg">
+              <QrCode className="h-5 w-5 text-primary" />
+              Configuração PIX
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Configure sua chave PIX e QR Code. Quando o cliente selecionar PIX no checkout, essas informações aparecerão automaticamente.
+            </p>
+
+            <div className="space-y-2">
+              <Label className="flex items-center gap-1.5">
+                <Key className="h-3.5 w-3.5" /> Chave PIX
+              </Label>
+              <Input
+                placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória"
+                value={pixKey}
+                onChange={(e) => setPixKey(e.target.value)}
+                maxLength={100}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label className="flex items-center gap-1.5">
+                <QrCode className="h-3.5 w-3.5" /> QR Code PIX
+              </Label>
+              <div className="flex items-start gap-4">
+                <div className="flex h-32 w-32 shrink-0 items-center justify-center rounded-xl border-2 border-dashed border-muted-foreground/30 bg-muted/50 overflow-hidden">
+                  {pixQrcodeUrl ? (
+                    <img src={pixQrcodeUrl} alt="QR Code PIX" className="h-full w-full object-contain" />
+                  ) : (
+                    <QrCode className="h-10 w-10 text-muted-foreground/30" />
+                  )}
+                </div>
+                <div className="flex flex-col gap-2">
+                  <input
+                    ref={qrInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleQrUpload}
+                  />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => qrInputRef.current?.click()}
+                    disabled={uploadingQr}
+                  >
+                    {uploadingQr ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
+                    {pixQrcodeUrl ? "Trocar QR Code" : "Enviar QR Code"}
+                  </Button>
+                  {pixQrcodeUrl && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-destructive hover:text-destructive"
+                      onClick={() => setPixQrcodeUrl(null)}
+                    >
+                      <Trash2 className="mr-2 h-4 w-4" /> Remover
+                    </Button>
+                  )}
+                  <p className="text-[11px] text-muted-foreground">
+                    Envie a imagem do seu QR Code PIX (até 2MB)
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <Button onClick={handleSavePix} disabled={savingPix} className="w-full">
+              {savingPix ? "Salvando..." : "Salvar Configuração PIX"}
+            </Button>
+          </CardContent>
+        </Card>
       )}
     </div>
   );

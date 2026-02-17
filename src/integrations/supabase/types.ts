@@ -1056,6 +1056,8 @@ export type Database = {
           owner_id: string
           phone: string | null
           pickup_active: boolean
+          pix_key: string | null
+          pix_qrcode_url: string | null
           printer_name: string | null
           slug: string
           updated_at: string
@@ -1084,6 +1086,8 @@ export type Database = {
           owner_id: string
           phone?: string | null
           pickup_active?: boolean
+          pix_key?: string | null
+          pix_qrcode_url?: string | null
           printer_name?: string | null
           slug: string
           updated_at?: string
@@ -1112,6 +1116,8 @@ export type Database = {
           owner_id?: string
           phone?: string | null
           pickup_active?: boolean
+          pix_key?: string | null
+          pix_qrcode_url?: string | null
           printer_name?: string | null
           slug?: string
           updated_at?: string

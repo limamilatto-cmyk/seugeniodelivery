@@ -35,6 +35,8 @@ interface StoreData {
   is_active: boolean;
   menu_layout: string;
   menu_color: string;
+  pix_key: string | null;
+  pix_qrcode_url: string | null;
 }
 interface ProductData {
   id: string;
@@ -236,6 +238,8 @@ export default function StorePage() {
         storeId: storeData?.id,
         storeName: storeData?.name,
         storePhone: storeData?.phone,
+        pixKey: (storeData as any)?.pix_key || null,
+        pixQrcodeUrl: (storeData as any)?.pix_qrcode_url || null,
         tableNumber,
         tableId
       }

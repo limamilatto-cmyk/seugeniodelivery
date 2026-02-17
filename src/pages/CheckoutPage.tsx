@@ -59,6 +59,8 @@ export default function CheckoutPage() {
   const storeId = location.state?.storeId as string | undefined;
   const storeName = location.state?.storeName as string | undefined;
   const storePhone = location.state?.storePhone as string | null;
+  const pixKey = location.state?.pixKey as string | null;
+  const pixQrcodeUrl = location.state?.pixQrcodeUrl as string | null;
   const tableNumber = location.state?.tableNumber as string | null;
   const tableId = location.state?.tableId as string | null;
 
@@ -603,6 +605,27 @@ export default function CheckoutPage() {
                   <div className="mt-3 space-y-1.5">
                     <Label htmlFor="change">Troco para</Label>
                     <Input id="change" placeholder="R$ 50,00 (opcional)" value={changeFor} onChange={(e) => setChangeFor(e.target.value)} maxLength={10} />
+                  </div>
+                )}
+                {selectedPayment === "pix" && (pixKey || pixQrcodeUrl) && (
+                  <div className="mt-4 rounded-xl border-2 border-primary/30 bg-primary/5 p-4 space-y-3">
+                    <p className="text-sm font-medium text-primary flex items-center gap-2">
+                      📱 Dados PIX para pagamento
+                    </p>
+                    {pixKey && (
+                      <div className="space-y-1">
+                        <p className="text-xs text-muted-foreground">Chave PIX:</p>
+                        <p className="font-mono text-sm font-bold bg-background rounded-lg px-3 py-2 select-all border">{pixKey}</p>
+                      </div>
+                    )}
+                    {pixQrcodeUrl && (
+                      <div className="space-y-1">
+                        <p className="text-xs text-muted-foreground">QR Code:</p>
+                        <div className="flex justify-center">
+                          <img src={pixQrcodeUrl} alt="QR Code PIX" className="h-48 w-48 rounded-lg border bg-white p-2 object-contain" />
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
               </CardContent>
