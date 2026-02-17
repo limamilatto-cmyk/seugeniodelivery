@@ -11,6 +11,13 @@ import { StoreProductCard } from "@/components/store/StoreProductCard";
 import { StoreCartOverlay } from "@/components/store/StoreCartOverlay";
 import { StoreProductModal } from "@/components/store/StoreProductModal";
 import { StorePizzaBySize } from "@/components/store/StorePizzaBySize";
+import pizzaSalgadaImg from "@/assets/pizza-salgada.jpg";
+import pizzaDoceImg from "@/assets/pizza-doce.jpg";
+
+const PIZZA_CAT_IMAGES: Record<string, string> = {
+  "Pizza Salgada": pizzaSalgadaImg,
+  "Pizza Doce": pizzaDoceImg,
+};
 interface StoreData {
   id: string;
   name: string;
@@ -270,12 +277,16 @@ export default function StorePage() {
               <button
                 key={catName}
                 onClick={() => setSelectedCategory(catName)}
-                className="flex items-center gap-4 rounded-xl border bg-card p-4 text-left transition-all hover:shadow-md hover:border-primary/30"
+                className="relative flex items-center gap-4 rounded-xl border bg-card overflow-hidden text-left transition-all hover:shadow-md hover:border-primary/30"
               >
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-primary/10">
-                  <span className="text-2xl">🍕</span>
+                <div className="relative h-24 w-24 shrink-0">
+                  <img
+                    src={PIZZA_CAT_IMAGES[catName] || pizzaSalgadaImg}
+                    alt={catName}
+                    className="h-full w-full object-cover"
+                  />
                 </div>
-                <div className="flex-1 min-w-0">
+                <div className="flex-1 min-w-0 py-3 pr-4">
                   <h3 className="text-base font-bold text-foreground">{catName}</h3>
                   <p className="text-xs text-muted-foreground">
                     {products.filter(p => p.category_name === catName).length} sabores
