@@ -49,10 +49,18 @@ interface ProductPrice {
   price: number;
 }
 
+interface CategoryAddon {
+  id: string;
+  name: string;
+  price: number;
+  category_id: string;
+}
+
 // Half-and-half selection state
 interface HalfHalfState {
   firstFlavor: PizzaProduct & { price: number };
   secondFlavor: (PizzaProduct & { price: number }) | null;
+  selectedBorda: CategoryAddon | null;
 }
 
 type PaymentMethod = "dinheiro" | "pix" | "credito" | "debito";
@@ -73,6 +81,7 @@ export default function PDVPage() {
   const [pizzaProducts, setPizzaProducts] = useState<PizzaProduct[]>([]);
   const [pizzaSizes, setPizzaSizes] = useState<PizzaSize[]>([]);
   const [pizzaPrices, setPizzaPrices] = useState<ProductPrice[]>([]);
+  const [bordas, setBordas] = useState<CategoryAddon[]>([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("Todos");
@@ -163,7 +172,8 @@ export default function PDVPage() {
       setPizzaProducts(pizzaProds);
 
       if (pizzaProds.length > 0) {
-        const [{ data: sizesData }, { data: pricesData }] = await Promise.all([
+        const pizzaCatIdArr = Array.from(pizzaCatIds);
+        const [{ data: sizesData }, { data: pricesData }, { data: bordasData }] = await Promise.all([
           supabase
             .from("store_pizza_sizes")
             .select("id, name, sort_order, max_flavors")
@@ -174,11 +184,19 @@ export default function PDVPage() {
             .from("store_product_prices")
             .select("product_id, size_id, price")
             .eq("store_id", store.id),
+          supabase
+            .from("store_category_addons")
+            .select("id, name, price, category_id")
+            .eq("store_id", store.id)
+            .eq("is_active", true)
+            .in("category_id", pizzaCatIdArr)
+            .order("sort_order"),
         ]);
 
         const sizes = (sizesData || []) as PizzaSize[];
         setPizzaSizes(sizes);
         setPizzaPrices((pricesData || []) as ProductPrice[]);
+        setBordas((bordasData || []) as CategoryAddon[]);
         if (sizes.length > 0) setSelectedPizzaSize(sizes[0].id);
       }
 
@@ -238,28 +256,38 @@ export default function PDVPage() {
       return;
     }
 
-    // If can do half-half, start selection mode
+    // Always start selection panel so user can pick borda
+    const availableBordas = bordas.filter((b) => p.category_id && b.category_id === p.category_id);
     if (canHalfHalf && pizzaProducts.length > 1) {
-      setHalfHalf({ firstFlavor: p, secondFlavor: null });
+      // half-half mode
+      setHalfHalf({ firstFlavor: p, secondFlavor: null, selectedBorda: null });
       return;
     }
 
-    // Otherwise add directly (single flavor)
+    // Single flavor - if bordas available, show panel; otherwise add directly
+    if (availableBordas.length > 0) {
+      setHalfHalf({ firstFlavor: p, secondFlavor: null, selectedBorda: null });
+      return;
+    }
+
     addPizzaToCart(p.id, p.name, p.price, p.emoji, currentSize.name);
   };
 
-  const addPizzaToCart = (id: string, name: string, price: number, emoji: string | null, sizeName: string, secondName?: string) => {
+  const addPizzaToCart = (id: string, name: string, price: number, emoji: string | null, sizeName: string, secondName?: string, borda?: CategoryAddon | null) => {
+    const bordaSuffix = borda ? ` + ${borda.name}` : "";
     const displayName = secondName
-      ? `½ ${name} + ½ ${secondName} (${sizeName})`
-      : `${name} (${sizeName})`;
+      ? `½ ${name} + ½ ${secondName} (${sizeName})${bordaSuffix}`
+      : `${name} (${sizeName})${bordaSuffix}`;
     const key = secondName
-      ? `${id}__${secondName}__${sizeName}`
-      : `${id}__${sizeName}`;
+      ? `${id}__${secondName}__${sizeName}__${borda?.id || "no-borda"}`
+      : `${id}__${sizeName}__${borda?.id || "no-borda"}`;
+
+    const finalPrice = price + (borda?.price || 0);
 
     const pdvProduct: PDVProduct = {
       id,
       name: displayName,
-      price,
+      price: finalPrice,
       emoji: emoji || "🍕",
       image_url: null,
       category_name: "Pizza",
@@ -274,7 +302,7 @@ export default function PDVPage() {
 
   const confirmHalfHalf = () => {
     if (!halfHalf || !currentSize || !selectedPizzaSize) return;
-    const { firstFlavor, secondFlavor } = halfHalf;
+    const { firstFlavor, secondFlavor, selectedBorda } = halfHalf;
 
     if (secondFlavor) {
       // Price = highest of the two
@@ -285,11 +313,12 @@ export default function PDVPage() {
         finalPrice,
         firstFlavor.emoji,
         currentSize.name,
-        secondFlavor.name
+        secondFlavor.name,
+        selectedBorda
       );
     } else {
       // Single flavor
-      addPizzaToCart(firstFlavor.id, firstFlavor.name, firstFlavor.price, firstFlavor.emoji, currentSize.name);
+      addPizzaToCart(firstFlavor.id, firstFlavor.name, firstFlavor.price, firstFlavor.emoji, currentSize.name, undefined, selectedBorda);
     }
     setHalfHalf(null);
   };
@@ -481,29 +510,66 @@ export default function PDVPage() {
                   <p className="text-xs font-medium truncate mt-1">{halfHalf.firstFlavor.name}</p>
                   <p className="text-[10px] text-muted-foreground">R$ {halfHalf.firstFlavor.price.toFixed(2)}</p>
                 </div>
-                <span className="text-lg font-bold text-primary">+</span>
-                <div className={`flex-1 rounded-lg border p-2.5 text-center ${halfHalf.secondFlavor ? "bg-card" : "bg-muted/50 border-dashed"}`}>
-                  {halfHalf.secondFlavor ? (
-                    <>
-                      <span className="text-lg">{halfHalf.secondFlavor.emoji || "🍕"}</span>
-                      <p className="text-xs font-medium truncate mt-1">{halfHalf.secondFlavor.name}</p>
-                      <p className="text-[10px] text-muted-foreground">R$ {halfHalf.secondFlavor.price.toFixed(2)}</p>
-                    </>
-                  ) : (
-                    <>
-                      <span className="text-lg">❓</span>
-                      <p className="text-xs text-muted-foreground mt-1">Escolha o 2º sabor</p>
-                    </>
-                  )}
-                </div>
+                {canHalfHalf && (
+                  <>
+                    <span className="text-lg font-bold text-primary">+</span>
+                    <div className={`flex-1 rounded-lg border p-2.5 text-center ${halfHalf.secondFlavor ? "bg-card" : "bg-muted/50 border-dashed"}`}>
+                      {halfHalf.secondFlavor ? (
+                        <>
+                          <span className="text-lg">{halfHalf.secondFlavor.emoji || "🍕"}</span>
+                          <p className="text-xs font-medium truncate mt-1">{halfHalf.secondFlavor.name}</p>
+                          <p className="text-[10px] text-muted-foreground">R$ {halfHalf.secondFlavor.price.toFixed(2)}</p>
+                        </>
+                      ) : (
+                        <>
+                          <span className="text-lg">❓</span>
+                          <p className="text-xs text-muted-foreground mt-1">Escolha o 2º sabor</p>
+                        </>
+                      )}
+                    </div>
+                  </>
+                )}
               </div>
+
+              {/* Borda selection */}
+              {(() => {
+                const catId = halfHalf.firstFlavor.category_id;
+                const availBordas = bordas.filter((b) => b.category_id === catId);
+                if (availBordas.length === 0) return null;
+                return (
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-muted-foreground">🧀 Borda Recheada</label>
+                    <div className="flex flex-wrap gap-1.5">
+                      <Button
+                        variant={!halfHalf.selectedBorda ? "default" : "outline"}
+                        size="sm"
+                        className="rounded-full text-xs h-7"
+                        onClick={() => setHalfHalf({ ...halfHalf, selectedBorda: null })}
+                      >
+                        Sem borda
+                      </Button>
+                      {availBordas.map((b) => (
+                        <Button
+                          key={b.id}
+                          variant={halfHalf.selectedBorda?.id === b.id ? "default" : "outline"}
+                          size="sm"
+                          className="rounded-full text-xs h-7"
+                          onClick={() => setHalfHalf({ ...halfHalf, selectedBorda: b })}
+                        >
+                          {b.name} {b.price > 0 && `+R$${b.price.toFixed(2)}`}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* Price info */}
               {halfHalf.secondFlavor && (
                 <div className="flex items-center justify-between text-sm rounded-lg bg-card border p-2.5">
-                  <span className="text-muted-foreground">Preço (sabor mais caro):</span>
+                  <span className="text-muted-foreground">Preço (sabor mais caro{halfHalf.selectedBorda ? " + borda" : ""}):</span>
                   <span className="font-bold text-primary">
-                    R$ {Math.max(halfHalf.firstFlavor.price, halfHalf.secondFlavor.price).toFixed(2)}
+                    R$ {(Math.max(halfHalf.firstFlavor.price, halfHalf.secondFlavor.price) + (halfHalf.selectedBorda?.price || 0)).toFixed(2)}
                   </span>
                 </div>
               )}
@@ -515,14 +581,15 @@ export default function PDVPage() {
                   size="sm"
                   className="flex-1"
                   onClick={() => {
-                    // Add as single flavor
                     if (currentSize) {
                       addPizzaToCart(
                         halfHalf.firstFlavor.id,
                         halfHalf.firstFlavor.name,
                         halfHalf.firstFlavor.price,
                         halfHalf.firstFlavor.emoji,
-                        currentSize.name
+                        currentSize.name,
+                        undefined,
+                        halfHalf.selectedBorda
                       );
                     }
                     setHalfHalf(null);
@@ -530,19 +597,21 @@ export default function PDVPage() {
                 >
                   Inteira (1 sabor)
                 </Button>
-                <Button
-                  size="sm"
-                  className="flex-1"
-                  disabled={!halfHalf.secondFlavor}
-                  onClick={confirmHalfHalf}
-                >
-                  <Check className="mr-1.5 h-3.5 w-3.5" />
-                  Meio a Meio
-                </Button>
+                {canHalfHalf && (
+                  <Button
+                    size="sm"
+                    className="flex-1"
+                    disabled={!halfHalf.secondFlavor}
+                    onClick={confirmHalfHalf}
+                  >
+                    <Check className="mr-1.5 h-3.5 w-3.5" />
+                    Meio a Meio
+                  </Button>
+                )}
               </div>
 
               {/* Second flavor hint */}
-              {!halfHalf.secondFlavor && (
+              {canHalfHalf && !halfHalf.secondFlavor && (
                 <p className="text-xs text-muted-foreground text-center">
                   👇 Clique em outro sabor abaixo para completar a pizza meio a meio
                 </p>
