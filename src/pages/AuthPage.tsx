@@ -93,9 +93,26 @@ export default function AuthPage() {
               await supabase.from("referrals").insert({
                 affiliate_id: affiliateData.id,
                 referred_user_id: signUpData.user.id,
-                status: "pending",
-                commission_amount: 0,
+                status: "approved",
+                commission_amount: 150,
               });
+
+              // Update affiliate totals
+              const { data: currentAffiliate } = await supabase
+                .from("affiliates")
+                .select("total_referrals, total_earnings")
+                .eq("id", affiliateData.id)
+                .single();
+
+              if (currentAffiliate) {
+                await supabase
+                  .from("affiliates")
+                  .update({
+                    total_referrals: currentAffiliate.total_referrals + 1,
+                    total_earnings: currentAffiliate.total_earnings + 150,
+                  })
+                  .eq("id", affiliateData.id);
+              }
             }
           } catch {
             // Silently fail referral tracking
