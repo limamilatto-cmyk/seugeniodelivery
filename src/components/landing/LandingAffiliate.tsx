@@ -60,11 +60,16 @@ export function LandingAffiliate() {
         </StaggerContainer>
 
         <ScrollReveal delay={0.3}>
-          <div className="mt-12 text-center">
+          <div className="mt-12 flex flex-col sm:flex-row items-center justify-center gap-4">
             <Button size="lg" className="h-14 rounded-full px-10 text-base font-semibold" asChild>
               <Link to="/afiliado">
                 Quero ser afiliado
                 <ArrowRight className="ml-2 h-5 w-5" />
+              </Link>
+            </Button>
+            <Button size="lg" variant="outline" className="h-14 rounded-full px-10 text-base font-semibold" asChild>
+              <Link to="/afiliado">
+                Já sou afiliado — Entrar
               </Link>
             </Button>
           </div>
