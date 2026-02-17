@@ -28,7 +28,7 @@ export default defineConfig(({ mode }) => ({
         name: "Seu Gênio - Sistema de Delivery",
         short_name: "Seu Gênio",
         description: "Sistema completo para delivery e gestão de pedidos",
-        theme_color: "#f97316",
+        theme_color: "#16a34a",
         background_color: "#ffffff",
         display: "standalone",
         orientation: "portrait",
