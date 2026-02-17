@@ -156,6 +156,10 @@ export default function PDVPage() {
         e.preventDefault();
         finalizeSaleRef.current();
       }
+      if (e.key === "Delete" && e.ctrlKey) {
+        e.preventDefault();
+        setCart([]);
+      }
     };
     document.addEventListener("fullscreenchange", handleChange);
     document.addEventListener("keydown", handleKeyDown);
