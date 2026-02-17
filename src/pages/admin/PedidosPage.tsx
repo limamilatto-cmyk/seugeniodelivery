@@ -334,6 +334,32 @@ export default function PedidosPage() {
     }
   };
 
+  const handleUpdateItemQty = async (order: StoreOrder, itemIndex: number, newQty: number) => {
+    const items = [...(order.items as any[])];
+    if (newQty <= 0) {
+      if (items.length <= 1) return; // don't remove last item
+      items.splice(itemIndex, 1);
+    } else {
+      items[itemIndex] = { ...items[itemIndex], qty: newQty };
+    }
+    const newSubtotal = items.reduce((sum: number, i: any) => {
+      const addonsTotal = (i.addons || []).reduce((s: number, a: any) => s + (a.price || 0) * (a.qty || 1), 0);
+      return sum + (i.price + addonsTotal) * i.qty;
+    }, 0);
+    const newTotal = newSubtotal + order.delivery_fee - order.discount;
+
+    const { error } = await supabase
+      .from("store_orders")
+      .update({ items, subtotal: newSubtotal, total: newTotal })
+      .eq("id", order.id);
+
+    if (error) {
+      toast({ title: "Erro ao atualizar item", description: error.message, variant: "destructive" });
+    } else {
+      fetchOrders();
+    }
+  };
+
   const handleAddItems = async (order: StoreOrder, newItems: any[]) => {
     if (newItems.length === 0) return;
     const updatedItems = [...(order.items as any[]), ...newItems];
@@ -755,6 +781,7 @@ export default function PedidosPage() {
               onSendWhatsApp={handleSendWhatsApp}
               onEditOrder={(order) => setEditingOrder(order)}
               onAddItems={(order) => setAddingItemsOrder(order)}
+              onUpdateItemQty={handleUpdateItemQty}
             />
           ) : (
             <div className="rounded-xl border bg-card shadow-sm flex flex-col items-center justify-center h-64 text-muted-foreground">
@@ -787,6 +814,7 @@ export default function PedidosPage() {
                 onSendWhatsApp={handleSendWhatsApp}
                 onEditOrder={(order) => setEditingOrder(order)}
                 onAddItems={(order) => setAddingItemsOrder(order)}
+                onUpdateItemQty={handleUpdateItemQty}
               />
             </div>
           </div>

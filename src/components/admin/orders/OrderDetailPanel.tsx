@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Plus, Minus } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -67,6 +68,7 @@ interface OrderDetailPanelProps {
   onSendWhatsApp: (order: StoreOrder) => void;
   onEditOrder?: (order: StoreOrder) => void;
   onAddItems?: (order: StoreOrder) => void;
+  onUpdateItemQty?: (order: StoreOrder, itemIndex: number, newQty: number) => void;
 }
 
 export function OrderDetailPanel({
@@ -79,7 +81,9 @@ export function OrderDetailPanel({
   onSendWhatsApp,
   onEditOrder,
   onAddItems,
+  onUpdateItemQty,
 }: OrderDetailPanelProps) {
+  const isEditable = order.status !== "cancelado" && order.status !== "entregue";
   return (
     <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
       {/* Header */}
@@ -239,7 +243,27 @@ export function OrderDetailPanel({
                     </div>
                     <span className="text-sm font-medium">R$ {(item.price * item.qty).toFixed(2)}</span>
                   </div>
-                  <div className="text-xs text-muted-foreground">{item.qty}x</div>
+                  <div className="flex items-center gap-2">
+                    {onUpdateItemQty && isEditable ? (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          className="flex h-5 w-5 items-center justify-center rounded-full border text-muted-foreground hover:bg-muted"
+                          onClick={() => onUpdateItemQty(order, idx, item.qty - 1)}
+                        >
+                          <Minus className="h-2.5 w-2.5" />
+                        </button>
+                        <span className="text-xs font-semibold w-4 text-center">{item.qty}</span>
+                        <button
+                          className="flex h-5 w-5 items-center justify-center rounded-full border text-muted-foreground hover:bg-muted"
+                          onClick={() => onUpdateItemQty(order, idx, item.qty + 1)}
+                        >
+                          <Plus className="h-2.5 w-2.5" />
+                        </button>
+                      </div>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">{item.qty}x</span>
+                    )}
+                  </div>
                   {item.addons && item.addons.length > 0 && (
                     <div className="space-y-0.5 mt-1">
                       {item.addons.map((addon: any, aIdx: number) => (
