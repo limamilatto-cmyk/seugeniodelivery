@@ -15,8 +15,8 @@ import {
   TableCell,
   TableHead,
   TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+  TableRow } from
+"@/components/ui/table";
 
 interface PizzaSize {
   id: string;
@@ -79,19 +79,19 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
     setLoading(true);
 
     // Fetch pizza sizes
-    const { data: sizesData } = await supabase
-      .from("store_pizza_sizes")
-      .select("*")
-      .eq("store_id", storeId)
-      .order("sort_order");
+    const { data: sizesData } = await supabase.
+    from("store_pizza_sizes").
+    select("*").
+    eq("store_id", storeId).
+    order("sort_order");
 
     // Fetch all store categories
-    const { data: allCatsData } = await supabase
-      .from("store_categories")
-      .select("*")
-      .eq("store_id", storeId)
-      .eq("is_active", true)
-      .order("sort_order");
+    const { data: allCatsData } = await supabase.
+    from("store_categories").
+    select("*").
+    eq("store_id", storeId).
+    eq("is_active", true).
+    order("sort_order");
 
     // Pizza categories = those with allow_half
     const pizzaCats = (allCatsData || []).filter((c: any) => c.allow_half);
@@ -102,12 +102,12 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
     setAllCategories((allCatsData || []) as Category[]);
 
     // Fetch ALL products for sabores section
-    const { data: allProdsData } = await supabase
-      .from("store_products")
-      .select("id, name, emoji, category_id")
-      .eq("store_id", storeId)
-      .eq("is_active", true)
-      .order("name");
+    const { data: allProdsData } = await supabase.
+    from("store_products").
+    select("id, name, emoji, category_id").
+    eq("store_id", storeId).
+    eq("is_active", true).
+    order("name");
 
     setAllProducts((allProdsData || []) as Product[]);
 
@@ -115,20 +115,20 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
     const prodsData = (allProdsData || []).filter((p: any) => catIds.includes(p.category_id));
 
     // Fetch product prices
-    const { data: pricesData } = await supabase
-      .from("store_product_prices")
-      .select("*")
-      .eq("store_id", storeId);
+    const { data: pricesData } = await supabase.
+    from("store_product_prices").
+    select("*").
+    eq("store_id", storeId);
 
     // Fetch category addons (bordas)
     let addonsData: any[] = [];
     if (catIds.length > 0) {
-      const { data } = await supabase
-        .from("store_category_addons")
-        .select("*")
-        .eq("store_id", storeId)
-        .in("category_id", catIds)
-        .order("sort_order");
+      const { data } = await supabase.
+      from("store_category_addons").
+      select("*").
+      eq("store_id", storeId).
+      in("category_id", catIds).
+      order("sort_order");
       addonsData = data || [];
     }
 
@@ -149,7 +149,7 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
     const { error } = await supabase.from("store_pizza_sizes").insert({
       store_id: storeId,
       name: newSizeName.trim(),
-      sort_order: sizes.length,
+      sort_order: sizes.length
     });
 
     if (error) {
@@ -170,10 +170,10 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
   };
 
   const handleToggleSize = async (size: PizzaSize) => {
-    await supabase
-      .from("store_pizza_sizes")
-      .update({ is_active: !size.is_active })
-      .eq("id", size.id);
+    await supabase.
+    from("store_pizza_sizes").
+    update({ is_active: !size.is_active }).
+    eq("id", size.id);
     fetchAll();
   };
 
@@ -182,16 +182,16 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
     const existing = prices.find((p) => p.product_id === productId && p.size_id === sizeId);
 
     if (existing) {
-      await supabase
-        .from("store_product_prices")
-        .update({ price })
-        .eq("id", existing.id);
+      await supabase.
+      from("store_product_prices").
+      update({ price }).
+      eq("id", existing.id);
     } else {
       await supabase.from("store_product_prices").insert({
         store_id: storeId,
         product_id: productId,
         size_id: sizeId,
-        price,
+        price
       });
     }
 
@@ -216,8 +216,8 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
     return (
       <div className="flex items-center justify-center py-12">
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-      </div>
-    );
+      </div>);
+
   }
 
   return (
@@ -235,26 +235,26 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
               value={newSizeName}
               onChange={(e) => setNewSizeName(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleAddSize()}
-              className="max-w-sm"
-            />
+              className="max-w-sm" />
+
             <Button size="sm" onClick={handleAddSize} disabled={!newSizeName.trim()}>
               <Plus className="h-4 w-4 mr-1" /> Adicionar
             </Button>
           </div>
 
-          {sizes.length === 0 ? (
-            <p className="text-sm text-muted-foreground py-4 text-center">
+          {sizes.length === 0 ?
+          <p className="text-sm text-muted-foreground py-4 text-center">
               Nenhum tamanho cadastrado. Adicione tamanhos como Média, Família, Maracanã.
-            </p>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              {sizes.map((size) => (
-                <div
-                  key={size.id}
-                  className={`flex items-center gap-2 rounded-lg border px-3 py-2 transition-colors ${
-                    size.is_active ? "border-primary bg-primary/5" : "border-border opacity-50"
-                  }`}
-                >
+            </p> :
+
+          <div className="flex flex-wrap gap-2">
+              {sizes.map((size) =>
+            <div
+              key={size.id}
+              className={`flex items-center gap-2 rounded-lg border px-3 py-2 transition-colors ${
+              size.is_active ? "border-primary bg-primary/5" : "border-border opacity-50"}`
+              }>
+
                   <span className="font-medium text-sm">{size.name}</span>
                   <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">
                     {prices.filter((p) => p.size_id === size.id && p.price > 0).length}/{pizzaProducts.length}
@@ -262,11 +262,11 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
                   <Popover>
                     <PopoverTrigger asChild>
                       <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-6 text-[10px] px-2"
-                        disabled={pizzaProducts.length === 0}
-                      >
+                    variant="outline"
+                    size="sm"
+                    className="h-6 text-[10px] px-2"
+                    disabled={pizzaProducts.length === 0}>
+
                         <Plus className="h-3 w-3 mr-0.5" /> Sabores
                       </Button>
                     </PopoverTrigger>
@@ -274,200 +274,200 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
                       <div className="flex items-center justify-between mb-2">
                         <p className="text-xs font-semibold">Sabores para {size.name}</p>
                         <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-6 text-[10px] px-2"
-                          onClick={async () => {
-                            const existingProductIds = new Set(
-                              prices.filter((p) => p.size_id === size.id).map((p) => p.product_id)
-                            );
-                            const toInsert = pizzaProducts
-                              .filter((p) => !existingProductIds.has(p.id))
-                              .map((p) => ({
-                                store_id: storeId,
-                                product_id: p.id,
-                                size_id: size.id,
-                                price: 0,
-                              }));
-                            if (toInsert.length > 0) {
-                              await supabase.from("store_product_prices").insert(toInsert);
-                              fetchAll();
-                            }
-                          }}
-                        >
+                      variant="ghost"
+                      size="sm"
+                      className="h-6 text-[10px] px-2"
+                      onClick={async () => {
+                        const existingProductIds = new Set(
+                          prices.filter((p) => p.size_id === size.id).map((p) => p.product_id)
+                        );
+                        const toInsert = pizzaProducts.
+                        filter((p) => !existingProductIds.has(p.id)).
+                        map((p) => ({
+                          store_id: storeId,
+                          product_id: p.id,
+                          size_id: size.id,
+                          price: 0
+                        }));
+                        if (toInsert.length > 0) {
+                          await supabase.from("store_product_prices").insert(toInsert);
+                          fetchAll();
+                        }
+                      }}>
+
                           Marcar todos
                         </Button>
                       </div>
                       <div className="space-y-1">
                         {pizzaProducts.map((product) => {
-                          const isLinked = prices.some(
-                            (p) => p.product_id === product.id && p.size_id === size.id
-                          );
-                          return (
-                            <label
-                              key={product.id}
-                              className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted cursor-pointer text-sm"
-                            >
+                      const isLinked = prices.some(
+                        (p) => p.product_id === product.id && p.size_id === size.id
+                      );
+                      return (
+                        <label
+                          key={product.id}
+                          className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted cursor-pointer text-sm">
+
                               <Checkbox
-                                checked={isLinked}
-                                onCheckedChange={async (checked) => {
-                                  if (checked) {
-                                    await supabase.from("store_product_prices").insert({
-                                      store_id: storeId,
-                                      product_id: product.id,
-                                      size_id: size.id,
-                                      price: 0,
-                                    });
-                                  } else {
-                                    const existing = prices.find(
-                                      (p) => p.product_id === product.id && p.size_id === size.id
-                                    );
-                                    if (existing) {
-                                      await supabase.from("store_product_prices").delete().eq("id", existing.id);
-                                    }
-                                  }
-                                  fetchAll();
-                                }}
-                              />
+                            checked={isLinked}
+                            onCheckedChange={async (checked) => {
+                              if (checked) {
+                                await supabase.from("store_product_prices").insert({
+                                  store_id: storeId,
+                                  product_id: product.id,
+                                  size_id: size.id,
+                                  price: 0
+                                });
+                              } else {
+                                const existing = prices.find(
+                                  (p) => p.product_id === product.id && p.size_id === size.id
+                                );
+                                if (existing) {
+                                  await supabase.from("store_product_prices").delete().eq("id", existing.id);
+                                }
+                              }
+                              fetchAll();
+                            }} />
+
                               <span>{product.emoji || "🍕"} {product.name}</span>
-                            </label>
-                          );
-                        })}
+                            </label>);
+
+                    })}
                       </div>
                     </PopoverContent>
                   </Popover>
                   <Switch
-                    checked={size.is_active}
-                    onCheckedChange={() => handleToggleSize(size)}
-                    className="scale-75"
-                  />
+                checked={size.is_active}
+                onCheckedChange={() => handleToggleSize(size)}
+                className="scale-75" />
+
                   <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-6 w-6 p-0 text-destructive hover:text-destructive"
-                    onClick={() => handleDeleteSize(size.id)}
-                  >
+                variant="ghost"
+                size="sm"
+                className="h-6 w-6 p-0 text-destructive hover:text-destructive"
+                onClick={() => handleDeleteSize(size.id)}>
+
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
                 </div>
-              ))}
+            )}
             </div>
-          )}
+          }
         </CardContent>
       </Card>
 
       {/* Add pizza flavors */}
-      {allCategories.length > 0 && (
-        <Card>
-          <CardContent className="p-4">
-            <h3 className="font-display font-bold text-lg mb-3 flex items-center gap-2">
-              🍕 Sabores de Pizza
-            </h3>
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 mb-4">
-              <Select value={newPizzaCategoryId} onValueChange={setNewPizzaCategoryId}>
-                <SelectTrigger className="w-48">
-                  <SelectValue placeholder="Categoria" />
-                </SelectTrigger>
-                <SelectContent>
-                  {allCategories.map((cat) => (
-                    <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Input
-                placeholder="Nome do sabor (ex: Calabresa)"
-                value={newPizzaName}
-                onChange={(e) => setNewPizzaName(e.target.value)}
-                onKeyDown={async (e) => {
-                  if (e.key === "Enter" && newPizzaName.trim() && newPizzaCategoryId) {
-                    const { error } = await supabase.from("store_products").insert({
-                      store_id: storeId,
-                      category_id: newPizzaCategoryId,
-                      name: newPizzaName.trim(),
-                      emoji: "🍕",
-                      price: 0,
-                    });
-                    if (error) {
-                      toast({ title: "Erro", description: error.message, variant: "destructive" });
-                    } else {
-                      setNewPizzaName("");
-                      fetchAll();
-                    }
-                  }
-                }}
-                
-                className="max-w-[250px]"
-              />
-              <Button
-                size="sm"
-                onClick={async () => {
-                  if (!newPizzaName.trim() || !newPizzaCategoryId) return;
-                  const { error } = await supabase.from("store_products").insert({
-                    store_id: storeId,
-                    category_id: newPizzaCategoryId,
-                    name: newPizzaName.trim(),
-                    emoji: "🍕",
-                    price: 0,
-                  });
-                  if (error) {
-                    toast({ title: "Erro", description: error.message, variant: "destructive" });
-                  } else {
-                    setNewPizzaName("");
-                    fetchAll();
-                  }
-                }}
-                disabled={!newPizzaName.trim() || !newPizzaCategoryId}
-              >
-                <Plus className="h-4 w-4 mr-1" /> Adicionar
-              </Button>
-            </div>
+      {allCategories.length > 0 &&
+      <Card>
+          
 
-            {allProducts.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-2">
-                Nenhum sabor cadastrado. Adicione sabores acima.
-              </p>
-            ) : (
-              <div className="space-y-2">
-                {allCategories.map((cat) => {
-                  const prods = allProducts.filter((p) => p.category_id === cat.id);
-                  if (prods.length === 0) return null;
-                  return (
-                    <div key={cat.id}>
-                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">{cat.name}</p>
-                      <div className="flex flex-wrap gap-2">
-                        {prods.map((p) => (
-                          <div
-                            key={p.id}
-                            className="flex items-center gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2"
-                          >
-                            <span className="text-sm">{p.emoji || "🍕"}</span>
-                            <span className="font-medium text-sm">{p.name}</span>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-6 w-6 p-0 text-destructive hover:text-destructive"
-                              onClick={async () => {
-                                await supabase.from("store_products").delete().eq("id", p.id);
-                                fetchAll();
-                              }}
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </CardContent>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
         </Card>
-      )}
+      }
 
       {/* Prices grid */}
-      {sizes.length > 0 && pizzaProducts.length > 0 && (
-        <Card>
+      {sizes.length > 0 && pizzaProducts.length > 0 &&
+      <Card>
           <CardContent className="p-4">
             <h3 className="font-display font-bold text-lg mb-3">Preços por Tamanho</h3>
             <p className="text-sm text-muted-foreground mb-4">
@@ -478,48 +478,48 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
                 <TableHeader>
                   <TableRow>
                     <TableHead className="min-w-[200px]">Sabor</TableHead>
-                    {sizes.filter((s) => s.is_active).map((size) => (
-                      <TableHead key={size.id} className="text-center min-w-[120px]">
+                    {sizes.filter((s) => s.is_active).map((size) =>
+                  <TableHead key={size.id} className="text-center min-w-[120px]">
                         {size.name}
                       </TableHead>
-                    ))}
+                  )}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {pizzaProducts.map((product) => (
-                    <TableRow key={product.id}>
+                  {pizzaProducts.map((product) =>
+                <TableRow key={product.id}>
                       <TableCell className="font-medium">
                         <span className="mr-2">{product.emoji || "🍕"}</span>
                         {product.name}
                       </TableCell>
-                      {sizes.filter((s) => s.is_active).map((size) => (
-                        <TableCell key={size.id} className="text-center">
+                      {sizes.filter((s) => s.is_active).map((size) =>
+                  <TableCell key={size.id} className="text-center">
                           <div className="flex items-center gap-1 justify-center">
                             <span className="text-xs text-muted-foreground">R$</span>
                             <Input
-                              type="number"
-                              step="0.01"
-                              min="0"
-                              className="h-8 w-24 text-center text-sm"
-                              value={getPrice(product.id, size.id)}
-                              placeholder="0.00"
-                              onChange={(e) => handlePriceChange(product.id, size.id, e.target.value)}
-                              onBlur={() => fetchAll()}
-                            />
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        className="h-8 w-24 text-center text-sm"
+                        value={getPrice(product.id, size.id)}
+                        placeholder="0.00"
+                        onChange={(e) => handlePriceChange(product.id, size.id, e.target.value)}
+                        onBlur={() => fetchAll()} />
+
                           </div>
                         </TableCell>
-                      ))}
+                  )}
                     </TableRow>
-                  ))}
+                )}
                 </TableBody>
               </Table>
             </div>
           </CardContent>
         </Card>
-      )}
+      }
 
-      {sizes.length > 0 && pizzaProducts.length === 0 && (
-        <Card>
+      {sizes.length > 0 && pizzaProducts.length === 0 &&
+      <Card>
           <CardContent className="p-6 text-center text-muted-foreground">
             <Pizza className="h-10 w-10 mx-auto mb-3 opacity-40" />
             <p className="text-sm">
@@ -527,11 +527,11 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
             </p>
           </CardContent>
         </Card>
-      )}
+      }
 
       {/* Category Addons (Bordas Recheadas) */}
-      {pizzaCategories.length > 0 && (
-        <Card>
+      {pizzaCategories.length > 0 &&
+      <Card>
           <CardContent className="p-4">
             <h3 className="font-display font-bold text-lg mb-3 flex items-center gap-2">
               <CircleDot className="h-5 w-5 text-primary" />
@@ -546,111 +546,111 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
                   <SelectValue placeholder="Categoria" />
                 </SelectTrigger>
                 <SelectContent>
-                  {pizzaCategories.map((cat) => (
-                    <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
-                  ))}
+                  {pizzaCategories.map((cat) =>
+                <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
+                )}
                 </SelectContent>
               </Select>
               <Input
-                placeholder="Nome (ex: Borda Catupiry)"
-                value={newAddonName}
-                onChange={(e) => setNewAddonName(e.target.value)}
-                className="max-w-[200px]"
-              />
+              placeholder="Nome (ex: Borda Catupiry)"
+              value={newAddonName}
+              onChange={(e) => setNewAddonName(e.target.value)}
+              className="max-w-[200px]" />
+
               <div className="flex items-center gap-1">
                 <span className="text-xs text-muted-foreground">R$</span>
                 <Input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  placeholder="0.00"
-                  value={newAddonPrice}
-                  onChange={(e) => setNewAddonPrice(e.target.value)}
-                  className="w-24"
-                />
+                type="number"
+                step="0.01"
+                min="0"
+                placeholder="0.00"
+                value={newAddonPrice}
+                onChange={(e) => setNewAddonPrice(e.target.value)}
+                className="w-24" />
+
               </div>
               <Button
-                size="sm"
-                onClick={async () => {
-                  if (!newAddonName.trim() || !newAddonCategoryId) return;
-                  const { error } = await supabase.from("store_category_addons").insert({
-                    store_id: storeId,
-                    category_id: newAddonCategoryId,
-                    name: newAddonName.trim(),
-                    price: parseFloat(newAddonPrice) || 0,
-                    sort_order: categoryAddons.length,
-                  });
-                  if (error) {
-                    toast({ title: "Erro", description: error.message, variant: "destructive" });
-                  } else {
-                    setNewAddonName("");
-                    setNewAddonPrice("");
-                    fetchAll();
-                  }
-                }}
-                disabled={!newAddonName.trim() || !newAddonCategoryId}
-              >
+              size="sm"
+              onClick={async () => {
+                if (!newAddonName.trim() || !newAddonCategoryId) return;
+                const { error } = await supabase.from("store_category_addons").insert({
+                  store_id: storeId,
+                  category_id: newAddonCategoryId,
+                  name: newAddonName.trim(),
+                  price: parseFloat(newAddonPrice) || 0,
+                  sort_order: categoryAddons.length
+                });
+                if (error) {
+                  toast({ title: "Erro", description: error.message, variant: "destructive" });
+                } else {
+                  setNewAddonName("");
+                  setNewAddonPrice("");
+                  fetchAll();
+                }
+              }}
+              disabled={!newAddonName.trim() || !newAddonCategoryId}>
+
                 <Plus className="h-4 w-4 mr-1" /> Adicionar
               </Button>
             </div>
 
-            {categoryAddons.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-4">
+            {categoryAddons.length === 0 ?
+          <p className="text-sm text-muted-foreground text-center py-4">
                 Nenhuma borda cadastrada. Adicione opções como Borda Catupiry, Borda Cheddar, etc.
-              </p>
-            ) : (
-              <div className="space-y-2">
+              </p> :
+
+          <div className="space-y-2">
                 {pizzaCategories.map((cat) => {
-                  const catAddons = categoryAddons.filter((a) => a.category_id === cat.id);
-                  if (catAddons.length === 0) return null;
-                  return (
-                    <div key={cat.id}>
+              const catAddons = categoryAddons.filter((a) => a.category_id === cat.id);
+              if (catAddons.length === 0) return null;
+              return (
+                <div key={cat.id}>
                       <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">{cat.name}</p>
                       <div className="flex flex-wrap gap-2">
-                        {catAddons.map((addon) => (
-                          <div
-                            key={addon.id}
-                            className={`flex items-center gap-2 rounded-lg border px-3 py-2 transition-colors ${
-                              addon.is_active ? "border-primary bg-primary/5" : "border-border opacity-50"
-                            }`}
-                          >
+                        {catAddons.map((addon) =>
+                    <div
+                      key={addon.id}
+                      className={`flex items-center gap-2 rounded-lg border px-3 py-2 transition-colors ${
+                      addon.is_active ? "border-primary bg-primary/5" : "border-border opacity-50"}`
+                      }>
+
                             <span className="font-medium text-sm">{addon.name}</span>
                             <span className="text-xs text-muted-foreground">
                               R$ {addon.price.toFixed(2)}
                             </span>
                             <Switch
-                              checked={addon.is_active}
-                              onCheckedChange={async () => {
-                                await supabase
-                                  .from("store_category_addons")
-                                  .update({ is_active: !addon.is_active })
-                                  .eq("id", addon.id);
-                                fetchAll();
-                              }}
-                              className="scale-75"
-                            />
+                        checked={addon.is_active}
+                        onCheckedChange={async () => {
+                          await supabase.
+                          from("store_category_addons").
+                          update({ is_active: !addon.is_active }).
+                          eq("id", addon.id);
+                          fetchAll();
+                        }}
+                        className="scale-75" />
+
                             <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-6 w-6 p-0 text-destructive hover:text-destructive"
-                              onClick={async () => {
-                                await supabase.from("store_category_addons").delete().eq("id", addon.id);
-                                fetchAll();
-                              }}
-                            >
+                        variant="ghost"
+                        size="sm"
+                        className="h-6 w-6 p-0 text-destructive hover:text-destructive"
+                        onClick={async () => {
+                          await supabase.from("store_category_addons").delete().eq("id", addon.id);
+                          fetchAll();
+                        }}>
+
                               <Trash2 className="h-3.5 w-3.5" />
                             </Button>
                           </div>
-                        ))}
+                    )}
                       </div>
-                    </div>
-                  );
-                })}
+                    </div>);
+
+            })}
               </div>
-            )}
+          }
           </CardContent>
         </Card>
-      )}
-    </div>
-  );
+      }
+    </div>);
+
 }
