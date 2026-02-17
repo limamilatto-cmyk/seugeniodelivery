@@ -189,25 +189,20 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
       from("store_product_prices").
       update({ price }).
       eq("id", existing.id);
+      setPrices((prev) => prev.map((p) =>
+        p.product_id === productId && p.size_id === sizeId ? { ...p, price } : p
+      ));
     } else {
-      await supabase.from("store_product_prices").insert({
+      const { data } = await supabase.from("store_product_prices").insert({
         store_id: storeId,
         product_id: productId,
         size_id: sizeId,
         price
-      });
-    }
-
-    // Update local state
-    setPrices((prev) => {
-      const idx = prev.findIndex((p) => p.product_id === productId && p.size_id === sizeId);
-      if (idx >= 0) {
-        const updated = [...prev];
-        updated[idx] = { ...updated[idx], price };
-        return updated;
+      }).select().single();
+      if (data) {
+        setPrices((prev) => [...prev, data as ProductPrice]);
       }
-      return [...prev, { id: "temp", product_id: productId, size_id: sizeId, price }];
-    });
+    }
   };
 
   const getPrice = (productId: string, sizeId: string) => {
