@@ -37,6 +37,8 @@ interface StoreData {
   menu_color: string;
   pix_key: string | null;
   pix_qrcode_url: string | null;
+  table_call_waiter: boolean;
+  table_call_payment: boolean;
 }
 interface ProductData {
   id: string;
@@ -417,7 +419,7 @@ export default function StorePage() {
         </div>}
 
       {/* Table action buttons */}
-      {tableId && tableNumber && !isStoreClosed && (
+      {tableId && tableNumber && !isStoreClosed && (storeData?.table_call_waiter || storeData?.table_call_payment) && (
         <div className={`fixed z-20 right-4 flex flex-col items-end gap-2 ${
           cartCount > 0 && !showCart ? "bottom-20" : "bottom-4"
         }`}>
@@ -442,36 +444,40 @@ export default function StorePage() {
           )}
 
           {/* Payment button (above waiter button) */}
-          <button
-            onClick={handleCallPayment}
-            disabled={callingPayment || paymentCalled || paymentComing}
-            className={`flex items-center gap-2 rounded-full px-4 py-3 shadow-lg text-sm font-semibold transition-all ${
-              paymentComing
-                ? "bg-success text-success-foreground"
-                : paymentCalled
+          {storeData?.table_call_payment && (
+            <button
+              onClick={handleCallPayment}
+              disabled={callingPayment || paymentCalled || paymentComing}
+              className={`flex items-center gap-2 rounded-full px-4 py-3 shadow-lg text-sm font-semibold transition-all ${
+                paymentComing
                   ? "bg-success text-success-foreground"
-                  : "bg-primary text-primary-foreground hover:bg-primary/90"
-            }`}
-          >
-            <CreditCard className={`h-4 w-4 ${callingPayment ? "animate-spin" : ""}`} />
-            {paymentComing ? "💳 A caminho!" : paymentCalled ? "Pagamento solicitado!" : "Pagar no Cartão"}
-          </button>
+                  : paymentCalled
+                    ? "bg-success text-success-foreground"
+                    : "bg-primary text-primary-foreground hover:bg-primary/90"
+              }`}
+            >
+              <CreditCard className={`h-4 w-4 ${callingPayment ? "animate-spin" : ""}`} />
+              {paymentComing ? "💳 A caminho!" : paymentCalled ? "Pagamento solicitado!" : "Pagar no Cartão"}
+            </button>
+          )}
 
           {/* Waiter button */}
-          <button
-            onClick={handleCallWaiter}
-            disabled={callingWaiter || waiterCalled || waiterComing}
-            className={`flex items-center gap-2 rounded-full px-4 py-3 shadow-lg text-sm font-semibold transition-all ${
-              waiterComing
-                ? "bg-success text-success-foreground"
-                : waiterCalled
+          {storeData?.table_call_waiter && (
+            <button
+              onClick={handleCallWaiter}
+              disabled={callingWaiter || waiterCalled || waiterComing}
+              className={`flex items-center gap-2 rounded-full px-4 py-3 shadow-lg text-sm font-semibold transition-all ${
+                waiterComing
                   ? "bg-success text-success-foreground"
-                  : "bg-warning text-warning-foreground hover:bg-warning/90"
-            }`}
-          >
-            <Bell className={`h-4 w-4 ${callingWaiter ? "animate-spin" : waiterCalled || waiterComing ? "" : "animate-bounce"}`} />
-            {waiterComing ? "🏃 A caminho!" : waiterCalled ? "Garçom chamado!" : "Chamar Garçom"}
-          </button>
+                  : waiterCalled
+                    ? "bg-success text-success-foreground"
+                    : "bg-warning text-warning-foreground hover:bg-warning/90"
+              }`}
+            >
+              <Bell className={`h-4 w-4 ${callingWaiter ? "animate-spin" : waiterCalled || waiterComing ? "" : "animate-bounce"}`} />
+              {waiterComing ? "🏃 A caminho!" : waiterCalled ? "Garçom chamado!" : "Chamar Garçom"}
+            </button>
+          )}
         </div>
       )}
     </div>;
