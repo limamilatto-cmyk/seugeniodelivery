@@ -3,7 +3,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Trash2, GripVertical, Pizza, CircleDot } from "lucide-react";
+import { Plus, Trash2, GripVertical, Pizza, CircleDot, Check } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -257,36 +259,83 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
                   <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">
                     {prices.filter((p) => p.size_id === size.id && p.price > 0).length}/{pizzaProducts.length}
                   </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="h-6 text-[10px] px-2"
-                    onClick={async () => {
-                      // Add all pizza products to this size with their base price
-                      const existingProductIds = new Set(
-                        prices.filter((p) => p.size_id === size.id).map((p) => p.product_id)
-                      );
-                      const toInsert = pizzaProducts
-                        .filter((p) => !existingProductIds.has(p.id))
-                        .map((p) => ({
-                          store_id: storeId,
-                          product_id: p.id,
-                          size_id: size.id,
-                          price: 0,
-                        }));
-                      if (toInsert.length > 0) {
-                        await supabase.from("store_product_prices").insert(toInsert);
-                        toast({ title: `${toInsert.length} sabor(es) adicionado(s) ao tamanho ${size.name}` });
-                        fetchAll();
-                      } else {
-                        toast({ title: "Todos os sabores já estão neste tamanho" });
-                      }
-                    }}
-                    disabled={pizzaProducts.length === 0}
-                    title="Adicionar todos os sabores de pizza a este tamanho"
-                  >
-                    <Plus className="h-3 w-3 mr-0.5" /> Todos
-                  </Button>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-6 text-[10px] px-2"
+                        disabled={pizzaProducts.length === 0}
+                      >
+                        <Plus className="h-3 w-3 mr-0.5" /> Sabores
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-64 max-h-72 overflow-y-auto p-2" align="start">
+                      <div className="flex items-center justify-between mb-2">
+                        <p className="text-xs font-semibold">Sabores para {size.name}</p>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 text-[10px] px-2"
+                          onClick={async () => {
+                            const existingProductIds = new Set(
+                              prices.filter((p) => p.size_id === size.id).map((p) => p.product_id)
+                            );
+                            const toInsert = pizzaProducts
+                              .filter((p) => !existingProductIds.has(p.id))
+                              .map((p) => ({
+                                store_id: storeId,
+                                product_id: p.id,
+                                size_id: size.id,
+                                price: 0,
+                              }));
+                            if (toInsert.length > 0) {
+                              await supabase.from("store_product_prices").insert(toInsert);
+                              fetchAll();
+                            }
+                          }}
+                        >
+                          Marcar todos
+                        </Button>
+                      </div>
+                      <div className="space-y-1">
+                        {pizzaProducts.map((product) => {
+                          const isLinked = prices.some(
+                            (p) => p.product_id === product.id && p.size_id === size.id
+                          );
+                          return (
+                            <label
+                              key={product.id}
+                              className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted cursor-pointer text-sm"
+                            >
+                              <Checkbox
+                                checked={isLinked}
+                                onCheckedChange={async (checked) => {
+                                  if (checked) {
+                                    await supabase.from("store_product_prices").insert({
+                                      store_id: storeId,
+                                      product_id: product.id,
+                                      size_id: size.id,
+                                      price: 0,
+                                    });
+                                  } else {
+                                    const existing = prices.find(
+                                      (p) => p.product_id === product.id && p.size_id === size.id
+                                    );
+                                    if (existing) {
+                                      await supabase.from("store_product_prices").delete().eq("id", existing.id);
+                                    }
+                                  }
+                                  fetchAll();
+                                }}
+                              />
+                              <span>{product.emoji || "🍕"} {product.name}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </PopoverContent>
+                  </Popover>
                   <Switch
                     checked={size.is_active}
                     onCheckedChange={() => handleToggleSize(size)}
