@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { useOutletContext } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
@@ -34,15 +34,11 @@ export default function PagamentosPage() {
 
   // PIX config
   const [pixKey, setPixKey] = useState("");
-  const [pixQrcodeUrl, setPixQrcodeUrl] = useState<string | null>(null);
   const [savingPix, setSavingPix] = useState(false);
-  const [uploadingQr, setUploadingQr] = useState(false);
-  const qrInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (store) {
       setPixKey((store as any).pix_key || "");
-      setPixQrcodeUrl((store as any).pix_qrcode_url || null);
     }
   }, [store]);
 
@@ -51,7 +47,7 @@ export default function PagamentosPage() {
     setSavingPix(true);
     const { error } = await supabase
       .from("stores")
-      .update({ pix_key: pixKey || null, pix_qrcode_url: pixQrcodeUrl } as any)
+      .update({ pix_key: pixKey || null } as any)
       .eq("id", store.id);
     setSavingPix(false);
     if (error) {
@@ -59,33 +55,6 @@ export default function PagamentosPage() {
     } else {
       toast({ title: "✅ Configuração PIX salva!" });
     }
-  };
-
-  const handleQrUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !store) return;
-    if (!file.type.startsWith("image/")) {
-      toast({ title: "Erro", description: "Selecione uma imagem.", variant: "destructive" });
-      return;
-    }
-    if (file.size > 2 * 1024 * 1024) {
-      toast({ title: "Erro", description: "Máximo 2MB.", variant: "destructive" });
-      return;
-    }
-    setUploadingQr(true);
-    const ext = file.name.split(".").pop();
-    const filePath = `pix-qrcode/${store.id}/qrcode.${ext}`;
-    await supabase.storage.from("product-images").remove([filePath]);
-    const { error: upErr } = await supabase.storage.from("product-images").upload(filePath, file, { upsert: true });
-    if (upErr) {
-      toast({ title: "Erro ao enviar", description: upErr.message, variant: "destructive" });
-      setUploadingQr(false);
-      return;
-    }
-    const { data: pub } = supabase.storage.from("product-images").getPublicUrl(filePath);
-    setPixQrcodeUrl(pub.publicUrl);
-    setUploadingQr(false);
-    toast({ title: "QR Code enviado! Clique em Salvar para confirmar." });
   };
 
   const handleAdd = async () => {
