@@ -551,44 +551,48 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
                           </TableCell>
                         </TableRow>
                         {catProds.map((product) =>
-                          <TableRow key={product.id} className={!product.is_active ? "opacity-50" : ""}>
+                          <TableRow key={product.id}>
                             <TableCell className="font-medium">
-                              <div className="flex items-center gap-2">
-                                <Switch
-                                  checked={product.is_active}
-                                  onCheckedChange={async () => {
-                                    await supabase
-                                      .from("store_products")
-                                      .update({ is_active: !product.is_active })
-                                      .eq("id", product.id);
-                                    setPizzaProducts((prev) =>
-                                      prev.map((p) =>
-                                        p.id === product.id ? { ...p, is_active: !p.is_active } : p
-                                      )
-                                    );
-                                  }}
-                                  className="scale-75"
-                                />
-                                <span className="mr-1">{product.emoji || "🍕"}</span>
-                                {product.name}
-                              </div>
+                              <span className="mr-2">{product.emoji || "🍕"}</span>
+                              {product.name}
                             </TableCell>
-                            {sizes.filter((s) => s.is_active).map((size) =>
-                              <TableCell key={size.id} className="text-center">
-                                <div className="flex items-center gap-1 justify-center">
-                                  <span className="text-xs text-muted-foreground">R$</span>
-                                  <Input
-                                    type="number"
-                                    step="0.01"
-                                    min="0"
-                                    className="h-8 w-24 text-center text-sm"
-                                    value={getPrice(product.id, size.id)}
-                                    placeholder="0.00"
-                                    onChange={(e) => handlePriceChange(product.id, size.id, e.target.value)}
-                                    onBlur={() => {}} />
-                                </div>
-                              </TableCell>
-                            )}
+                            {sizes.filter((s) => s.is_active).map((size) => {
+                              const price = getPrice(product.id, size.id);
+                              const isEnabled = parseFloat(price) > 0;
+                              return (
+                                <TableCell key={size.id} className="text-center">
+                                  <div className="flex flex-col items-center gap-1">
+                                    <Switch
+                                      checked={isEnabled}
+                                      onCheckedChange={async (checked) => {
+                                        if (!checked) {
+                                          handlePriceChange(product.id, size.id, "0");
+                                        }
+                                        // When enabling, user needs to type a price
+                                      }}
+                                      className="scale-75"
+                                    />
+                                    {isEnabled && (
+                                      <div className="flex items-center gap-1 justify-center">
+                                        <span className="text-xs text-muted-foreground">R$</span>
+                                        <Input
+                                          type="number"
+                                          step="0.01"
+                                          min="0"
+                                          className="h-8 w-20 text-center text-sm"
+                                          value={price}
+                                          placeholder="0.00"
+                                          onChange={(e) => handlePriceChange(product.id, size.id, e.target.value)}
+                                          onBlur={() => {}} />
+                                      </div>
+                                    )}
+                                    {!isEnabled && (
+                                      <span className="text-[10px] text-muted-foreground">Oculto</span>
+                                    )}
+                                  </div>
+                                </TableCell>
+                              );
+                            })}
                           </TableRow>
                         )}
                       </React.Fragment>
