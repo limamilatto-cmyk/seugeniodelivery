@@ -6,8 +6,8 @@ import {
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  SelectValue } from
+"@/components/ui/select";
 import {
   User,
   Phone,
@@ -20,8 +20,8 @@ import {
   Check,
   ChevronRight,
   Pencil,
-  PlusCircle,
-} from "lucide-react";
+  PlusCircle } from
+"lucide-react";
 import type { OrderStatus } from "@/types/delivery";
 import { ORDER_STATUS_LABELS, ORDER_STATUS_COLORS } from "@/types/delivery";
 
@@ -55,7 +55,7 @@ interface StoreOrder {
 const NEXT_STATUS: Partial<Record<OrderStatus, OrderStatus>> = {
   novo: "preparando",
   preparando: "saiu_entrega",
-  saiu_entrega: "entregue",
+  saiu_entrega: "entregue"
 };
 
 interface OrderDetailPanelProps {
@@ -81,7 +81,7 @@ export function OrderDetailPanel({
   onSendWhatsApp,
   onEditOrder,
   onAddItems,
-  onUpdateItemQty,
+  onUpdateItemQty
 }: OrderDetailPanelProps) {
   const isEditable = order.status !== "cancelado" && order.status !== "entregue";
   return (
@@ -99,59 +99,59 @@ export function OrderDetailPanel({
 
         {/* Action buttons */}
         <div className="flex items-center justify-center gap-2 flex-wrap pt-1">
-          {order.status === "novo" && (
-            <Button
-              size="sm"
-              className="bg-success text-success-foreground hover:bg-success/90"
-              onClick={() => onAdvanceStatus(order)}
-            >
+          {order.status === "novo" &&
+          <Button
+            size="sm"
+            className="bg-success text-success-foreground hover:bg-success/90"
+            onClick={() => onAdvanceStatus(order)}>
+
               <Check className="mr-1 h-3.5 w-3.5" />
               Aceitar Pedido
             </Button>
-          )}
-          {order.status !== "novo" && NEXT_STATUS[order.status as OrderStatus] && (
-            <Button
-              size="sm"
-              onClick={() => onAdvanceStatus(order)}
-            >
+          }
+          {order.status !== "novo" && NEXT_STATUS[order.status as OrderStatus] &&
+          <Button
+            size="sm"
+            onClick={() => onAdvanceStatus(order)}>
+
               {ORDER_STATUS_LABELS[NEXT_STATUS[order.status as OrderStatus]!]}
               <ChevronRight className="ml-1 h-3 w-3" />
             </Button>
-          )}
-          {order.status !== "cancelado" && order.status !== "entregue" && (
-            <Button
-              variant="destructive"
-              size="sm"
-              onClick={() => onCancelOrder(order)}
-            >
+          }
+          {order.status !== "cancelado" && order.status !== "entregue" &&
+          <Button
+            variant="destructive"
+            size="sm"
+            onClick={() => onCancelOrder(order)}>
+
               Cancelar
             </Button>
-          )}
-          {onEditOrder && order.status !== "cancelado" && order.status !== "entregue" && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => onEditOrder(order)}
-            >
-              <Pencil className="mr-1 h-3.5 w-3.5" />
-              Editar
-            </Button>
-          )}
-          {onAddItems && order.status !== "cancelado" && order.status !== "entregue" && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => onAddItems(order)}
-            >
-              <PlusCircle className="mr-1 h-3.5 w-3.5" />
-              Adicionar Itens
-            </Button>
-          )}
+          }
+          {onEditOrder && order.status !== "cancelado" && order.status !== "entregue" &&
           <Button
             variant="outline"
             size="sm"
-            onClick={() => onPrintOrder(order)}
-          >
+            onClick={() => onEditOrder(order)}>
+
+              <Pencil className="mr-1 h-3.5 w-3.5" />
+              Editar
+            </Button>
+          }
+          {onAddItems && order.status !== "cancelado" && order.status !== "entregue" &&
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => onAddItems(order)}>
+
+              <PlusCircle className="mr-1 h-3.5 w-3.5" />
+              Adicionar Itens
+            </Button>
+          }
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => onPrintOrder(order)}>
+
             <Printer className="mr-1 h-3.5 w-3.5" />
             Imprimir
           </Button>
@@ -166,18 +166,18 @@ export function OrderDetailPanel({
             <span className="font-medium">Nome:</span>
             <span>{order.customer_name}</span>
           </div>
-          {order.customer_phone && (
-            <div className="flex items-center gap-2 text-sm">
+          {order.customer_phone &&
+          <div className="flex items-center gap-2 text-sm">
               <span className="font-medium">Telefone:</span>
               <span>{order.customer_phone}</span>
             </div>
-          )}
-          {order.customer_address && (
-            <div className="flex items-center gap-2 text-sm">
+          }
+          {order.customer_address &&
+          <div className="flex items-center gap-2 text-sm">
               <MapPin className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
               <span>{order.customer_address}</span>
             </div>
-          )}
+          }
           <div className="flex items-center gap-2 text-sm">
             <Clock className="h-3.5 w-3.5 text-muted-foreground" />
             <span>
@@ -186,7 +186,7 @@ export function OrderDetailPanel({
                 minute: "2-digit",
                 day: "2-digit",
                 month: "2-digit",
-                year: "numeric",
+                year: "numeric"
               })}
             </span>
             <Badge variant="outline" className="text-xs">{order.origin}</Badge>
@@ -206,87 +206,87 @@ export function OrderDetailPanel({
               <p className="font-display font-bold text-lg">R${order.total.toFixed(2)}</p>
             </div>
           </div>
-          {order.delivery_fee > 0 && (
-            <div className="flex justify-between text-sm">
+          {order.delivery_fee > 0 &&
+          <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Taxa de entrega</span>
               <span>R$ {order.delivery_fee.toFixed(2)}</span>
             </div>
-          )}
-          {order.discount > 0 && (
-            <div className="flex justify-between text-sm">
+          }
+          {order.discount > 0 &&
+          <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Desconto</span>
               <span className="text-success">-R$ {order.discount.toFixed(2)}</span>
             </div>
-          )}
-          {order.payment_method && (
-            <div className="flex items-center gap-2 text-sm">
+          }
+          {order.payment_method &&
+          <div className="flex items-center gap-2 text-sm">
               <span className="font-medium">Forma de pagamento:</span>
               <span>{order.payment_method}</span>
             </div>
-          )}
+          }
         </fieldset>
 
         {/* Items */}
         <fieldset className="rounded-lg border px-4 py-3 space-y-2">
           <legend className="text-xs font-medium text-muted-foreground px-1">Detalhes do Pedido</legend>
           <div className="divide-y">
-            {(order.items as any[]).map((item: any, idx: number) => (
-              <div key={idx} className="py-2.5 flex gap-3">
+            {(order.items as any[]).map((item: any, idx: number) =>
+            <div key={idx} className="py-2.5 flex gap-3">
                 <span className="text-2xl shrink-0">{item.emoji || "🍽️"}</span>
                 <div className="flex-1 space-y-0.5">
                   <div className="flex items-center justify-between">
                     <div className="flex-1">
                       <span className="font-medium text-sm">{item.name}</span>
-                      {item.category && (
-                        <span className="ml-1.5 text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">{item.category}</span>
-                      )}
+                      {item.category &&
+                    <span className="ml-1.5 text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">{item.category}</span>
+                    }
                     </div>
                     <span className="text-sm font-medium">R$ {(item.price * item.qty).toFixed(2)}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    {onUpdateItemQty && isEditable ? (
-                      <div className="flex items-center gap-1.5">
+                    {onUpdateItemQty && isEditable ?
+                  <div className="flex items-center gap-1.5">
                         <button
-                          className="flex h-5 w-5 items-center justify-center rounded-full border text-muted-foreground hover:bg-muted"
-                          onClick={() => onUpdateItemQty(order, idx, item.qty - 1)}
-                        >
+                      className="flex h-5 w-5 items-center justify-center rounded-full border text-muted-foreground hover:bg-muted"
+                      onClick={() => onUpdateItemQty(order, idx, item.qty - 1)}>
+
                           <Minus className="h-2.5 w-2.5" />
                         </button>
                         <span className="text-xs font-semibold w-4 text-center">{item.qty}</span>
-                        <button
-                          className="flex h-5 w-5 items-center justify-center rounded-full border text-muted-foreground hover:bg-muted"
-                          onClick={() => onUpdateItemQty(order, idx, item.qty + 1)}
-                        >
-                          <Plus className="h-2.5 w-2.5" />
-                        </button>
-                      </div>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">{item.qty}x</span>
-                    )}
+                        
+
+
+
+
+
+                      </div> :
+
+                  <span className="text-xs text-muted-foreground">{item.qty}x</span>
+                  }
                   </div>
-                  {item.addons && item.addons.length > 0 && (
-                    <div className="space-y-0.5 mt-1">
-                      {item.addons.map((addon: any, aIdx: number) => (
-                        <div key={aIdx} className="flex justify-between text-xs text-muted-foreground">
+                  {item.addons && item.addons.length > 0 &&
+                <div className="space-y-0.5 mt-1">
+                      {item.addons.map((addon: any, aIdx: number) =>
+                  <div key={aIdx} className="flex justify-between text-xs text-muted-foreground">
                           <span>+ {addon.name} {addon.qty > 1 ? `x${addon.qty}` : ""}</span>
                           {addon.price > 0 && <span>R$ {(addon.price * addon.qty).toFixed(2)}</span>}
                         </div>
-                      ))}
-                    </div>
                   )}
+                    </div>
+                }
                 </div>
               </div>
-            ))}
+            )}
           </div>
         </fieldset>
 
         {/* Notes */}
-        {order.notes && (
-          <div className="rounded-lg bg-muted p-3">
+        {order.notes &&
+        <div className="rounded-lg bg-muted p-3">
             <p className="text-xs font-medium text-muted-foreground mb-1">Observações</p>
             <p className="text-sm">{order.notes}</p>
           </div>
-        )}
+        }
 
         {/* Motoboy */}
         <fieldset className="rounded-lg border px-4 py-3 space-y-2">
@@ -294,18 +294,18 @@ export function OrderDetailPanel({
           <div className="flex items-center gap-2">
             <Select
               value={order.motoboy_id || "none"}
-              onValueChange={(v) => onAssignMotoboy(order.id, v === "none" ? null : v)}
-            >
+              onValueChange={(v) => onAssignMotoboy(order.id, v === "none" ? null : v)}>
+
               <SelectTrigger className="flex-1">
                 <SelectValue placeholder="Selecionar motoboy" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">Sem motoboy</SelectItem>
-                {motoboys.map((mb) => (
-                  <SelectItem key={mb.id} value={mb.id}>
+                {motoboys.map((mb) =>
+                <SelectItem key={mb.id} value={mb.id}>
                     {mb.name} • {mb.phone}
                   </SelectItem>
-                ))}
+                )}
               </SelectContent>
             </Select>
             <Button
@@ -314,18 +314,18 @@ export function OrderDetailPanel({
               disabled={!order.motoboy_id}
               onClick={() => onSendWhatsApp(order)}
               title="Enviar pedido no WhatsApp"
-              className="shrink-0"
-            >
+              className="shrink-0">
+
               <MessageCircle className="h-4 w-4" />
             </Button>
           </div>
-          {motoboys.length === 0 && (
-            <p className="text-xs text-muted-foreground">
+          {motoboys.length === 0 &&
+          <p className="text-xs text-muted-foreground">
               Nenhum motoboy cadastrado. Cadastre em Motoboys no menu lateral.
             </p>
-          )}
+          }
         </fieldset>
       </div>
-    </div>
-  );
+    </div>);
+
 }
