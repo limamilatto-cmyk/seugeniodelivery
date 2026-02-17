@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -545,31 +545,43 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {pizzaProducts.map((product) =>
-                <TableRow key={product.id}>
-                      <TableCell className="font-medium">
-                        <span className="mr-2">{product.emoji || "🍕"}</span>
-                        {product.name}
-                      </TableCell>
-                      {sizes.filter((s) => s.is_active).map((size) =>
-                  <TableCell key={size.id} className="text-center">
-                          <div className="flex items-center gap-1 justify-center">
-                            <span className="text-xs text-muted-foreground">R$</span>
-                            <Input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        className="h-8 w-24 text-center text-sm"
-                        value={getPrice(product.id, size.id)}
-                        placeholder="0.00"
-                        onChange={(e) => handlePriceChange(product.id, size.id, e.target.value)}
-                        onBlur={() => {}} />
-
-                          </div>
-                        </TableCell>
-                  )}
-                    </TableRow>
-                )}
+                  {pizzaCategories.map((cat) => {
+                    const catProds = pizzaProducts.filter((p) => p.category_id === cat.id);
+                    if (catProds.length === 0) return null;
+                    return (
+                      <React.Fragment key={cat.id}>
+                        <TableRow>
+                          <TableCell colSpan={sizes.filter((s) => s.is_active).length + 1} className="bg-muted/50 py-1.5">
+                            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{cat.name}</span>
+                          </TableCell>
+                        </TableRow>
+                        {catProds.map((product) =>
+                          <TableRow key={product.id}>
+                            <TableCell className="font-medium">
+                              <span className="mr-2">{product.emoji || "🍕"}</span>
+                              {product.name}
+                            </TableCell>
+                            {sizes.filter((s) => s.is_active).map((size) =>
+                              <TableCell key={size.id} className="text-center">
+                                <div className="flex items-center gap-1 justify-center">
+                                  <span className="text-xs text-muted-foreground">R$</span>
+                                  <Input
+                                    type="number"
+                                    step="0.01"
+                                    min="0"
+                                    className="h-8 w-24 text-center text-sm"
+                                    value={getPrice(product.id, size.id)}
+                                    placeholder="0.00"
+                                    onChange={(e) => handlePriceChange(product.id, size.id, e.target.value)}
+                                    onBlur={() => {}} />
+                                </div>
+                              </TableCell>
+                            )}
+                          </TableRow>
+                        )}
+                      </React.Fragment>
+                    );
+                  })}
                 </TableBody>
               </Table>
             </div>
