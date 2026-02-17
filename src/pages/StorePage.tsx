@@ -173,9 +173,12 @@ export default function StorePage() {
         <Button variant="outline" size="sm" onClick={() => navigate("/")}>Voltar</Button>
       </div>;
   }
+  const isPizzaCategory = selectedCategory !== "Todos" && pizzaCategoryNames.has(selectedCategory);
   const filtered = products.filter(p => {
     const matchCategory = selectedCategory === "Todos" || p.category_name === selectedCategory;
     const matchSearch = p.name.toLowerCase().includes(search.toLowerCase());
+    // In "Todos", hide individual pizza products (they show via category cards)
+    if (selectedCategory === "Todos" && p.allow_half) return false;
     return matchCategory && matchSearch;
   });
   const isStoreClosed = storeData ? !storeData.is_active : false;
@@ -260,9 +263,33 @@ export default function StorePage() {
 
       {/* Products */}
       <div className="mx-auto max-w-5xl px-4 pt-4">
-        {filtered.length === 0 ? <div className="py-16 text-center">
+        {/* Pizza category cards in "Todos" view */}
+        {selectedCategory === "Todos" && pizzaCategoryNames.size > 0 && (
+          <div className="grid gap-3 sm:grid-cols-2 mb-4">
+            {Array.from(pizzaCategoryNames).map((catName) => (
+              <button
+                key={catName}
+                onClick={() => setSelectedCategory(catName)}
+                className="flex items-center gap-4 rounded-xl border bg-card p-4 text-left transition-all hover:shadow-md hover:border-primary/30"
+              >
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-primary/10">
+                  <span className="text-2xl">🍕</span>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h3 className="text-base font-bold text-foreground">{catName}</h3>
+                  <p className="text-xs text-muted-foreground">
+                    {products.filter(p => p.category_name === catName).length} sabores
+                  </p>
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {filtered.length === 0 && selectedCategory === "Todos" && pizzaCategoryNames.size > 0 ? null :
+         filtered.length === 0 ? <div className="py-16 text-center">
             <p className="text-sm text-muted-foreground">Nenhum produto encontrado.</p>
-          </div> : pizzaCategoryNames.has(selectedCategory) && storeData?.id ? (
+          </div> : isPizzaCategory && storeData?.id ? (
             <StorePizzaBySize
               products={filtered}
               storeId={storeData.id}
