@@ -168,6 +168,9 @@ export default function MesasPage() {
         });
         fetchCalls();
       })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "table_calls", filter: `store_id=eq.${store.id}` }, () => {
+        fetchCalls();
+      })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [store, fetchTables, fetchCalls, toast]);
