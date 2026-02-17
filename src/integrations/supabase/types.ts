@@ -935,6 +935,7 @@ export type Database = {
           price: number
           promotional_tag: string | null
           sort_order: number
+          stock_quantity: number | null
           store_id: string
           updated_at: string
         }
@@ -951,6 +952,7 @@ export type Database = {
           price?: number
           promotional_tag?: string | null
           sort_order?: number
+          stock_quantity?: number | null
           store_id: string
           updated_at?: string
         }
@@ -967,6 +969,7 @@ export type Database = {
           price?: number
           promotional_tag?: string | null
           sort_order?: number
+          stock_quantity?: number | null
           store_id?: string
           updated_at?: string
         }
