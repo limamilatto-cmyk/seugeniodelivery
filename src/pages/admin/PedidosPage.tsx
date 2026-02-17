@@ -337,7 +337,10 @@ export default function PedidosPage() {
   const handleAddItems = async (order: StoreOrder, newItems: any[]) => {
     if (newItems.length === 0) return;
     const updatedItems = [...(order.items as any[]), ...newItems];
-    const addedSubtotal = newItems.reduce((sum, i) => sum + i.price * i.qty, 0);
+    const addedSubtotal = newItems.reduce((sum, i) => {
+      const addonsTotal = (i.addons || []).reduce((s: number, a: any) => s + (a.price || 0) * (a.qty || 1), 0);
+      return sum + (i.price + addonsTotal) * i.qty;
+    }, 0);
     const newSubtotal = order.subtotal + addedSubtotal;
     const newTotal = newSubtotal + order.delivery_fee - order.discount;
 
