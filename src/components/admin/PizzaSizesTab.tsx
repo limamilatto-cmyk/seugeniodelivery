@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Trash2, GripVertical, Pizza, CircleDot, Check, ChevronDown, ChevronRight, Pencil } from "lucide-react";
+import { Plus, Trash2, GripVertical, Pizza, CircleDot, Check, ChevronDown, ChevronRight, Pencil, ImagePlus } from "lucide-react";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -38,6 +38,7 @@ interface Product {
   id: string;
   name: string;
   emoji: string | null;
+  image_url: string | null;
   category_id: string | null;
   description: string | null;
   is_active: boolean;
@@ -121,7 +122,7 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
     // Fetch ALL products for sabores section
     const { data: allProdsData } = await supabase.
     from("store_products").
-    select("id, name, emoji, category_id, description, is_active").
+    select("id, name, emoji, image_url, category_id, description, is_active").
     eq("store_id", storeId).
     order("name");
 
@@ -575,7 +576,7 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
                         category_id: newPizzaCategoryId,
                         emoji: "🍕",
                         price: 0,
-                      }).select("id, name, emoji, category_id, description").single();
+                      }).select("id, name, emoji, image_url, category_id, description").single();
                       if (error) {
                         toast({ title: "Erro", description: error.message, variant: "destructive" });
                       } else {
@@ -599,7 +600,7 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
                     category_id: newPizzaCategoryId,
                     emoji: "🍕",
                     price: 0,
-                  }).select("id, name, emoji, category_id, description").single();
+                  }).select("id, name, emoji, image_url, category_id, description").single();
                   if (error) {
                     toast({ title: "Erro", description: error.message, variant: "destructive" });
                   } else {
@@ -647,9 +648,56 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
                             key={product.id}
                             className="flex items-center justify-between rounded-lg border px-3 py-2 hover:bg-muted/50 transition-colors"
                           >
+                            {/* Image thumbnail + upload */}
+                            <div className="relative mr-3 shrink-0">
+                              {product.image_url ? (
+                                <img
+                                  src={product.image_url}
+                                  alt={product.name}
+                                  className="h-10 w-10 rounded-md object-cover border"
+                                />
+                              ) : (
+                                <div className="h-10 w-10 rounded-md border border-dashed flex items-center justify-center bg-muted/30 text-muted-foreground">
+                                  <span className="text-lg">{product.emoji || "🍕"}</span>
+                                </div>
+                              )}
+                              <label
+                                className="absolute -bottom-1 -right-1 h-5 w-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center cursor-pointer hover:bg-primary/90 transition-colors shadow-sm"
+                                title="Adicionar imagem"
+                              >
+                                <ImagePlus className="h-3 w-3" />
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  className="hidden"
+                                  onChange={async (e) => {
+                                    const file = e.target.files?.[0];
+                                    if (!file) return;
+                                    if (!file.type.startsWith("image/")) return;
+                                    if (file.size > 5 * 1024 * 1024) {
+                                      toast({ title: "Arquivo muito grande", description: "Máximo 5MB", variant: "destructive" });
+                                      return;
+                                    }
+                                    const ext = file.name.split(".").pop();
+                                    const filePath = `${storeId}/${crypto.randomUUID()}.${ext}`;
+                                    const { error: uploadError } = await supabase.storage.from("product-images").upload(filePath, file);
+                                    if (uploadError) {
+                                      toast({ title: "Erro no upload", description: uploadError.message, variant: "destructive" });
+                                      return;
+                                    }
+                                    const { data: urlData } = supabase.storage.from("product-images").getPublicUrl(filePath);
+                                    const newUrl = urlData.publicUrl;
+                                    await supabase.from("store_products").update({ image_url: newUrl }).eq("id", product.id);
+                                    setAllProducts((prev) => prev.map((p) => p.id === product.id ? { ...p, image_url: newUrl } : p));
+                                    setPizzaProducts((prev) => prev.map((p) => p.id === product.id ? { ...p, image_url: newUrl } : p));
+                                    toast({ title: "Imagem adicionada!" });
+                                    e.target.value = "";
+                                  }}
+                                />
+                              </label>
+                            </div>
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2">
-                                <span>{product.emoji || "🍕"}</span>
                                 <span className="font-medium text-sm">{product.name}</span>
                               </div>
                               <Input
