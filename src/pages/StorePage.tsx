@@ -103,6 +103,7 @@ export default function StorePage() {
   const [selectedProduct, setSelectedProduct] = useState<ProductData | null>(null);
   const [callingWaiter, setCallingWaiter] = useState(false);
   const [waiterCalled, setWaiterCalled] = useState(false);
+  const [waiterComing, setWaiterComing] = useState(false);
 
   const handleCallWaiter = async () => {
     if (!storeData || !tableId || !tableNumber) return;
@@ -115,9 +116,31 @@ export default function StorePage() {
     setCallingWaiter(false);
     if (!error) {
       setWaiterCalled(true);
-      setTimeout(() => setWaiterCalled(false), 30000); // reset after 30s
+      setTimeout(() => setWaiterCalled(false), 30000);
     }
   };
+
+  // Listen for waiter answering the call
+  useEffect(() => {
+    if (!storeData || !tableId) return;
+    const channel = supabase
+      .channel(`customer-table-call-${tableId}`)
+      .on("postgres_changes", {
+        event: "UPDATE",
+        schema: "public",
+        table: "table_calls",
+        filter: `table_id=eq.${tableId}`,
+      }, (payload) => {
+        const updated = payload.new as any;
+        if (updated.status === "answered") {
+          setWaiterCalled(false);
+          setWaiterComing(true);
+          setTimeout(() => setWaiterComing(false), 15000);
+        }
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [storeData, tableId]);
 
   useEffect(() => {
     if (!slug) return;
@@ -369,20 +392,35 @@ export default function StorePage() {
 
       {/* Call waiter button (only when on a table) */}
       {tableId && tableNumber && !isStoreClosed && (
-        <button
-          onClick={handleCallWaiter}
-          disabled={callingWaiter || waiterCalled}
-          className={`fixed z-20 flex items-center gap-2 rounded-full px-4 py-3 shadow-lg text-sm font-semibold transition-all ${
-            cartCount > 0 && !showCart ? "bottom-20" : "bottom-4"
-          } right-4 ${
-            waiterCalled
-              ? "bg-success text-success-foreground"
-              : "bg-warning text-warning-foreground hover:bg-warning/90"
-          }`}
-        >
-          <Bell className={`h-4 w-4 ${callingWaiter ? "animate-spin" : waiterCalled ? "" : "animate-bounce"}`} />
-          {waiterCalled ? "Garçom chamado!" : "Chamar Garçom"}
-        </button>
+        <>
+          {waiterComing && (
+            <div className={`fixed z-30 left-4 right-4 flex items-center gap-3 rounded-2xl bg-success px-5 py-4 shadow-xl text-success-foreground animate-bounce ${
+              cartCount > 0 && !showCart ? "bottom-24" : "bottom-20"
+            }`}>
+              <span className="text-2xl">🏃‍♂️</span>
+              <div>
+                <p className="font-bold text-sm">Garçom a caminho!</p>
+                <p className="text-xs opacity-90">Aguarde, já estamos indo até sua mesa.</p>
+              </div>
+            </div>
+          )}
+          <button
+            onClick={handleCallWaiter}
+            disabled={callingWaiter || waiterCalled || waiterComing}
+            className={`fixed z-20 flex items-center gap-2 rounded-full px-4 py-3 shadow-lg text-sm font-semibold transition-all ${
+              cartCount > 0 && !showCart ? "bottom-20" : "bottom-4"
+            } right-4 ${
+              waiterComing
+                ? "bg-success text-success-foreground"
+                : waiterCalled
+                  ? "bg-success text-success-foreground"
+                  : "bg-warning text-warning-foreground hover:bg-warning/90"
+            }`}
+          >
+            <Bell className={`h-4 w-4 ${callingWaiter ? "animate-spin" : waiterCalled || waiterComing ? "" : "animate-bounce"}`} />
+            {waiterComing ? "🏃 A caminho!" : waiterCalled ? "Garçom chamado!" : "Chamar Garçom"}
+          </button>
+        </>
       )}
     </div>;
 }
