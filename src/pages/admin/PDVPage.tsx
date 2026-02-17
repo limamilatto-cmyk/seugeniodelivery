@@ -1,4 +1,5 @@
-import { useState, useMemo, useEffect, useCallback } from "react";
+import { useState, useMemo, useEffect, useCallback, useRef } from "react";
+import { useSidebar } from "@/components/ui/sidebar";
 import { useOutletContext } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -100,19 +101,41 @@ export default function PDVPage() {
   // Half-and-half state
   const [halfHalf, setHalfHalf] = useState<HalfHalfState | null>(null);
 
+  const { setOpen: setSidebarOpen } = useSidebar();
+  const sidebarWasOpen = useRef(true);
+
   const toggleFullscreen = useCallback(() => {
     if (!document.fullscreenElement) {
+      // Save sidebar state and collapse it
+      sidebarWasOpen.current = true;
+      setSidebarOpen(false);
+      // Hide the admin header
+      const header = document.querySelector('header.sticky');
+      if (header) (header as HTMLElement).style.display = 'none';
       document.documentElement.requestFullscreen().then(() => setIsFullscreen(true)).catch(() => {});
     } else {
-      document.exitFullscreen().then(() => setIsFullscreen(false)).catch(() => {});
+      document.exitFullscreen().then(() => {
+        setIsFullscreen(false);
+        setSidebarOpen(true);
+        const header = document.querySelector('header.sticky');
+        if (header) (header as HTMLElement).style.display = '';
+      }).catch(() => {});
     }
-  }, []);
+  }, [setSidebarOpen]);
 
   useEffect(() => {
-    const handleChange = () => setIsFullscreen(!!document.fullscreenElement);
+    const handleChange = () => {
+      const fs = !!document.fullscreenElement;
+      setIsFullscreen(fs);
+      if (!fs) {
+        setSidebarOpen(true);
+        const header = document.querySelector('header.sticky');
+        if (header) (header as HTMLElement).style.display = '';
+      }
+    };
     document.addEventListener("fullscreenchange", handleChange);
     return () => document.removeEventListener("fullscreenchange", handleChange);
-  }, []);
+  }, [setSidebarOpen]);
 
   useEffect(() => {
     if (!store) {
