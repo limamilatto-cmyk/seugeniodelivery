@@ -246,12 +246,12 @@ export function OrderDetailPanel({
                   <div className="flex items-center gap-2">
                     {onUpdateItemQty && isEditable ?
                   <div className="flex items-center gap-1.5">
-                        <button
-                      className="flex h-5 w-5 items-center justify-center rounded-full border text-muted-foreground hover:bg-muted"
-                      onClick={() => onUpdateItemQty(order, idx, item.qty - 1)}>
+                        
 
-                          <Minus className="h-2.5 w-2.5" />
-                        </button>
+
+
+
+
                         <span className="text-xs font-semibold w-4 text-center">{item.qty}</span>
                         
 
