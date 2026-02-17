@@ -38,6 +38,7 @@ interface Product {
   emoji: string | null;
   category_id: string | null;
   description: string | null;
+  is_active: boolean;
 }
 
 interface Category {
@@ -106,9 +107,8 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
     // Fetch ALL products for sabores section
     const { data: allProdsData } = await supabase.
     from("store_products").
-    select("id, name, emoji, category_id, description").
+    select("id, name, emoji, category_id, description, is_active").
     eq("store_id", storeId).
-    eq("is_active", true).
     order("name");
 
     setAllProducts((allProdsData || []) as Product[]);
@@ -551,10 +551,27 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
                           </TableCell>
                         </TableRow>
                         {catProds.map((product) =>
-                          <TableRow key={product.id}>
+                          <TableRow key={product.id} className={!product.is_active ? "opacity-50" : ""}>
                             <TableCell className="font-medium">
-                              <span className="mr-2">{product.emoji || "🍕"}</span>
-                              {product.name}
+                              <div className="flex items-center gap-2">
+                                <Switch
+                                  checked={product.is_active}
+                                  onCheckedChange={async () => {
+                                    await supabase
+                                      .from("store_products")
+                                      .update({ is_active: !product.is_active })
+                                      .eq("id", product.id);
+                                    setPizzaProducts((prev) =>
+                                      prev.map((p) =>
+                                        p.id === product.id ? { ...p, is_active: !p.is_active } : p
+                                      )
+                                    );
+                                  }}
+                                  className="scale-75"
+                                />
+                                <span className="mr-1">{product.emoji || "🍕"}</span>
+                                {product.name}
+                              </div>
                             </TableCell>
                             {sizes.filter((s) => s.is_active).map((size) =>
                               <TableCell key={size.id} className="text-center">
