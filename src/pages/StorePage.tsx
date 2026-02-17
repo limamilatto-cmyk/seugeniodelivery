@@ -10,6 +10,7 @@ import { StoreCategories } from "@/components/store/StoreCategories";
 import { StoreProductCard } from "@/components/store/StoreProductCard";
 import { StoreCartOverlay } from "@/components/store/StoreCartOverlay";
 import { StoreProductModal } from "@/components/store/StoreProductModal";
+import { StorePizzaBySize } from "@/components/store/StorePizzaBySize";
 interface StoreData {
   id: string;
   name: string;
@@ -82,6 +83,7 @@ export default function StorePage() {
   const [storeData, setStoreData] = useState<StoreData | null>(null);
   const [products, setProducts] = useState<ProductData[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
+  const [pizzaCategoryNames, setPizzaCategoryNames] = useState<Set<string>>(new Set());
   const [selectedCategory, setSelectedCategory] = useState("Todos");
   const [cart, setCart] = useState<CartItem[]>([]);
   const [showCart, setShowCart] = useState(false);
@@ -108,10 +110,15 @@ export default function StorePage() {
       } = await supabase.from("store_categories").select("id, name, allow_half").eq("store_id", store.id).eq("is_active", true).order("sort_order");
       const categoryMap = new Map<string, string>();
       const halfCatIds = new Set<string>();
+      const pizzaNames = new Set<string>();
       (cats || []).forEach((c: any) => {
         categoryMap.set(c.id, c.name);
-        if (c.allow_half) halfCatIds.add(c.id);
+        if (c.allow_half) {
+          halfCatIds.add(c.id);
+          pizzaNames.add(c.name);
+        }
       });
+      setPizzaCategoryNames(pizzaNames);
       const {
         data: prods
       } = await supabase.from("store_products").select("*").eq("store_id", store.id).eq("is_active", true).order("sort_order");
@@ -255,7 +262,14 @@ export default function StorePage() {
       <div className="mx-auto max-w-5xl px-4 pt-4">
         {filtered.length === 0 ? <div className="py-16 text-center">
             <p className="text-sm text-muted-foreground">Nenhum produto encontrado.</p>
-          </div> : <div className={
+          </div> : pizzaCategoryNames.has(selectedCategory) && storeData?.id ? (
+            <StorePizzaBySize
+              products={filtered}
+              storeId={storeData.id}
+              onSelectProduct={(p) => !isStoreClosed && setSelectedProduct(p)}
+              disabled={isStoreClosed}
+            />
+          ) : <div className={
             storeData?.menu_layout === "list" ? "space-y-2" :
             storeData?.menu_layout === "compact" ? "space-y-1" :
             "grid gap-3 sm:grid-cols-2"
