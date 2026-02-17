@@ -133,9 +133,19 @@ export default function PDVPage() {
         if (header) (header as HTMLElement).style.display = '';
       }
     };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "F11") {
+        e.preventDefault();
+        toggleFullscreen();
+      }
+    };
     document.addEventListener("fullscreenchange", handleChange);
-    return () => document.removeEventListener("fullscreenchange", handleChange);
-  }, [setSidebarOpen]);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("fullscreenchange", handleChange);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [setSidebarOpen, toggleFullscreen]);
 
   useEffect(() => {
     if (!store) {
