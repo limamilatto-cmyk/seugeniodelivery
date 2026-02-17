@@ -4,6 +4,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Download, Smartphone, Monitor, Share, MoreVertical, PlusSquare, ArrowLeft } from "lucide-react";
 import { Link } from "react-router-dom";
 import logoSeuGenio from "@/assets/logo-seu-genio.png";
+import installAndroid from "@/assets/install-android.jpg";
+import installIphone from "@/assets/install-iphone.jpg";
+import installDesktop from "@/assets/install-desktop.jpg";
 
 export default function DownloadPage() {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
@@ -124,6 +127,9 @@ export default function DownloadPage() {
                   </span>
                 </li>
               </ol>
+              <div className="mt-4 overflow-hidden rounded-xl border border-border">
+                <img src={installAndroid} alt="Como instalar no Android" className="w-full object-cover" />
+              </div>
             </CardContent>
           </Card>
 
@@ -162,6 +168,9 @@ export default function DownloadPage() {
                   </span>
                 </li>
               </ol>
+              <div className="mt-4 overflow-hidden rounded-xl border border-border">
+                <img src={installIphone} alt="Como instalar no iPhone" className="w-full object-cover" />
+              </div>
             </CardContent>
           </Card>
 
@@ -194,6 +203,9 @@ export default function DownloadPage() {
                   </span>
                 </li>
               </ol>
+              <div className="mt-4 overflow-hidden rounded-xl border border-border">
+                <img src={installDesktop} alt="Como instalar no Desktop" className="w-full object-cover" />
+              </div>
             </CardContent>
           </Card>
         </div>
