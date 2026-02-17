@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Trash2, GripVertical, Pizza, CircleDot, Check, ChevronDown } from "lucide-react";
+import { Plus, Trash2, GripVertical, Pizza, CircleDot, Check, ChevronDown, Pencil } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -79,6 +79,8 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
   const [newPizzaName, setNewPizzaName] = useState("");
   const [newPizzaCategoryId, setNewPizzaCategoryId] = useState("");
   const [newCategoryName, setNewCategoryName] = useState("");
+  const [editingCatId, setEditingCatId] = useState<string | null>(null);
+  const [editingCatName, setEditingCatName] = useState("");
 
   const fetchAll = async () => {
     setLoading(true);
@@ -279,10 +281,49 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
                   key={cat.id}
                   className="flex items-center gap-2 rounded-lg border border-primary bg-primary/5 px-3 py-2"
                 >
-                  <span className="font-medium text-sm">{cat.name}</span>
+                  {editingCatId === cat.id ? (
+                    <Input
+                      autoFocus
+                      value={editingCatName}
+                      onChange={(e) => setEditingCatName(e.target.value)}
+                      onKeyDown={async (e) => {
+                        if (e.key === "Enter" && editingCatName.trim()) {
+                          await supabase.from("store_categories").update({ name: editingCatName.trim() }).eq("id", cat.id);
+                          setPizzaCategories((prev) => prev.map((c) => c.id === cat.id ? { ...c, name: editingCatName.trim() } : c));
+                          setAllCategories((prev) => prev.map((c) => c.id === cat.id ? { ...c, name: editingCatName.trim() } : c));
+                          setEditingCatId(null);
+                        }
+                        if (e.key === "Escape") setEditingCatId(null);
+                      }}
+                      onBlur={async () => {
+                        if (editingCatName.trim() && editingCatName.trim() !== cat.name) {
+                          await supabase.from("store_categories").update({ name: editingCatName.trim() }).eq("id", cat.id);
+                          setPizzaCategories((prev) => prev.map((c) => c.id === cat.id ? { ...c, name: editingCatName.trim() } : c));
+                          setAllCategories((prev) => prev.map((c) => c.id === cat.id ? { ...c, name: editingCatName.trim() } : c));
+                        }
+                        setEditingCatId(null);
+                      }}
+                      className="h-7 w-40 text-sm"
+                    />
+                  ) : (
+                    <span
+                      className="font-medium text-sm cursor-pointer hover:underline"
+                      onDoubleClick={() => { setEditingCatId(cat.id); setEditingCatName(cat.name); }}
+                    >
+                      {cat.name}
+                    </span>
+                  )}
                   <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">
                     {allProducts.filter((p) => p.category_id === cat.id).length} sabores
                   </span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
+                    onClick={() => { setEditingCatId(cat.id); setEditingCatName(cat.name); }}
+                  >
+                    <Pencil className="h-3 w-3" />
+                  </Button>
                   <Button
                     variant="ghost"
                     size="sm"
