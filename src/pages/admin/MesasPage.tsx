@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, createElement } from "react";
+import { createRoot } from "react-dom/client";
 import { useOutletContext } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -290,8 +291,6 @@ export default function MesasPage() {
         svgEl = existing as unknown as SVGElement;
       } else {
         // Render a temporary QRCodeSVG
-        const { createRoot } = await import("react-dom/client");
-        const { createElement } = await import("react");
         const { QRCodeSVG: QR } = await import("qrcode.react");
         const wrapper = document.createElement("div");
         container.appendChild(wrapper);
