@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Trash2, GripVertical, Pizza, CircleDot, Check, ChevronDown, ChevronRight, Pencil, ImagePlus } from "lucide-react";
+import { Plus, Trash2, GripVertical, Pizza, CircleDot, Check, ChevronDown, ChevronRight, Pencil, ImagePlus, ArrowUp, ArrowDown } from "lucide-react";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -196,6 +196,17 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
     }
   };
 
+  const handleMoveSize = async (index: number, direction: "up" | "down") => {
+    const newIndex = direction === "up" ? index - 1 : index + 1;
+    if (newIndex < 0 || newIndex >= sizes.length) return;
+    const newSizes = [...sizes];
+    [newSizes[index], newSizes[newIndex]] = [newSizes[newIndex], newSizes[index]];
+    setSizes(newSizes.map((s, i) => ({ ...s, sort_order: i })));
+    for (const [i, s] of newSizes.entries()) {
+      await supabase.from("store_pizza_sizes").update({ sort_order: i }).eq("id", s.id);
+    }
+  };
+
   const handleToggleSize = async (size: PizzaSize) => {
     await supabase.
     from("store_pizza_sizes").
@@ -385,13 +396,31 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
             </p> :
 
           <div className="flex flex-wrap gap-3">
-              {sizes.map((size) =>
+              {sizes.map((size, sizeIndex) =>
             <div
               key={size.id}
               className={`flex flex-col gap-2 rounded-lg border px-3 py-2 transition-colors ${
               size.is_active ? "border-primary bg-primary/5" : "border-border opacity-50"}`
               }>
               <div className="flex items-center gap-2">
+                  <div className="flex flex-col gap-0.5">
+                    <button
+                      className="text-muted-foreground hover:text-primary disabled:opacity-30 transition-colors"
+                      disabled={sizeIndex === 0}
+                      onClick={() => handleMoveSize(sizeIndex, "up")}
+                      title="Mover para cima"
+                    >
+                      <ArrowUp className="h-3 w-3" />
+                    </button>
+                    <button
+                      className="text-muted-foreground hover:text-primary disabled:opacity-30 transition-colors"
+                      disabled={sizeIndex === sizes.length - 1}
+                      onClick={() => handleMoveSize(sizeIndex, "down")}
+                      title="Mover para baixo"
+                    >
+                      <ArrowDown className="h-3 w-3" />
+                    </button>
+                  </div>
                   {editingSizeId === size.id ? (
                     <Input
                       autoFocus
