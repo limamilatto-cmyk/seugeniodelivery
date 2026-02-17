@@ -356,112 +356,134 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
         </CardContent>
       </Card>
 
-      {/* Add pizza flavors */}
-      {allCategories.length > 0 &&
+      {/* Pizza flavors grouped by category (Salgada / Doce) */}
+      {pizzaCategories.length > 0 &&
       <Card>
-          
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+          <CardContent className="p-4">
+            <h3 className="font-display font-bold text-lg mb-3 flex items-center gap-2">
+              <Pizza className="h-5 w-5 text-primary" />
+              Sabores de Pizza
+            </h3>
+
+            {/* Add new flavor */}
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 mb-6">
+              <Select value={newPizzaCategoryId} onValueChange={setNewPizzaCategoryId}>
+                <SelectTrigger className="w-48">
+                  <SelectValue placeholder="Tipo de pizza" />
+                </SelectTrigger>
+                <SelectContent>
+                  {pizzaCategories.map((cat) =>
+                    <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
+                  )}
+                </SelectContent>
+              </Select>
+              <Input
+                placeholder="Nome do sabor (ex: Calabresa)"
+                value={newPizzaName}
+                onChange={(e) => setNewPizzaName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && newPizzaName.trim() && newPizzaCategoryId) {
+                    (async () => {
+                      const { error } = await supabase.from("store_products").insert({
+                        store_id: storeId,
+                        name: newPizzaName.trim(),
+                        category_id: newPizzaCategoryId,
+                        emoji: "🍕",
+                        price: 0,
+                      });
+                      if (error) {
+                        toast({ title: "Erro", description: error.message, variant: "destructive" });
+                      } else {
+                        setNewPizzaName("");
+                        fetchAll();
+                      }
+                    })();
+                  }
+                }}
+                className="max-w-sm"
+              />
+              <Button
+                size="sm"
+                onClick={async () => {
+                  if (!newPizzaName.trim() || !newPizzaCategoryId) return;
+                  const { error } = await supabase.from("store_products").insert({
+                    store_id: storeId,
+                    name: newPizzaName.trim(),
+                    category_id: newPizzaCategoryId,
+                    emoji: "🍕",
+                    price: 0,
+                  });
+                  if (error) {
+                    toast({ title: "Erro", description: error.message, variant: "destructive" });
+                  } else {
+                    setNewPizzaName("");
+                    fetchAll();
+                  }
+                }}
+                disabled={!newPizzaName.trim() || !newPizzaCategoryId}
+              >
+                <Plus className="h-4 w-4 mr-1" /> Adicionar
+              </Button>
+            </div>
+
+            {/* List grouped by category */}
+            {pizzaCategories.map((cat) => {
+              const catProducts = allProducts.filter((p) => p.category_id === cat.id);
+              return (
+                <div key={cat.id} className="mb-5 last:mb-0">
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                      {cat.name}
+                    </span>
+                    <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">
+                      {catProducts.length} sabores
+                    </span>
+                  </div>
+                  {catProducts.length === 0 ? (
+                    <p className="text-sm text-muted-foreground py-2 pl-2">Nenhum sabor cadastrado.</p>
+                  ) : (
+                    <div className="space-y-1">
+                      {catProducts.map((product) => (
+                        <div
+                          key={product.id}
+                          className="flex items-center justify-between rounded-lg border px-3 py-2 hover:bg-muted/50 transition-colors"
+                        >
+                          <div className="flex items-center gap-2">
+                            <span>{product.emoji || "🍕"}</span>
+                            <span className="font-medium text-sm">{product.name}</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Switch
+                              checked={true}
+                              onCheckedChange={async (checked) => {
+                                await supabase
+                                  .from("store_products")
+                                  .update({ is_active: checked })
+                                  .eq("id", product.id);
+                                fetchAll();
+                              }}
+                              className="scale-75"
+                            />
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-6 w-6 p-0 text-destructive hover:text-destructive"
+                              onClick={async () => {
+                                await supabase.from("store_products").delete().eq("id", product.id);
+                                fetchAll();
+                              }}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </CardContent>
         </Card>
       }
 
