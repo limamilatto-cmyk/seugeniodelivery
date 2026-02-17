@@ -6,7 +6,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { StoreProvider } from "@/contexts/StoreContext";
 import { Phase4Provider } from "@/contexts/Phase4Context";
-import { WhatsAppFab } from "@/components/WhatsAppFab";
+
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { SuperAdminLayout } from "@/components/superadmin/SuperAdminLayout";
@@ -52,7 +52,7 @@ const App = () => (
           <Phase4Provider>
             <Toaster />
             <Sonner />
-            <WhatsAppFab />
+            
             <BrowserRouter>
               <Routes>
                 {/* Auth */}
