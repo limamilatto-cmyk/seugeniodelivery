@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useOutletContext } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
@@ -15,7 +15,8 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { Plus, Trash2, CreditCard, QrCode, Key, Upload, Loader2 } from "lucide-react";
+import { Plus, Trash2, CreditCard, QrCode, Key, Loader2 } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
@@ -263,51 +264,19 @@ export default function PagamentosPage() {
               />
             </div>
 
-            <div className="space-y-2">
-              <Label className="flex items-center gap-1.5">
-                <QrCode className="h-3.5 w-3.5" /> QR Code PIX
-              </Label>
-              <div className="flex items-start gap-4">
-                <div className="flex h-32 w-32 shrink-0 items-center justify-center rounded-xl border-2 border-dashed border-muted-foreground/30 bg-muted/50 overflow-hidden">
-                  {pixQrcodeUrl ? (
-                    <img src={pixQrcodeUrl} alt="QR Code PIX" className="h-full w-full object-contain" />
-                  ) : (
-                    <QrCode className="h-10 w-10 text-muted-foreground/30" />
-                  )}
+            {pixKey && (
+              <div className="space-y-2">
+                <Label className="flex items-center gap-1.5">
+                  <QrCode className="h-3.5 w-3.5" /> QR Code PIX (gerado automaticamente)
+                </Label>
+                <div className="flex h-40 w-40 items-center justify-center rounded-xl border bg-white p-2">
+                  <QRCodeSVG value={pixKey} size={140} />
                 </div>
-                <div className="flex flex-col gap-2">
-                  <input
-                    ref={qrInputRef}
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={handleQrUpload}
-                  />
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => qrInputRef.current?.click()}
-                    disabled={uploadingQr}
-                  >
-                    {uploadingQr ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
-                    {pixQrcodeUrl ? "Trocar QR Code" : "Enviar QR Code"}
-                  </Button>
-                  {pixQrcodeUrl && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-destructive hover:text-destructive"
-                      onClick={() => setPixQrcodeUrl(null)}
-                    >
-                      <Trash2 className="mr-2 h-4 w-4" /> Remover
-                    </Button>
-                  )}
-                  <p className="text-[11px] text-muted-foreground">
-                    Envie a imagem do seu QR Code PIX (até 2MB)
-                  </p>
-                </div>
+                <p className="text-[11px] text-muted-foreground">
+                  O QR Code é gerado automaticamente a partir da chave PIX informada.
+                </p>
               </div>
-            </div>
+            )}
 
             <Button onClick={handleSavePix} disabled={savingPix} className="w-full">
               {savingPix ? "Salvando..." : "Salvar Configuração PIX"}

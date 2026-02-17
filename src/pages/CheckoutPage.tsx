@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -608,35 +609,33 @@ export default function CheckoutPage() {
                     <Input id="change" placeholder="R$ 50,00 (opcional)" value={changeFor} onChange={(e) => setChangeFor(e.target.value)} maxLength={10} />
                   </div>
                 )}
-                {selectedPayment === "pix" && (pixKey || pixQrcodeUrl) && (
+                {selectedPayment === "pix" && pixKey && (
                   <div className="mt-4 rounded-xl border-2 border-primary/30 bg-primary/5 p-4 space-y-3">
                     <p className="text-sm font-medium text-primary flex items-center gap-2">
                       📱 Dados PIX para pagamento
                     </p>
-                    {pixKey && (
-                      <div className="space-y-1">
-                        <p className="text-xs text-muted-foreground">Chave PIX:</p>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            navigator.clipboard.writeText(pixKey);
-                            toast({ title: "Chave PIX copiada!" });
-                          }}
-                          className="w-full flex items-center justify-between font-mono text-sm font-bold bg-background rounded-lg px-3 py-2 border hover:bg-accent transition-colors text-left"
-                        >
-                          <span className="break-all">{pixKey}</span>
-                          <Copy className="h-4 w-4 ml-2 shrink-0 text-muted-foreground" />
-                        </button>
-                      </div>
-                    )}
-                    {pixQrcodeUrl && (
-                      <div className="space-y-1">
-                        <p className="text-xs text-muted-foreground">QR Code:</p>
-                        <div className="flex justify-center">
-                          <img src={pixQrcodeUrl} alt="QR Code PIX" className="h-48 w-48 rounded-lg border bg-white p-2 object-contain" />
+                    <div className="space-y-1">
+                      <p className="text-xs text-muted-foreground">Chave PIX:</p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard.writeText(pixKey);
+                          toast({ title: "Chave PIX copiada!" });
+                        }}
+                        className="w-full flex items-center justify-between font-mono text-sm font-bold bg-background rounded-lg px-3 py-2 border hover:bg-accent transition-colors text-left"
+                      >
+                        <span className="break-all">{pixKey}</span>
+                        <Copy className="h-4 w-4 ml-2 shrink-0 text-muted-foreground" />
+                      </button>
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-xs text-muted-foreground">QR Code:</p>
+                      <div className="flex justify-center">
+                        <div className="h-48 w-48 rounded-lg border bg-white p-3 flex items-center justify-center">
+                          <QRCodeSVG value={pixKey} size={168} />
                         </div>
                       </div>
-                    )}
+                    </div>
                   </div>
                 )}
               </CardContent>
