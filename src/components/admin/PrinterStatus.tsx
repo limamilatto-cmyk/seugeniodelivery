@@ -14,8 +14,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Printer, Unplug, TestTube, Wifi, WifiOff, Zap, Settings2 } from "lucide-react";
-import { useThermalPrinter, BAUD_RATES } from "@/hooks/useThermalPrinter";
+import { Printer, Unplug, TestTube, Wifi, WifiOff, Zap, Settings2, Plus, RefreshCw, Check } from "lucide-react";
+import { useThermalPrinter, BAUD_RATES, type PrinterInfo } from "@/hooks/useThermalPrinter";
 import { useToast } from "@/hooks/use-toast";
 
 export function PrinterStatus() {
@@ -24,6 +24,8 @@ export function PrinterStatus() {
 
   const handleConnect = async () => {
     await printer.connect();
+    // Refresh list after pairing a new device
+    await printer.refreshPairedPorts();
   };
 
   const handleDisconnect = async () => {
@@ -39,18 +41,23 @@ export function PrinterStatus() {
     }
   };
 
+  const handleSelectPairedPort = async (portInfo: PrinterInfo) => {
+    await printer.connectToPairedPort(portInfo);
+  };
+
   if (!printer.isSupported) {
     return null;
   }
 
+  const isCurrentPrinter = (p: PrinterInfo) =>
+    printer.connected &&
+    printer.printerInfo?.vendorId === p.vendorId &&
+    printer.printerInfo?.productId === p.productId;
+
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="gap-1.5"
-        >
+        <Button variant="ghost" size="sm" className="gap-1.5">
           <Printer className="h-4 w-4" />
           {printer.connected ? (
             <Badge variant="outline" className="h-5 gap-1 border-green-500/30 text-green-600 text-[10px] px-1.5">
@@ -67,14 +74,15 @@ export function PrinterStatus() {
       </PopoverTrigger>
       <PopoverContent className="w-80" align="end">
         <div className="space-y-3">
+          {/* Header */}
           <div className="flex items-center gap-2">
             <Printer className="h-5 w-5 text-muted-foreground" />
-            <div>
+            <div className="flex-1">
               <p className="text-sm font-medium">Impressora Térmica</p>
               <p className="text-xs text-muted-foreground">
                 {printer.connected
-                  ? "Conectada via USB/Serial — imprime direto"
-                  : "Nenhuma impressora conectada"}
+                  ? `Conectada: ${printer.printerInfo?.name || "USB"}`
+                  : "Selecione uma impressora abaixo"}
               </p>
             </div>
           </div>
@@ -85,7 +93,71 @@ export function PrinterStatus() {
             </p>
           )}
 
-          {/* Baud Rate selector — always visible */}
+          {/* Impressoras pareadas */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <Label className="text-xs font-medium text-muted-foreground">Impressoras disponíveis</Label>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-6 w-6 p-0"
+                onClick={() => printer.refreshPairedPorts()}
+                title="Atualizar lista"
+              >
+                <RefreshCw className="h-3 w-3" />
+              </Button>
+            </div>
+
+            {printer.pairedPorts.length > 0 ? (
+              <div className="space-y-1">
+                {printer.pairedPorts.map((p, i) => (
+                  <button
+                    key={`${p.vendorId}-${p.productId}-${i}`}
+                    onClick={() => handleSelectPairedPort(p)}
+                    disabled={printer.connecting || isCurrentPrinter(p)}
+                    className={`w-full flex items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs transition-colors hover:bg-accent disabled:opacity-60 ${
+                      isCurrentPrinter(p)
+                        ? "border-primary/30 bg-primary/5"
+                        : "border-border"
+                    }`}
+                  >
+                    <Printer className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                    <span className="flex-1 truncate font-medium">{p.name}</span>
+                    {isCurrentPrinter(p) && (
+                      <Check className="h-3.5 w-3.5 text-primary shrink-0" />
+                    )}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="text-[10px] text-muted-foreground text-center py-2">
+                Nenhuma impressora pareada ainda.
+              </p>
+            )}
+
+            {/* Parear nova impressora */}
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full text-xs gap-1.5"
+              onClick={handleConnect}
+              disabled={printer.connecting}
+            >
+              {printer.connecting ? (
+                <>
+                  <div className="h-3 w-3 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                  Conectando...
+                </>
+              ) : (
+                <>
+                  <Plus className="h-3 w-3" />
+                  Parear nova impressora
+                </>
+              )}
+            </Button>
+          </div>
+
+          {/* Baud Rate */}
           <div className="flex items-center justify-between rounded-lg border px-3 py-2">
             <div className="flex items-center gap-2">
               <Settings2 className="h-3.5 w-3.5 text-muted-foreground" />
@@ -108,15 +180,9 @@ export function PrinterStatus() {
             </Select>
           </div>
 
-          {printer.connected ? (
+          {/* Opções quando conectado */}
+          {printer.connected && (
             <div className="space-y-3">
-              <div className="flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/5 p-2.5">
-                <div className="h-2 w-2 rounded-full bg-primary animate-pulse" />
-                <span className="text-xs font-medium text-primary">
-                  {printer.printerInfo?.name || "Impressora USB"}
-                </span>
-              </div>
-
               {/* Auto-print toggle */}
               <div className="flex items-center justify-between rounded-lg border px-3 py-2">
                 <div className="flex items-center gap-2">
@@ -154,35 +220,17 @@ export function PrinterStatus() {
               </div>
 
               <p className="text-[10px] text-muted-foreground text-center">
-                ✅ Já pareada! Na primeira impressão o navegador pode pedir confirmação de pareamento, depois imprime direto.
+                ✅ Impressora salva! Ao abrir o sistema, ela reconecta automaticamente.
               </p>
             </div>
-          ) : (
-            <div className="space-y-3">
-              <Button
-                className="w-full"
-                size="sm"
-                onClick={handleConnect}
-                disabled={printer.connecting}
-              >
-                {printer.connecting ? (
-                  <>
-                    <div className="mr-2 h-3 w-3 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />
-                    Conectando...
-                  </>
-                ) : (
-                  <>
-                    <Printer className="mr-2 h-4 w-4" />
-                    Selecionar Impressora
-                  </>
-                )}
-              </Button>
-              <p className="text-[10px] text-muted-foreground text-center">
-                Ao clicar, o navegador pedirá para parear a impressora.<br />
-                Depois de pareada, ela conecta sozinha nas próximas vezes e imprime direto!<br />
-                Use Chrome ou Edge • Impressora USB/Serial
-              </p>
-            </div>
+          )}
+
+          {!printer.connected && (
+            <p className="text-[10px] text-muted-foreground text-center">
+              Selecione uma impressora da lista ou pareie uma nova.<br />
+              A impressora selecionada será salva e reconectará automaticamente.<br />
+              Use Chrome ou Edge • Impressora USB/Serial
+            </p>
           )}
         </div>
       </PopoverContent>

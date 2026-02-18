@@ -6,7 +6,7 @@ import { buildOrderReceipt, buildTestReceipt, type ReceiptOrder } from "@/utils/
 
 export type OrderToPrint = ReceiptOrder;
 
-interface PrinterInfo {
+export interface PrinterInfo {
   name: string;
   vendorId?: number;
   productId?: number;
@@ -38,6 +38,7 @@ export function useThermalPrinter() {
 
   const [autoPrint, setAutoPrint] = useState(false);
   const [baudRate, setBaudRate] = useState<number>(9600);
+  const [pairedPorts, setPairedPorts] = useState<PrinterInfo[]>([]);
 
   const isSupported = typeof navigator !== "undefined" && "serial" in navigator;
 
@@ -292,7 +293,6 @@ export function useThermalPrinter() {
           .eq("id", store.id);
       }
       toast.info(`Baud rate alterado para ${newRate}. Reconecte a impressora.`);
-      // Disconnect so user reconnects with new rate
       await closePort();
       setState({
         connected: false,
@@ -304,18 +304,79 @@ export function useThermalPrinter() {
     [store, closePort]
   );
 
+  // List all previously paired serial ports
+  const refreshPairedPorts = useCallback(async () => {
+    if (!isSupported) return;
+    try {
+      const ports = await navigator.serial.getPorts();
+      const infos: PrinterInfo[] = ports.map((port) => {
+        const info = port.getInfo();
+        return {
+          name: `USB ${info.usbVendorId || "?"}:${info.usbProductId || "?"}`.trim(),
+          vendorId: info.usbVendorId,
+          productId: info.usbProductId,
+        };
+      });
+      setPairedPorts(infos);
+    } catch (err) {
+      console.warn("Erro ao listar portas pareadas:", err);
+    }
+  }, [isSupported]);
+
+  // Refresh paired ports on mount and when store changes
+  useEffect(() => {
+    refreshPairedPorts();
+  }, [refreshPairedPorts]);
+
+  // Connect to a specific paired port by index or info
+  const connectToPairedPort = useCallback(
+    async (portInfo: PrinterInfo) => {
+      if (!isSupported) return;
+      setState((prev) => ({ ...prev, connecting: true, error: null }));
+      try {
+        const ports = await navigator.serial.getPorts();
+        const target = ports.find((p) => {
+          const info = p.getInfo();
+          return info.usbVendorId === portInfo.vendorId && info.usbProductId === portInfo.productId;
+        });
+        if (!target) {
+          setState((prev) => ({ ...prev, connecting: false, error: "Porta não encontrada. Pareie novamente." }));
+          return;
+        }
+        const success = await openPort(target);
+        if (success) {
+          setState({
+            connected: true,
+            connecting: false,
+            printerInfo: portInfo,
+            error: null,
+          });
+          await savePrinterPreference(portInfo.name, autoPrint);
+          toast.success(`Impressora "${portInfo.name}" conectada!`);
+        } else {
+          setState((prev) => ({ ...prev, connecting: false }));
+        }
+      } catch (err: any) {
+        setState((prev) => ({ ...prev, connecting: false, error: err.message }));
+      }
+    },
+    [isSupported, openPort, savePrinterPreference, autoPrint]
+  );
+
   return {
     ...state,
     isSupported,
     autoPrint,
     baudRate,
+    pairedPorts,
     connect,
+    connectToPairedPort,
     disconnect,
     toggleAutoPrint,
     changeBaudRate,
+    refreshPairedPorts,
     printOrder,
     printTest,
   };
 }
 
-// Fallback removed — printing only via Web Serial API (direct thermal printing)
