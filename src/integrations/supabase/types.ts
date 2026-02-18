@@ -1058,6 +1058,7 @@ export type Database = {
           pickup_active: boolean
           pix_key: string | null
           pix_qrcode_url: string | null
+          printer_baud_rate: number | null
           printer_name: string | null
           slug: string
           table_call_payment: boolean
@@ -1090,6 +1091,7 @@ export type Database = {
           pickup_active?: boolean
           pix_key?: string | null
           pix_qrcode_url?: string | null
+          printer_baud_rate?: number | null
           printer_name?: string | null
           slug: string
           table_call_payment?: boolean
@@ -1122,6 +1124,7 @@ export type Database = {
           pickup_active?: boolean
           pix_key?: string | null
           pix_qrcode_url?: string | null
+          printer_baud_rate?: number | null
           printer_name?: string | null
           slug?: string
           table_call_payment?: boolean
