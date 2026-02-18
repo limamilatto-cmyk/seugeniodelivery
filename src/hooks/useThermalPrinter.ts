@@ -19,7 +19,7 @@ interface ThermalPrinterState {
   error: string | null;
 }
 
-const BAUD_RATE = 9600;
+const BAUD_RATES = [9600, 115200, 19200, 38400] as const;
 
 export function useThermalPrinter() {
   const { store } = useCurrentStore();
@@ -66,20 +66,49 @@ export function useThermalPrinter() {
 
   // Open serial port and get writer
   const openPort = useCallback(async (port: SerialPort): Promise<boolean> => {
+    // If the port is already open, just grab the writer
     try {
-      await port.open({ baudRate: BAUD_RATE });
-      if (!port.writable) {
-        throw new Error("Porta não possui writable stream");
+      if (port.writable) {
+        const writer = port.writable.getWriter();
+        portRef.current = port;
+        writerRef.current = writer;
+        return true;
       }
-      const writer = port.writable.getWriter();
-      portRef.current = port;
-      writerRef.current = writer;
-      return true;
-    } catch (err: any) {
-      console.error("Erro ao abrir porta:", err);
-      setState((prev) => ({ ...prev, error: err.message }));
-      return false;
+    } catch {}
+
+    // Try multiple baud rates
+    for (const baudRate of BAUD_RATES) {
+      try {
+        await port.open({ baudRate });
+        if (!port.writable) {
+          try { await port.close(); } catch {}
+          continue;
+        }
+        const writer = port.writable.getWriter();
+        portRef.current = port;
+        writerRef.current = writer;
+        console.log(`Impressora conectada com baudRate ${baudRate}`);
+        return true;
+      } catch (err: any) {
+        // If port is already open, it throws InvalidStateError
+        if (err.name === "InvalidStateError" && port.writable) {
+          try {
+            const writer = port.writable.getWriter();
+            portRef.current = port;
+            writerRef.current = writer;
+            return true;
+          } catch {}
+        }
+        // If it's not a baud rate issue, stop trying
+        if (err.name !== "NetworkError") {
+          console.error(`Erro ao abrir porta (baudRate ${baudRate}):`, err);
+          setState((prev) => ({ ...prev, error: err.message }));
+          return false;
+        }
+      }
     }
+    setState((prev) => ({ ...prev, error: "Não foi possível abrir a porta serial com nenhum baud rate" }));
+    return false;
   }, []);
 
   // Close port cleanly
