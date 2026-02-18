@@ -20,6 +20,9 @@ interface ThermalPrinterState {
 }
 
 const BAUD_RATES = [9600, 115200, 19200, 38400] as const;
+type BaudRate = typeof BAUD_RATES[number];
+
+export { BAUD_RATES };
 
 export function useThermalPrinter() {
   const { store } = useCurrentStore();
@@ -34,19 +37,20 @@ export function useThermalPrinter() {
   });
 
   const [autoPrint, setAutoPrint] = useState(false);
+  const [baudRate, setBaudRate] = useState<number>(9600);
 
   const isSupported = typeof navigator !== "undefined" && "serial" in navigator;
 
   // Save printer preference to DB
   const savePrinterPreference = useCallback(
-    async (printerName: string, autoP: boolean) => {
+    async (printerName: string, autoP: boolean, baud?: number) => {
       if (!store) return;
       await supabase
         .from("stores")
-        .update({ printer_name: printerName, auto_print: autoP } as any)
+        .update({ printer_name: printerName, auto_print: autoP, printer_baud_rate: baud ?? baudRate } as any)
         .eq("id", store.id);
     },
-    [store]
+    [store, baudRate]
   );
 
   // Write raw bytes to the serial port
@@ -76,10 +80,11 @@ export function useThermalPrinter() {
       }
     } catch {}
 
-    // Try multiple baud rates
-    for (const baudRate of BAUD_RATES) {
+    // Try the user-selected baud rate first, then fallback to others
+    const orderedRates = [baudRate, ...BAUD_RATES.filter(r => r !== baudRate)];
+    for (const rate of orderedRates) {
       try {
-        await port.open({ baudRate });
+        await port.open({ baudRate: rate });
         if (!port.writable) {
           try { await port.close(); } catch {}
           continue;
@@ -87,7 +92,7 @@ export function useThermalPrinter() {
         const writer = port.writable.getWriter();
         portRef.current = port;
         writerRef.current = writer;
-        console.log(`Impressora conectada com baudRate ${baudRate}`);
+        console.log(`Impressora conectada com baudRate ${rate}`);
         return true;
       } catch (err: any) {
         // If port is already open, it throws InvalidStateError
@@ -101,7 +106,7 @@ export function useThermalPrinter() {
         }
         // If it's not a baud rate issue, stop trying
         if (err.name !== "NetworkError") {
-          console.error(`Erro ao abrir porta (baudRate ${baudRate}):`, err);
+          console.error(`Erro ao abrir porta (baudRate ${rate}):`, err);
           setState((prev) => ({ ...prev, error: err.message }));
           return false;
         }
@@ -109,7 +114,7 @@ export function useThermalPrinter() {
     }
     setState((prev) => ({ ...prev, error: "Não foi possível abrir a porta serial com nenhum baud rate" }));
     return false;
-  }, []);
+  }, [baudRate]);
 
   // Close port cleanly
   const closePort = useCallback(async () => {
@@ -192,7 +197,9 @@ export function useThermalPrinter() {
 
     const savedPrinterName = store.printer_name;
     const savedAutoPrint = store.auto_print || false;
+    const savedBaudRate = (store as any).printer_baud_rate || 9600;
     setAutoPrint(savedAutoPrint);
+    setBaudRate(savedBaudRate);
 
     if (!savedPrinterName || savedPrinterName === "" || savedPrinterName === "Driver do Sistema") return;
 
@@ -274,13 +281,38 @@ export function useThermalPrinter() {
     return writeToPort(data);
   }, [state.connected, writeToPort]);
 
+  // Change baud rate
+  const changeBaudRate = useCallback(
+    async (newRate: number) => {
+      setBaudRate(newRate);
+      if (store) {
+        await supabase
+          .from("stores")
+          .update({ printer_baud_rate: newRate } as any)
+          .eq("id", store.id);
+      }
+      toast.info(`Baud rate alterado para ${newRate}. Reconecte a impressora.`);
+      // Disconnect so user reconnects with new rate
+      await closePort();
+      setState({
+        connected: false,
+        connecting: false,
+        printerInfo: null,
+        error: null,
+      });
+    },
+    [store, closePort]
+  );
+
   return {
     ...state,
     isSupported,
     autoPrint,
+    baudRate,
     connect,
     disconnect,
     toggleAutoPrint,
+    changeBaudRate,
     printOrder,
     printTest,
   };

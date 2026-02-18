@@ -7,8 +7,15 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { Printer, Unplug, TestTube, Wifi, WifiOff, Zap } from "lucide-react";
-import { useThermalPrinter } from "@/hooks/useThermalPrinter";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Printer, Unplug, TestTube, Wifi, WifiOff, Zap, Settings2 } from "lucide-react";
+import { useThermalPrinter, BAUD_RATES } from "@/hooks/useThermalPrinter";
 import { useToast } from "@/hooks/use-toast";
 
 export function PrinterStatus() {
@@ -77,6 +84,29 @@ export function PrinterStatus() {
               {printer.error}
             </p>
           )}
+
+          {/* Baud Rate selector — always visible */}
+          <div className="flex items-center justify-between rounded-lg border px-3 py-2">
+            <div className="flex items-center gap-2">
+              <Settings2 className="h-3.5 w-3.5 text-muted-foreground" />
+              <Label className="text-xs">Baud Rate</Label>
+            </div>
+            <Select
+              value={String(printer.baudRate)}
+              onValueChange={(val) => printer.changeBaudRate(Number(val))}
+            >
+              <SelectTrigger className="w-[110px] h-7 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {BAUD_RATES.map((rate) => (
+                  <SelectItem key={rate} value={String(rate)}>
+                    {rate.toLocaleString()}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
           {printer.connected ? (
             <div className="space-y-3">
