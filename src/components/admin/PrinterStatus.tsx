@@ -124,7 +124,7 @@ export function PrinterStatus() {
               </div>
 
               <p className="text-[10px] text-muted-foreground text-center">
-                A impressora reconecta automaticamente ao abrir o sistema
+                ✅ Já pareada! Na primeira impressão o navegador pode pedir confirmação de pareamento, depois imprime direto.
               </p>
             </div>
           ) : (
@@ -148,7 +148,8 @@ export function PrinterStatus() {
                 )}
               </Button>
               <p className="text-[10px] text-muted-foreground text-center">
-                Selecione uma vez — o sistema reconecta automaticamente nas próximas vezes.<br />
+                Ao clicar, o navegador pedirá para parear a impressora.<br />
+                Depois de pareada, ela conecta sozinha nas próximas vezes e imprime direto!<br />
                 Use Chrome ou Edge • Impressora USB/Serial
               </p>
             </div>
