@@ -71,17 +71,32 @@ export function useThermalPrinter() {
 
   // Open serial port and get writer
   const openPort = useCallback(async (port: SerialPort): Promise<boolean> => {
-    // If the port is already open, just grab the writer
-    try {
-      if (port.writable) {
-        const writer = port.writable.getWriter();
-        portRef.current = port;
-        writerRef.current = writer;
-        return true;
-      }
-    } catch {}
+    // Release any existing writer first
+    if (writerRef.current) {
+      try { writerRef.current.releaseLock(); } catch {}
+      writerRef.current = null;
+    }
 
-    // Try the user-selected baud rate first, then fallback to others
+    // If the port is already open (has writable stream), just grab the writer
+    if (port.readable || port.writable) {
+      try {
+        if (port.writable) {
+          const writer = port.writable.getWriter();
+          portRef.current = port;
+          writerRef.current = writer;
+          console.log("Impressora: reutilizando porta já aberta");
+          return true;
+        }
+      } catch (e) {
+        // Port is open but writable is locked/broken — close and reopen
+        console.warn("Porta aberta mas sem writer, fechando para reabrir...", e);
+        try { await port.close(); } catch {}
+        // Small delay after close
+        await new Promise(r => setTimeout(r, 200));
+      }
+    }
+
+    // Try to open with the user-selected baud rate first
     const orderedRates = [baudRate, ...BAUD_RATES.filter(r => r !== baudRate)];
     for (const rate of orderedRates) {
       try {
@@ -96,24 +111,41 @@ export function useThermalPrinter() {
         console.log(`Impressora conectada com baudRate ${rate}`);
         return true;
       } catch (err: any) {
-        // If port is already open, it throws InvalidStateError
-        if (err.name === "InvalidStateError" && port.writable) {
+        if (err.name === "InvalidStateError") {
+          // Port is already open — try to grab the writer directly
+          if (port.writable) {
+            try {
+              const writer = port.writable.getWriter();
+              portRef.current = port;
+              writerRef.current = writer;
+              console.log("Impressora: InvalidStateError mas conseguiu writer");
+              return true;
+            } catch {}
+          }
+          // Try closing and reopening
+          try { await port.close(); } catch {}
+          await new Promise(r => setTimeout(r, 200));
           try {
-            const writer = port.writable.getWriter();
-            portRef.current = port;
-            writerRef.current = writer;
-            return true;
-          } catch {}
+            await port.open({ baudRate: rate });
+            if (port.writable) {
+              const writer = port.writable.getWriter();
+              portRef.current = port;
+              writerRef.current = writer;
+              console.log(`Impressora reconectada após close/reopen com baudRate ${rate}`);
+              return true;
+            }
+          } catch (retryErr) {
+            console.warn("Retry open falhou:", retryErr);
+          }
         }
-        // If it's not a baud rate issue, stop trying
-        if (err.name !== "NetworkError") {
+        if (err.name !== "NetworkError" && err.name !== "InvalidStateError") {
           console.error(`Erro ao abrir porta (baudRate ${rate}):`, err);
           setState((prev) => ({ ...prev, error: err.message }));
           return false;
         }
       }
     }
-    setState((prev) => ({ ...prev, error: "Não foi possível abrir a porta serial com nenhum baud rate" }));
+    setState((prev) => ({ ...prev, error: "Não foi possível abrir a porta serial. Tente desconectar e reconectar o cabo USB." }));
     return false;
   }, [baudRate]);
 
