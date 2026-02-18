@@ -226,8 +226,8 @@ export function useThermalPrinter() {
   const printOrder = useCallback(
     async (order: OrderToPrint): Promise<boolean> => {
       if (!state.connected || !writerRef.current) {
-        // Fallback to browser print if not connected via serial
-        return fallbackPrint(order);
+        toast.error("Impressora não conectada. Conecte a impressora térmica primeiro.");
+        return false;
       }
       const data = buildOrderReceipt(order);
       return writeToPort(data);
@@ -257,27 +257,4 @@ export function useThermalPrinter() {
   };
 }
 
-// Fallback: open browser print dialog (for when no serial printer connected)
-function fallbackPrint(order: OrderToPrint): Promise<boolean> {
-  return new Promise((resolve) => {
-    const now = new Date().toLocaleString("pt-BR");
-    const itemsHTML = order.items
-      .map(
-        (item) => `<tr><td style="text-align:left;padding:2px 0;">${item.qty}x ${item.name}</td><td style="text-align:right;padding:2px 0;">R$ ${(item.price * item.qty).toFixed(2)}</td></tr>`
-      )
-      .join("");
-
-    const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Pedido #${order.orderNumber}</title><style>@page{margin:0;size:80mm auto}body{font-family:'Courier New',monospace;font-size:12px;width:72mm;margin:4mm;padding:0;color:#000}.center{text-align:center}.bold{font-weight:bold}.big{font-size:16px;font-weight:bold}.separator{border-top:1px dashed #000;margin:6px 0}table{width:100%;border-collapse:collapse}.total-row td{font-size:14px;font-weight:bold;padding-top:4px}</style></head><body><div class="center big">${order.storeName||"PEDIDO"}</div><div class="separator"></div><div class="center bold">PEDIDO #${order.orderNumber}</div><div class="center">${now}</div><div class="separator"></div><div class="bold">Cliente: ${order.customerName}</div>${order.customerPhone?`<div>Tel: ${order.customerPhone}</div>`:""}${order.origin?`<div>Origem: ${order.origin}</div>`:""}${order.paymentMethod?`<div>Pagamento: ${order.paymentMethod}</div>`:""}<div class="separator"></div><div class="bold">ITENS:</div><table>${itemsHTML}</table><div class="separator"></div><table><tr><td>Subtotal:</td><td style="text-align:right">R$ ${order.subtotal.toFixed(2)}</td></tr>${order.deliveryFee>0?`<tr><td>Entrega:</td><td style="text-align:right">R$ ${order.deliveryFee.toFixed(2)}</td></tr>`:""}${order.discount>0?`<tr><td>Desconto:</td><td style="text-align:right">-R$ ${order.discount.toFixed(2)}</td></tr>`:""}<tr class="total-row"><td>TOTAL:</td><td style="text-align:right">R$ ${order.total.toFixed(2)}</td></tr></table>${order.notes?`<div class="separator"></div><div class="bold">OBS:</div><div>${order.notes}</div>`:""}<div class="separator"></div><div class="center">Obrigado pela preferencia!</div><br><br></body></html>`;
-
-    const printWindow = window.open("", "_blank", "width=350,height=600");
-    if (!printWindow) { resolve(false); return; }
-    printWindow.document.open();
-    printWindow.document.write(html);
-    printWindow.document.close();
-    printWindow.onafterprint = () => { printWindow.close(); resolve(true); };
-    setTimeout(() => {
-      printWindow.print();
-      setTimeout(() => { try { printWindow.close(); } catch {} resolve(true); }, 30000);
-    }, 300);
-  });
-}
+// Fallback removed — printing only via Web Serial API (direct thermal printing)
