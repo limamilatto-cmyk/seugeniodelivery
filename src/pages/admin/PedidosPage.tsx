@@ -233,12 +233,7 @@ export default function PedidosPage() {
 
   const handlePrintOrder = async (order: StoreOrder) => {
     if (!printer.connected) {
-      await printer.connect();
-      await new Promise((r) => setTimeout(r, 500));
-    }
-
-    if (!printer.connected) {
-      toast({ title: "Impressora não conectada", description: "Conecte uma impressora térmica primeiro.", variant: "destructive" });
+      toast({ title: "Impressora não conectada", description: "Conecte a impressora térmica pelo ícone no menu antes de imprimir.", variant: "destructive" });
       return;
     }
 
