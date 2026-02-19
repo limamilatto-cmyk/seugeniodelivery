@@ -90,7 +90,8 @@ export interface ReceiptOrder {
   orderNumber: number;
   customerName: string;
   customerPhone?: string;
-  items: Array<{ name: string; qty: number; price: number }>;
+  customerAddress?: string;
+  items: Array<{ name: string; qty: number; price: number; notes?: string }>;
   subtotal: number;
   deliveryFee: number;
   discount: number;
@@ -99,12 +100,31 @@ export interface ReceiptOrder {
   notes?: string;
   origin?: string;
   storeName?: string;
+  createdAt?: string;
+  tableName?: string;
 }
 
 const COLS = 32; // 58mm printers typically have 32 cols; 80mm have 42
 
 export function buildOrderReceipt(order: ReceiptOrder): Uint8Array {
-  const now = new Date().toLocaleString("pt-BR");
+  const orderDate = order.createdAt
+    ? new Date(order.createdAt).toLocaleString("pt-BR")
+    : new Date().toLocaleString("pt-BR");
+
+  const ORIGIN_LABELS: Record<string, string> = {
+    loja: "Loja Online",
+    pdv: "PDV",
+    telefone: "Telefone",
+    whatsapp: "WhatsApp",
+    mesa: "Mesa",
+  };
+
+  const PAYMENT_LABELS: Record<string, string> = {
+    dinheiro: "Dinheiro",
+    pix: "PIX",
+    credito: "Cartão de Crédito",
+    debito: "Cartão de Débito",
+  };
 
   const parts: Uint8Array[] = [
     buildInitialize(),
@@ -116,11 +136,13 @@ export function buildOrderReceipt(order: ReceiptOrder): Uint8Array {
     buildDashedLine(COLS),
     // Order number
     buildBoldOn(),
+    buildDoubleSize(),
     buildText(`PEDIDO #${order.orderNumber}\n`),
+    buildNormalSize(),
     buildBoldOff(),
-    buildText(now + "\n"),
+    buildText(orderDate + "\n"),
     buildDashedLine(COLS),
-    // Customer
+    // Customer info
     buildLeftAlign(),
     buildBoldOn(),
     buildText(`Cliente: ${order.customerName}\n`),
@@ -130,11 +152,17 @@ export function buildOrderReceipt(order: ReceiptOrder): Uint8Array {
   if (order.customerPhone) {
     parts.push(buildText(`Tel: ${order.customerPhone}\n`));
   }
+  if (order.customerAddress) {
+    parts.push(buildText(`End: ${order.customerAddress}\n`));
+  }
+  if (order.tableName) {
+    parts.push(buildBoldOn(), buildText(`Mesa: ${order.tableName}\n`), buildBoldOff());
+  }
   if (order.origin) {
-    parts.push(buildText(`Origem: ${order.origin}\n`));
+    parts.push(buildText(`Origem: ${ORIGIN_LABELS[order.origin] || order.origin}\n`));
   }
   if (order.paymentMethod) {
-    parts.push(buildText(`Pagamento: ${order.paymentMethod}\n`));
+    parts.push(buildText(`Pagamento: ${PAYMENT_LABELS[order.paymentMethod] || order.paymentMethod}\n`));
   }
 
   parts.push(buildDashedLine(COLS));
@@ -144,7 +172,19 @@ export function buildOrderReceipt(order: ReceiptOrder): Uint8Array {
     const name = `${item.qty}x ${item.name}`;
     const price = `R$${(item.price * item.qty).toFixed(2)}`;
     const nameCol = COLS - price.length - 1;
-    parts.push(buildText(padRight(name, nameCol) + " " + price + "\n"));
+    // Handle multi-line item names (addons)
+    const nameLines = name.split("\n");
+    if (nameLines.length === 1) {
+      parts.push(buildText(padRight(name, nameCol) + " " + price + "\n"));
+    } else {
+      parts.push(buildText(padRight(nameLines[0], nameCol) + " " + price + "\n"));
+      for (let i = 1; i < nameLines.length; i++) {
+        parts.push(buildText(nameLines[i] + "\n"));
+      }
+    }
+    if (item.notes) {
+      parts.push(buildText(`  * ${item.notes}\n`));
+    }
   }
 
   parts.push(buildDashedLine(COLS));
