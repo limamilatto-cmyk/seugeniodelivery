@@ -6,7 +6,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Store, Clock, MapPin, Phone, DollarSign, Bell, Shield, Link2, Copy, Check, ExternalLink, Upload, ImageIcon, Trash2, Loader2, Image as ImageLucide, Palette, LayoutGrid, LayoutList, Rows3, Type, Square, CircleDot, Sparkles } from "lucide-react";
+import { Store, Clock, MapPin, Phone, DollarSign, Bell, Shield, Link2, Copy, Check, ExternalLink, Upload, ImageIcon, Trash2, Loader2, Image as ImageLucide, Palette, LayoutGrid, LayoutList, Rows3, Type, Square, CircleDot, Sparkles, Printer, Wifi, WifiOff, TestTube, Unplug, Zap } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useThermalPrinter, BAUD_RATES } from "@/hooks/useThermalPrinter";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
@@ -367,6 +369,7 @@ export default function ConfiguracoesPage() {
         <TabsList>
           <TabsTrigger value="geral" className="gap-1.5"><Store className="h-4 w-4" />Geral</TabsTrigger>
           <TabsTrigger value="tema" className="gap-1.5"><Palette className="h-4 w-4" />Tema</TabsTrigger>
+          <TabsTrigger value="impressora" className="gap-1.5"><Printer className="h-4 w-4" />Impressora</TabsTrigger>
         </TabsList>
 
         <TabsContent value="geral" className="space-y-6 mt-4">
@@ -1077,7 +1080,198 @@ export default function ConfiguracoesPage() {
             </Button>
           </div>
         </TabsContent>
+
+        <TabsContent value="impressora" className="space-y-6 mt-4">
+          <PrinterTab store={store} />
+        </TabsContent>
       </Tabs>
+    </div>
+  );
+}
+
+/* ─── Printer Tab Component ─── */
+function PrinterTab({ store }: { store: CurrentStore | null }) {
+  const printer = useThermalPrinter();
+  const { toast } = useToast();
+  const [copies, setCopies] = useState(1);
+  const [paperWidth, setPaperWidth] = useState("48");
+
+  const handleConnect = async () => {
+    await printer.connect();
+    await printer.refreshPairedPorts();
+  };
+
+  const handleDisconnect = async () => {
+    await printer.disconnect();
+    toast({ title: "Impressora desconectada" });
+  };
+
+  const handleTestPrint = async () => {
+    const success = await printer.printTest();
+    toast(success ? { title: "Página de teste enviada!" } : { title: "Erro ao imprimir teste", variant: "destructive" });
+  };
+
+  const handleSavePrinterConfig = async () => {
+    if (!store) return;
+    const { error } = await supabase
+      .from("stores")
+      .update({
+        printer_baud_rate: printer.baudRate,
+        auto_print: printer.autoPrint,
+      } as any)
+      .eq("id", store.id);
+    toast(error ? { title: "Erro ao salvar", variant: "destructive" } : { title: "Configurações da impressora salvas!" });
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center gap-3">
+        <Printer className="h-7 w-7 text-muted-foreground" />
+        <div>
+          <h2 className="font-display text-2xl font-bold">Impressora Térmica</h2>
+          <p className="text-muted-foreground text-sm">Configure a impressora térmica USB para impressão automática de pedidos</p>
+        </div>
+      </div>
+
+      {/* Status da Conexão */}
+      <Card>
+        <CardContent className="py-5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted">
+                {printer.connected ? <Wifi className="h-5 w-5 text-green-600" /> : <WifiOff className="h-5 w-5 text-muted-foreground" />}
+              </div>
+              <div>
+                <p className="font-medium text-sm">Status da Conexão</p>
+                <div className="flex items-center gap-2 mt-0.5">
+                  {printer.connected ? (
+                    <>
+                      <span className="inline-flex items-center rounded-full bg-green-500 px-2.5 py-0.5 text-xs font-semibold text-white">Conectada</span>
+                      <span className="text-sm text-muted-foreground">({printer.printerInfo?.name || "Impressora Térmica USB"})</span>
+                    </>
+                  ) : (
+                    <span className="inline-flex items-center rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">Desconectada</span>
+                  )}
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              {printer.connected ? (
+                <>
+                  <Button variant="outline" size="sm" onClick={handleTestPrint}>
+                    <Printer className="mr-1.5 h-4 w-4" /> Testar
+                  </Button>
+                  <Button variant="destructive" size="sm" onClick={handleDisconnect}>
+                    Desconectar
+                  </Button>
+                </>
+              ) : (
+                <Button onClick={handleConnect} disabled={printer.connecting} size="sm">
+                  {printer.connecting ? (
+                    <><Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> Conectando...</>
+                  ) : (
+                    "Conectar USB"
+                  )}
+                </Button>
+              )}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {printer.error && (
+        <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{printer.error}</div>
+      )}
+
+      {/* Impressão automática */}
+      <Card className={printer.autoPrint ? "border-green-200 bg-green-50/50 dark:border-green-900 dark:bg-green-950/20" : ""}>
+        <CardContent className="py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <p className="font-medium text-sm">Impressão automática</p>
+                  {printer.autoPrint && (
+                    <span className="inline-flex items-center rounded-full bg-green-500 px-2 py-0.5 text-[10px] font-semibold text-white">Ativo</span>
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground mt-0.5">Imprimir automaticamente quando novos pedidos chegarem</p>
+              </div>
+            </div>
+            <Switch
+              checked={printer.autoPrint}
+              onCheckedChange={printer.toggleAutoPrint}
+              disabled={!printer.connected}
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Largura do papel */}
+      <div className="space-y-2">
+        <Label className="font-medium">Largura do papel (colunas)</Label>
+        <Select value={paperWidth} onValueChange={setPaperWidth}>
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="32">32 colunas (58mm)</SelectItem>
+            <SelectItem value="48">48 colunas (80mm)</SelectItem>
+          </SelectContent>
+        </Select>
+        <p className="text-xs text-muted-foreground">Selecione de acordo com a largura do papel da sua impressora</p>
+      </div>
+
+      {/* Baud Rate */}
+      <div className="space-y-2">
+        <Label className="font-medium">Baud Rate</Label>
+        <Select value={String(printer.baudRate)} onValueChange={(val) => printer.changeBaudRate(Number(val))}>
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {BAUD_RATES.map((rate) => (
+              <SelectItem key={rate} value={String(rate)}>{rate.toLocaleString()}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {/* Número de cópias */}
+      <div className="space-y-2">
+        <Label className="font-medium">Número de cópias</Label>
+        <Input
+          type="number"
+          min={1}
+          max={5}
+          value={copies}
+          onChange={(e) => setCopies(Math.min(5, Math.max(1, Number(e.target.value))))}
+          className="w-24"
+        />
+        <p className="text-xs text-muted-foreground">Quantas cópias imprimir por pedido (1-5)</p>
+      </div>
+
+      {/* Como conectar */}
+      <Card className="bg-muted/30">
+        <CardContent className="py-5">
+          <p className="font-medium text-sm mb-3">Como conectar:</p>
+          <ol className="space-y-1.5 text-sm text-muted-foreground list-decimal list-inside">
+            <li>Conecte a impressora térmica via cabo USB</li>
+            <li>Clique em "Conectar USB"</li>
+            <li>Selecione a impressora na janela que aparecer</li>
+            <li>Faça um teste de impressão para verificar</li>
+            <li>Ative a impressão automática para novos pedidos</li>
+          </ol>
+        </CardContent>
+      </Card>
+
+      {/* Salvar */}
+      <div className="flex justify-end">
+        <Button size="lg" onClick={handleSavePrinterConfig}>
+          Salvar Configurações
+        </Button>
+      </div>
     </div>
   );
 }
