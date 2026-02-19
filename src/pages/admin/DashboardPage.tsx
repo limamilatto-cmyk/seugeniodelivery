@@ -23,6 +23,13 @@ interface RecentOrder {
   created_at: string;
 }
 
+interface TopProduct {
+  name: string;
+  emoji: string;
+  qty: number;
+  revenue: number;
+}
+
 export default function DashboardPage() {
   const { store } = useOutletContext<{ store: CurrentStore | null }>();
   const [stats, setStats] = useState<DashboardStats>({
@@ -33,7 +40,7 @@ export default function DashboardPage() {
   });
   const [loading, setLoading] = useState(true);
   const [recentOrders, setRecentOrders] = useState<RecentOrder[]>([]);
-
+  const [topProducts, setTopProducts] = useState<TopProduct[]>([]);
   useEffect(() => {
     if (!store) {
       setLoading(false);
@@ -46,7 +53,7 @@ export default function DashboardPage() {
       const todayStart = new Date();
       todayStart.setHours(0, 0, 0, 0);
 
-      const [productsRes, totalOrdersRes, todayOrdersRes, recentRes] = await Promise.all([
+      const [productsRes, totalOrdersRes, todayOrdersRes, recentRes, allOrdersItemsRes] = await Promise.all([
         supabase
           .from("store_products")
           .select("id", { count: "exact", head: true })
@@ -67,10 +74,38 @@ export default function DashboardPage() {
           .eq("store_id", store.id)
           .order("created_at", { ascending: false })
           .limit(5),
+        supabase
+          .from("store_orders")
+          .select("items")
+          .eq("store_id", store.id)
+          .neq("status", "cancelado"),
       ]);
 
       const todayOrders = todayOrdersRes.data || [];
       const revenueToday = todayOrders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+
+      // Aggregate top products from order items
+      const productMap = new Map<string, { emoji: string; qty: number; revenue: number }>();
+      for (const row of allOrdersItemsRes.data || []) {
+        const items = Array.isArray(row.items) ? row.items : [];
+        for (const item of items as Array<{ name?: string; product_name?: string; emoji?: string; qty?: number; quantity?: number; price?: number; unit_price?: number }>) {
+          const name = item.name || item.product_name || "Produto";
+          const qty = Number(item.qty || item.quantity || 1);
+          const price = Number(item.price || item.unit_price || 0);
+          const existing = productMap.get(name);
+          if (existing) {
+            existing.qty += qty;
+            existing.revenue += price * qty;
+          } else {
+            productMap.set(name, { emoji: (item.emoji as string) || "🍽️", qty, revenue: price * qty });
+          }
+        }
+      }
+      const sorted = Array.from(productMap.entries())
+        .map(([name, data]) => ({ name, ...data }))
+        .sort((a, b) => b.qty - a.qty)
+        .slice(0, 5);
+      setTopProducts(sorted);
 
       setStats({
         ordersToday: todayOrders.length,
@@ -168,7 +203,24 @@ export default function DashboardPage() {
             <CardTitle className="font-display">Produtos Mais Vendidos</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-muted-foreground">Sem dados disponíveis</p>
+            {topProducts.length === 0 ? (
+              <p className="text-muted-foreground">Sem dados disponíveis</p>
+            ) : (
+              <div className="space-y-3">
+                {topProducts.map((product, i) => (
+                  <div key={product.name} className="flex items-center justify-between border-b pb-2 last:border-0 last:pb-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-lg">{product.emoji}</span>
+                      <div>
+                        <p className="text-sm font-medium">{product.name}</p>
+                        <p className="text-xs text-muted-foreground">{product.qty} vendido{product.qty !== 1 ? "s" : ""}</p>
+                      </div>
+                    </div>
+                    <span className="text-sm font-semibold">{formatCurrency(product.revenue)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
