@@ -57,20 +57,12 @@ export function PrinterStatus() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        
-
-
-
-
-
-
-
-
-
-
-
-
-
+        <Button variant="ghost" size="icon" className="relative h-9 w-9">
+          <Printer className={`h-4 w-4 ${printer.connected ? "text-primary" : "text-muted-foreground"}`} />
+          {printer.connected && (
+            <span className="absolute top-1 right-1 h-2.5 w-2.5 rounded-full bg-green-500 border-2 border-background animate-pulse" />
+          )}
+        </Button>
       </PopoverTrigger>
       <PopoverContent className="w-80" align="end">
         <div className="space-y-3">
