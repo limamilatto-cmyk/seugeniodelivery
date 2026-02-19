@@ -84,15 +84,12 @@ export default function PedidosPage() {
   const [currentPage, setCurrentPage] = useState(1);
   
   const ITEMS_PER_PAGE = 20;
-  const [autoPrint, setAutoPrint] = useState(() => {
-    try { return localStorage.getItem("autoPrint") === "true"; } catch { return false; }
-  });
+  const autoPrint = printer.autoPrint;
   const autoPrintRef = useRef(autoPrint);
   const printerRef = useRef(printer);
 
   useEffect(() => {
     autoPrintRef.current = autoPrint;
-    localStorage.setItem("autoPrint", String(autoPrint));
   }, [autoPrint]);
 
   useEffect(() => {
@@ -533,7 +530,7 @@ export default function PedidosPage() {
               if (!autoPrint && !printer.connected) {
                 await printer.connect();
               }
-              setAutoPrint(!autoPrint);
+              printer.toggleAutoPrint(!autoPrint);
             }}
           >
             <Printer className="h-4 w-4" />
