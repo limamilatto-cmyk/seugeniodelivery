@@ -139,9 +139,9 @@ export default function IntegracoesPage() {
                   </Badge>
                 }
               </div>
-              <CardDescription>
-                Conecte uma impressora térmica USB/Serial para imprimir pedidos automaticamente (ESC/POS)
-              </CardDescription>
+              
+
+
             </div>
           </div>
         </CardHeader>
