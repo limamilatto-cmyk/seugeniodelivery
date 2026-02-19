@@ -29,6 +29,7 @@ import { useNavigate } from "react-router-dom";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useNewOrdersCount } from "@/hooks/useNewOrdersCount";
 import { usePendingTableCalls } from "@/hooks/usePendingTableCalls";
+import { useLowStockIngredients } from "@/hooks/useLowStockIngredients";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
@@ -137,10 +138,16 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
   const { toast } = useToast();
   const newOrdersCount = useNewOrdersCount();
   const pendingCalls = usePendingTableCalls();
+  const { count: lowStockCount } = useLowStockIngredients();
 
   const mainItemsWithBadge: SidebarItemDef[] = mainItems.map((item) => {
     if (item.url === "/admin/pedidos") return { ...item, badge: newOrdersCount };
     if (item.url === "/admin/mesas") return { ...item, badge: pendingCalls };
+    return item;
+  });
+
+  const managementItemsWithBadge: SidebarItemDef[] = managementItems.map((item) => {
+    if (item.url === "/admin/ingredientes") return { ...item, badge: lowStockCount };
     return item;
   });
 
@@ -167,7 +174,7 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
 
       <SidebarContent className="px-2">
         <SidebarSection label="Principal" items={mainItemsWithBadge} />
-        <SidebarSection label="Gestão" items={managementItems} />
+        <SidebarSection label="Gestão" items={managementItemsWithBadge} />
         <SidebarSection label="Entrega" items={deliveryItems} />
         <SidebarSection label="Crescimento" items={growthItems} />
         <SidebarSection label="Sistema" items={systemItems} />
