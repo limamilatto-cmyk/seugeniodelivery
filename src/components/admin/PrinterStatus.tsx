@@ -45,9 +45,7 @@ export function PrinterStatus() {
     await printer.connectToPairedPort(portInfo);
   };
 
-  if (!printer.isSupported) {
-    return null;
-  }
+  // Always show the icon, even if Serial API is not supported
 
   const isCurrentPrinter = (p: PrinterInfo) =>
   printer.connected &&
