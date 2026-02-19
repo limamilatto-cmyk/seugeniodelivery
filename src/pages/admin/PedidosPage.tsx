@@ -535,6 +535,11 @@ export default function PedidosPage() {
           >
             <Printer className="h-4 w-4" />
             <span className="hidden sm:inline">Auto-print</span>
+            {printer.connected && printer.printerInfo?.name && (
+              <span className="hidden md:inline text-xs opacity-70 truncate max-w-[120px]">
+                ({printer.printerInfo.name})
+              </span>
+            )}
             <div className={`h-2 w-2 rounded-full ${autoPrint && printer.connected ? "bg-primary animate-pulse" : "bg-muted-foreground/30"}`} />
           </div>
           <Button variant="outline" size="icon" onClick={fetchOrders}>
