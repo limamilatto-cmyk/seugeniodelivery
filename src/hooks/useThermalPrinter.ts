@@ -40,7 +40,18 @@ export function useThermalPrinter() {
   const [baudRate, setBaudRate] = useState<number>(9600);
   const [pairedPorts, setPairedPorts] = useState<PrinterInfo[]>([]);
 
-  const isSupported = typeof navigator !== "undefined" && "serial" in navigator;
+  // Check if Serial API is available AND allowed by permissions policy
+  const isSupported = (() => {
+    if (typeof navigator === "undefined" || !("serial" in navigator)) return false;
+    try {
+      // Test if permissions policy allows serial access (blocked in iframes)
+      const isIframe = window.self !== window.top;
+      if (isIframe) return false;
+      return true;
+    } catch {
+      return false;
+    }
+  })();
 
   // Save printer preference to DB
   const savePrinterPreference = useCallback(
