@@ -6,17 +6,19 @@ import { PrinterStatus } from "./PrinterStatus";
 import { PageTransition } from "./PageTransition";
 import { useCurrentStore } from "@/hooks/useCurrentStore";
 import { Button } from "@/components/ui/button";
-import { Shield, X, ExternalLink, Bell, CreditCard } from "lucide-react";
+import { Shield, X, ExternalLink, Bell, CreditCard, AlertTriangle } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { usePendingTableCallsData } from "@/hooks/usePendingTableCalls";
+import { useLowStockIngredients } from "@/hooks/useLowStockIngredients";
 
 export function AdminLayout() {
   const { store, loading, hasStore, isOverride, clearOverride, refetch } = useCurrentStore();
   const { toast } = useToast();
   const navigate = useNavigate();
   const pendingCalls = usePendingTableCallsData();
+  const { count: lowStockCount, outOfStock, lowStock } = useLowStockIngredients();
 
   const toggleStoreActive = async () => {
     if (!store) return;
@@ -88,6 +90,17 @@ export function AdminLayout() {
                 {pendingCalls.length === 1
                   ? `Mesa ${pendingCalls[0].table_number} ${pendingCalls[0].type === "payment" ? "quer pagar" : "chamando"}`
                   : `${pendingCalls.length} chamadas pendentes`}
+              </button>
+            )}
+            {lowStockCount > 0 && (
+              <button
+                onClick={() => navigate("/admin/ingredientes")}
+                className="flex items-center gap-2 rounded-full bg-warning px-3 py-1.5 text-xs font-semibold text-warning-foreground"
+              >
+                <AlertTriangle className="h-3.5 w-3.5" />
+                {outOfStock.length > 0
+                  ? `${outOfStock.length} esgotado${outOfStock.length > 1 ? "s" : ""}`
+                  : `${lowStock.length} estoque baixo`}
               </button>
             )}
             {store && (
