@@ -118,87 +118,121 @@ export default function IntegracoesPage() {
       </div>
 
       {/* Thermal Printer Section */}
-      
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-3">
+            <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10">
+              <Printer className="h-7 w-7 text-primary" />
+            </div>
+            <div>
+              <CardTitle className="font-display">Impressora Térmica</CardTitle>
+              <CardDescription>Configure sua impressora térmica para impressão de pedidos via USB/Serial</CardDescription>
+            </div>
+            <div className="ml-auto">
+              <Badge variant={printer.connected ? "default" : "secondary"} className="gap-1.5">
+                {printer.connected ? <><Wifi className="h-3 w-3" /> Conectada</> : <><WifiOff className="h-3 w-3" /> Desconectada</>}
+              </Badge>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          {!printer.isSupported && (
+            <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+              Seu navegador não suporta Web Serial API. Use Chrome ou Edge para conectar impressoras térmicas.
+            </div>
+          )}
+
+          {printer.isSupported && (
+            <>
+              {/* Checkboxes de opções */}
+              <div className="space-y-3">
+                <div className="flex items-center gap-3">
+                  <input
+                    type="checkbox"
+                    id="possui-impressora"
+                    checked={printer.connected}
+                    readOnly
+                    className="h-4 w-4 rounded border-input accent-primary"
+                  />
+                  <Label htmlFor="possui-impressora" className="cursor-pointer text-sm">
+                    Possui impressora conectada
+                  </Label>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <input
+                    type="checkbox"
+                    id="impressao-automatica"
+                    checked={printer.autoPrint}
+                    onChange={(e) => printer.toggleAutoPrint(e.target.checked)}
+                    disabled={!printer.connected}
+                    className="h-4 w-4 rounded border-input accent-primary disabled:opacity-50"
+                  />
+                  <Label htmlFor="impressao-automatica" className={`cursor-pointer text-sm ${!printer.connected ? 'text-muted-foreground' : ''}`}>
+                    Impressão automática ao receber pedido
+                  </Label>
+                </div>
+              </div>
+
+              {/* Impressoras disponíveis */}
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Impressoras</Label>
+                {printer.connected && printer.printerInfo ? (
+                  <div className="flex items-center gap-2 rounded-lg border bg-muted/30 px-4 py-3">
+                    <Printer className="h-4 w-4 text-muted-foreground" />
+                    <span className="flex-1 text-sm font-medium">{printer.printerInfo.name || "Impressora USB"}</span>
+                    <CheckCircle2 className="h-4 w-4 text-primary" />
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">Nenhuma impressora conectada.</p>
+                )}
+
+                {printer.pairedPorts.length > 0 && !printer.connected && (
+                  <div className="space-y-1.5 mt-2">
+                    {printer.pairedPorts.map((p, i) => (
+                      <button
+                        key={`${p.vendorId}-${p.productId}-${i}`}
+                        onClick={() => printer.connectToPairedPort(p)}
+                        disabled={printer.connecting}
+                        className="w-full flex items-center gap-2 rounded-lg border px-4 py-3 text-left text-sm transition-colors hover:bg-accent disabled:opacity-60"
+                      >
+                        <Printer className="h-4 w-4 text-muted-foreground" />
+                        <span className="flex-1 font-medium">{p.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Ações */}
+              <div className="flex flex-wrap gap-2">
+                {!printer.connected ? (
+                  <Button onClick={handlePrinterConnect} disabled={printer.connecting} variant="outline" size="sm">
+                    {printer.connecting ? (
+                      <><div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-primary border-t-transparent mr-2" /> Conectando...</>
+                    ) : (
+                      <><Search className="mr-1.5 h-4 w-4" /> Parear impressora</>
+                    )}
+                  </Button>
+                ) : (
+                  <>
+                    <Button onClick={handlePrinterTest} variant="outline" size="sm">
+                      <TestTube className="mr-1.5 h-4 w-4" /> Imprimir teste
+                    </Button>
+                    <Button onClick={handlePrinterDisconnect} variant="outline" size="sm" className="text-destructive hover:text-destructive">
+                      <Unplug className="mr-1.5 h-4 w-4" /> Desconectar
+                    </Button>
+                  </>
+                )}
+              </div>
+
+              {printer.error && (
+                <p className="text-xs text-destructive bg-destructive/10 rounded-md p-3">{printer.error}</p>
+              )}
+            </>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Other integrations */}
       <div className="grid gap-4">
