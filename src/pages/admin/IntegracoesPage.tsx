@@ -19,15 +19,15 @@ import {
   TestTube,
   Wifi,
   WifiOff,
-  CheckCircle2,
-} from "lucide-react";
+  CheckCircle2 } from
+"lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useThermalPrinter } from "@/hooks/useThermalPrinter";
 
 const INTEGRATION_ICONS: Record<string, typeof MessageSquare> = {
   whatsapp: MessageSquare,
   impressora: Printer,
-  webhook: Webhook,
+  webhook: Webhook
 };
 
 export default function IntegracoesPage() {
@@ -57,7 +57,7 @@ export default function IntegracoesPage() {
   const configLabels: Record<string, Record<string, string>> = {
     whatsapp: { phone: "Número WhatsApp", apiKey: "API Key" },
     impressora: { ip: "Endereço IP", port: "Porta" },
-    webhook: { url: "URL do Webhook", secret: "Chave Secreta" },
+    webhook: { url: "URL do Webhook", secret: "Chave Secreta" }
   };
 
   const testZapier = async () => {
@@ -75,8 +75,8 @@ export default function IntegracoesPage() {
           timestamp: new Date().toISOString(),
           triggered_from: window.location.origin,
           event: "test_connection",
-          store: "Burger & Pizza Delivery",
-        }),
+          store: "Burger & Pizza Delivery"
+        })
       });
       toast({ title: "Requisição enviada!", description: "Verifique o histórico do seu Zap para confirmar." });
     } catch {
@@ -127,17 +127,17 @@ export default function IntegracoesPage() {
             <div className="flex-1">
               <div className="flex items-center gap-2">
                 <CardTitle className="font-display">Impressora Térmica</CardTitle>
-                {printer.connected ? (
-                  <Badge className="gap-1">
+                {printer.connected ?
+                <Badge className="gap-1">
                     <Wifi className="h-3 w-3" />
                     Conectada
-                  </Badge>
-                ) : (
-                  <Badge variant="secondary" className="gap-1">
+                  </Badge> :
+
+                <Badge variant="secondary" className="gap-1">
                     <WifiOff className="h-3 w-3" />
                     Desconectada
                   </Badge>
-                )}
+                }
               </div>
               <CardDescription>
                 Conecte uma impressora térmica USB/Serial para imprimir pedidos automaticamente (ESC/POS)
@@ -145,59 +145,59 @@ export default function IntegracoesPage() {
             </div>
           </div>
         </CardHeader>
-        <CardContent className="pt-4 space-y-4">
-          {!printer.isSupported ? (
-            <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4">
-              <p className="text-sm font-medium text-destructive">Web Serial API não suportada</p>
-              <p className="text-xs text-muted-foreground mt-1">
-                Use o Google Chrome ou Microsoft Edge para conectar impressoras térmicas.
-              </p>
-            </div>
-          ) : (
-            <>
-              {/* Connected state - always connected via OS driver */}
-              <div className="flex items-center gap-3 rounded-lg border border-primary/20 bg-primary/5 p-4">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
-                  <CheckCircle2 className="h-5 w-5 text-primary" />
-                </div>
-                <div className="flex-1">
-                  <p className="text-sm font-semibold">{printer.printerInfo?.name || "Driver do Sistema"}</p>
-                  <p className="text-xs text-muted-foreground">
-                    Conectada automaticamente via driver do sistema
-                  </p>
-                </div>
-                <div className="h-3 w-3 rounded-full bg-primary animate-pulse" />
-              </div>
+        
 
-              {/* Auto-print toggle */}
-              <div className="flex items-center justify-between rounded-lg border p-4">
-                <div>
-                  <p className="text-sm font-semibold">Impressão automática</p>
-                  <p className="text-xs text-muted-foreground">
-                    Imprimir pedidos novos automaticamente ao receber
-                  </p>
-                </div>
-                <Switch
-                  checked={printer.autoPrint}
-                  onCheckedChange={(v) => printer.toggleAutoPrint(v)}
-                />
-              </div>
 
-              <div className="flex gap-2">
-                <Button variant="outline" size="sm" onClick={handlePrinterTest}>
-                  <TestTube className="mr-1.5 h-4 w-4" />
-                  Imprimir Teste
-                </Button>
-              </div>
-            </>
-          )}
 
-          {printer.error && (
-            <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3">
-              <p className="text-xs text-destructive">{printer.error}</p>
-            </div>
-          )}
-        </CardContent>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
       </Card>
 
       {/* Other integrations */}
@@ -228,33 +228,33 @@ export default function IntegracoesPage() {
                   <Switch checked={integration.enabled} onCheckedChange={() => toggleIntegration(integration.id)} />
                 </div>
               </CardContent>
-            </Card>
-          );
+            </Card>);
+
         })}
       </div>
 
       {/* Config dialogs */}
-      {filteredIntegrations.map((integration) => (
-        <Dialog key={integration.id} open={configOpen === integration.id} onOpenChange={(v) => !v && setConfigOpen(null)}>
+      {filteredIntegrations.map((integration) =>
+      <Dialog key={integration.id} open={configOpen === integration.id} onOpenChange={(v) => !v && setConfigOpen(null)}>
           <DialogContent>
             <DialogHeader><DialogTitle>Configurar {integration.name}</DialogTitle></DialogHeader>
             <div className="grid gap-4 py-4">
-              {Object.entries(integration.config).map(([key]) => (
-                <div key={key} className="grid gap-2">
+              {Object.entries(integration.config).map(([key]) =>
+            <div key={key} className="grid gap-2">
                   <Label>{configLabels[integration.type]?.[key] || key}</Label>
                   <Input
-                    value={configForm[key] || ""}
-                    onChange={(e) => setConfigForm({ ...configForm, [key]: e.target.value })}
-                    placeholder={`Digite ${configLabels[integration.type]?.[key] || key}`}
-                    type={key.toLowerCase().includes("key") || key.toLowerCase().includes("secret") ? "password" : "text"}
-                  />
+                value={configForm[key] || ""}
+                onChange={(e) => setConfigForm({ ...configForm, [key]: e.target.value })}
+                placeholder={`Digite ${configLabels[integration.type]?.[key] || key}`}
+                type={key.toLowerCase().includes("key") || key.toLowerCase().includes("secret") ? "password" : "text"} />
+
                 </div>
-              ))}
+            )}
               <Button onClick={() => saveConfig(integration.id)}>Salvar Configuração</Button>
             </div>
           </DialogContent>
         </Dialog>
-      ))}
+      )}
 
       {/* Zapier Integration */}
       <Card className="border-dashed">
@@ -292,11 +292,11 @@ export default function IntegracoesPage() {
         <h2 className="font-display text-xl font-bold mb-3">🛒 Marketplaces</h2>
         <div className="grid gap-4 sm:grid-cols-3">
           {[
-            { name: "iFood", emoji: "🍔", color: "bg-red-500/10 text-red-500" },
-            { name: "99Food", emoji: "🛵", color: "bg-yellow-500/10 text-yellow-600" },
-            { name: "Rappi", emoji: "🧡", color: "bg-orange-500/10 text-orange-500" },
-          ].map((mp) => (
-            <Card key={mp.name} className="border-dashed opacity-75">
+          { name: "iFood", emoji: "🍔", color: "bg-red-500/10 text-red-500" },
+          { name: "99Food", emoji: "🛵", color: "bg-yellow-500/10 text-yellow-600" },
+          { name: "Rappi", emoji: "🧡", color: "bg-orange-500/10 text-orange-500" }].
+          map((mp) =>
+          <Card key={mp.name} className="border-dashed opacity-75">
               <CardContent className="flex flex-col items-center gap-3 p-6 text-center">
                 <div className={`flex h-14 w-14 items-center justify-center rounded-xl ${mp.color}`}>
                   <span className="text-2xl">{mp.emoji}</span>
@@ -308,9 +308,9 @@ export default function IntegracoesPage() {
                 <p className="text-xs text-muted-foreground">Integração com {mp.name} em desenvolvimento</p>
               </CardContent>
             </Card>
-          ))}
+          )}
         </div>
       </div>
-    </div>
-  );
+    </div>);
+
 }
