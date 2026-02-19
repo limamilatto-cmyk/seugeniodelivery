@@ -548,6 +548,59 @@ export type Database = {
           },
         ]
       }
+      store_ingredients: {
+        Row: {
+          cost_per_unit: number | null
+          created_at: string
+          emoji: string | null
+          id: string
+          is_active: boolean
+          min_stock: number | null
+          name: string
+          sort_order: number
+          stock_quantity: number
+          store_id: string
+          unit: string
+          updated_at: string
+        }
+        Insert: {
+          cost_per_unit?: number | null
+          created_at?: string
+          emoji?: string | null
+          id?: string
+          is_active?: boolean
+          min_stock?: number | null
+          name: string
+          sort_order?: number
+          stock_quantity?: number
+          store_id: string
+          unit?: string
+          updated_at?: string
+        }
+        Update: {
+          cost_per_unit?: number | null
+          created_at?: string
+          emoji?: string | null
+          id?: string
+          is_active?: boolean
+          min_stock?: number | null
+          name?: string
+          sort_order?: number
+          stock_quantity?: number
+          store_id?: string
+          unit?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_ingredients_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       store_motoboys: {
         Row: {
           created_at: string
