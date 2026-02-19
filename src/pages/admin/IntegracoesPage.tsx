@@ -118,34 +118,7 @@ export default function IntegracoesPage() {
       </div>
 
       {/* Thermal Printer Section */}
-      <Card className="overflow-hidden">
-        <CardHeader className="bg-muted/30 pb-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10">
-              <Printer className="h-7 w-7 text-primary" />
-            </div>
-            <div className="flex-1">
-              <div className="flex items-center gap-2">
-                <CardTitle className="font-display">Impressora Térmica</CardTitle>
-                {printer.connected ?
-                <Badge className="gap-1">
-                    <Wifi className="h-3 w-3" />
-                    Conectada
-                  </Badge> :
-
-                <Badge variant="secondary" className="gap-1">
-                    <WifiOff className="h-3 w-3" />
-                    Desconectada
-                  </Badge>
-                }
-              </div>
-              
-
-
-            </div>
-          </div>
-        </CardHeader>
-        
+      
 
 
 
@@ -198,7 +171,34 @@ export default function IntegracoesPage() {
 
 
 
-      </Card>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
       {/* Other integrations */}
       <div className="grid gap-4">
