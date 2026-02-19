@@ -42,8 +42,8 @@ export function useThermalPrinter() {
 
   // Check if Serial API is available AND allowed by permissions policy
   const isSupported = (() => {
-    if (typeof navigator === "undefined" || !("serial" in navigator)) return false;
     try {
+      if (typeof navigator === "undefined" || !("serial" in navigator)) return false;
       // Test if permissions policy allows serial access (blocked in iframes)
       const isIframe = window.self !== window.top;
       if (isIframe) return false;
@@ -211,6 +211,12 @@ export function useThermalPrinter() {
       if (err.name === "NotFoundError") {
         // User cancelled the picker
         setState((prev) => ({ ...prev, connecting: false, error: null }));
+      } else if (err.name === "SecurityError" || err.name === "NotAllowedError") {
+        setState((prev) => ({
+          ...prev,
+          connecting: false,
+          error: "Acesso à porta serial bloqueado. Use Chrome/Edge fora de iframe.",
+        }));
       } else {
         setState((prev) => ({
           ...prev,
@@ -250,18 +256,16 @@ export function useThermalPrinter() {
       return;
     }
 
-    // Try to reconnect to a previously authorized port
+    let cancelled = false;
+
     const tryReconnect = async () => {
       try {
         const ports = await navigator.serial.getPorts();
+        if (cancelled) return;
         console.log(`[Printer] Portas pareadas encontradas: ${ports.length}`);
-        if (ports.length === 0) {
-          console.log("[Printer] Nenhuma porta pareada disponível");
-          return;
-        }
+        if (ports.length === 0) return;
 
-        // Try to find matching port by vendor/product id from saved name
-        let targetPort = ports[0]; // fallback to first available
+        let targetPort = ports[0];
         for (const port of ports) {
           const info = port.getInfo();
           const portName = `USB ${info.usbVendorId || ""}:${info.usbProductId || ""}`.trim();
@@ -271,16 +275,13 @@ export function useThermalPrinter() {
           }
         }
 
-        // Release existing writer before reconnecting
         if (writerRef.current) {
           try { writerRef.current.releaseLock(); } catch {}
           writerRef.current = null;
         }
 
-        // Try to open - if already open, reuse
         let success = false;
         if (targetPort.readable || targetPort.writable) {
-          console.log("[Printer] Porta já aberta, reutilizando...");
           if (targetPort.writable) {
             try {
               const writer = targetPort.writable.getWriter();
@@ -288,7 +289,6 @@ export function useThermalPrinter() {
               writerRef.current = writer;
               success = true;
             } catch (e) {
-              console.warn("[Printer] Writer lock falhou, fechando porta...", e);
               try { await targetPort.close(); } catch {}
               await new Promise(r => setTimeout(r, 300));
             }
@@ -296,9 +296,7 @@ export function useThermalPrinter() {
         }
 
         if (!success) {
-          // Open with saved baud rate
           try {
-            console.log(`[Printer] Abrindo porta com baudRate ${savedBaudRate}...`);
             await targetPort.open({ baudRate: savedBaudRate });
             if (targetPort.writable) {
               const writer = targetPort.writable.getWriter();
@@ -307,8 +305,6 @@ export function useThermalPrinter() {
               success = true;
             }
           } catch (err: any) {
-            console.error("[Printer] Erro ao abrir porta na reconexão:", err);
-            // If InvalidStateError, port might be open already
             if (err.name === "InvalidStateError" && targetPort.writable) {
               try {
                 const writer = targetPort.writable.getWriter();
@@ -319,6 +315,8 @@ export function useThermalPrinter() {
             }
           }
         }
+
+        if (cancelled) return;
 
         if (success) {
           const info = targetPort.getInfo();
@@ -333,22 +331,19 @@ export function useThermalPrinter() {
             },
             error: null,
           });
-          console.log(`[Printer] ✅ Reconectada: ${printerName}`);
           toast.success(`Impressora "${printerName}" reconectada automaticamente`);
-        } else {
-          console.warn("[Printer] ❌ Não foi possível reconectar");
         }
       } catch (err) {
         console.warn("[Printer] Erro na reconexão:", err);
       }
     };
 
-    // Small delay to ensure page is fully loaded
     const timer = setTimeout(tryReconnect, 500);
 
     return () => {
+      cancelled = true;
       clearTimeout(timer);
-      closePort();
+      // Don't call closePort in cleanup - it causes crashes on re-render
     };
   }, [store?.id]);
 
@@ -422,6 +417,7 @@ export function useThermalPrinter() {
       setPairedPorts(infos);
     } catch (err) {
       console.warn("Erro ao listar portas pareadas:", err);
+      setPairedPorts([]);
     }
   }, [isSupported]);
 
