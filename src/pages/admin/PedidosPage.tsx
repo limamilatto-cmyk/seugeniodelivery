@@ -140,13 +140,14 @@ export default function PedidosPage() {
       orderNumber: newOrder.order_number,
       customerName: newOrder.customer_name,
       customerPhone: newOrder.customer_phone || undefined,
+      customerAddress: newOrder.customer_address || undefined,
       items: (newOrder.items as any[]).map((i: any) => {
         let itemName = i.name;
         const addonsText = (i.addons || [])
-          .map((a: any) => `  + ${a.name}${a.qty > 1 ? ` x${a.qty}` : ""}`)
+          .map((a: any) => `  + ${a.name}${a.qty > 1 ? ` x${a.qty}` : ""}${a.price ? ` R$${Number(a.price).toFixed(2)}` : ""}`)
           .join("\n");
         if (addonsText) itemName += "\n" + addonsText;
-        return { name: itemName, qty: i.qty, price: i.price };
+        return { name: itemName, qty: i.qty, price: i.price, notes: i.notes || undefined };
       }),
       subtotal: newOrder.subtotal,
       deliveryFee: newOrder.delivery_fee,
@@ -156,6 +157,7 @@ export default function PedidosPage() {
       notes: newOrder.notes || undefined,
       origin: newOrder.origin,
       storeName: store?.name,
+      createdAt: newOrder.created_at,
     };
 
     const success = await p.printOrder(orderToPrint);
@@ -238,13 +240,14 @@ export default function PedidosPage() {
       orderNumber: order.order_number,
       customerName: order.customer_name,
       customerPhone: order.customer_phone || undefined,
+      customerAddress: order.customer_address || undefined,
       items: (order.items as any[]).map((i: any) => {
         let itemName = i.name;
         const addonsText = (i.addons || [])
-          .map((a: any) => `  + ${a.name}${a.qty > 1 ? ` x${a.qty}` : ""}`)
+          .map((a: any) => `  + ${a.name}${a.qty > 1 ? ` x${a.qty}` : ""}${a.price ? ` R$${Number(a.price).toFixed(2)}` : ""}`)
           .join("\n");
         if (addonsText) itemName += "\n" + addonsText;
-        return { name: itemName, qty: i.qty, price: i.price };
+        return { name: itemName, qty: i.qty, price: i.price, notes: i.notes || undefined };
       }),
       subtotal: order.subtotal,
       deliveryFee: order.delivery_fee,
@@ -254,6 +257,7 @@ export default function PedidosPage() {
       notes: order.notes || undefined,
       origin: order.origin,
       storeName: store?.name,
+      createdAt: order.created_at,
     };
 
     const success = await printer.printOrder(orderToPrint);
