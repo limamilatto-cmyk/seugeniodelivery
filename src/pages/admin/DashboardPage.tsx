@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { ClipboardList, TrendingUp, Package, Users } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
 
@@ -10,6 +11,16 @@ interface DashboardStats {
   revenueToday: number;
   activeProducts: number;
   totalOrders: number;
+}
+
+interface RecentOrder {
+  id: string;
+  order_number: number;
+  customer_name: string;
+  total: number;
+  status: string;
+  origin: string;
+  created_at: string;
 }
 
 export default function DashboardPage() {
@@ -21,6 +32,7 @@ export default function DashboardPage() {
     totalOrders: 0,
   });
   const [loading, setLoading] = useState(true);
+  const [recentOrders, setRecentOrders] = useState<RecentOrder[]>([]);
 
   useEffect(() => {
     if (!store) {
@@ -34,7 +46,7 @@ export default function DashboardPage() {
       const todayStart = new Date();
       todayStart.setHours(0, 0, 0, 0);
 
-      const [productsRes, totalOrdersRes, todayOrdersRes] = await Promise.all([
+      const [productsRes, totalOrdersRes, todayOrdersRes, recentRes] = await Promise.all([
         supabase
           .from("store_products")
           .select("id", { count: "exact", head: true })
@@ -49,6 +61,12 @@ export default function DashboardPage() {
           .select("total")
           .eq("store_id", store.id)
           .gte("created_at", todayStart.toISOString()),
+        supabase
+          .from("store_orders")
+          .select("id, order_number, customer_name, total, status, origin, created_at")
+          .eq("store_id", store.id)
+          .order("created_at", { ascending: false })
+          .limit(5),
       ]);
 
       const todayOrders = todayOrdersRes.data || [];
@@ -60,6 +78,7 @@ export default function DashboardPage() {
         activeProducts: productsRes.count || 0,
         totalOrders: totalOrdersRes.count || 0,
       });
+      setRecentOrders((recentRes.data as RecentOrder[]) || []);
       setLoading(false);
     };
 
@@ -68,6 +87,17 @@ export default function DashboardPage() {
 
   const formatCurrency = (value: number) =>
     value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+  const STATUS_LABELS: Record<string, string> = {
+    novo: "Novo", preparando: "Preparando", saiu_entrega: "Saiu p/ Entrega",
+    entregue: "Entregue", cancelado: "Cancelado", finalizado: "Finalizado",
+  };
+
+  const STATUS_COLORS: Record<string, string> = {
+    novo: "bg-blue-100 text-blue-800", preparando: "bg-yellow-100 text-yellow-800",
+    saiu_entrega: "bg-primary/10 text-primary", entregue: "bg-green-100 text-green-800",
+    cancelado: "bg-destructive/10 text-destructive", finalizado: "bg-green-100 text-green-800",
+  };
 
   const statCards = [
     { label: "Pedidos Hoje", value: String(stats.ordersToday), icon: ClipboardList },
@@ -109,7 +139,28 @@ export default function DashboardPage() {
             <CardTitle className="font-display">Pedidos Recentes</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-muted-foreground">Nenhum pedido recente</p>
+            {recentOrders.length === 0 ? (
+              <p className="text-muted-foreground">Nenhum pedido recente</p>
+            ) : (
+              <div className="space-y-3">
+                {recentOrders.map((order) => (
+                  <div key={order.id} className="flex items-center justify-between border-b pb-2 last:border-0 last:pb-0">
+                    <div className="space-y-0.5">
+                      <p className="text-sm font-medium">#{order.order_number} — {order.customer_name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {new Date(order.created_at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Badge variant="secondary" className={`text-xs ${STATUS_COLORS[order.status] || ""}`}>
+                        {STATUS_LABELS[order.status] || order.status}
+                      </Badge>
+                      <span className="text-sm font-semibold">{formatCurrency(Number(order.total))}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
         <Card>
