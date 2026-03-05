@@ -384,9 +384,9 @@ export function useThermalPrinter() {
       setState((prev) => ({ ...prev, error: "Impressora não conectada" }));
       return false;
     }
-    const data = buildTestReceipt();
+    const data = buildTestReceipt(getReceiptOptions());
     return writeToPort(data);
-  }, [state.connected, writeToPort]);
+  }, [state.connected, writeToPort, getReceiptOptions]);
 
   // Change baud rate
   const changeBaudRate = useCallback(
