@@ -19,6 +19,9 @@ export interface CurrentStore {
   is_active: boolean;
   printer_name: string | null;
   auto_print: boolean;
+  printer_paper_width: number;
+  printer_copies: number;
+  printer_footer: string;
   menu_layout: string;
   menu_color: string;
   menu_font: string;

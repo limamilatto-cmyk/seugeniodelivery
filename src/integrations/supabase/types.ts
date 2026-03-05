@@ -1112,7 +1112,10 @@ export type Database = {
           pix_key: string | null
           pix_qrcode_url: string | null
           printer_baud_rate: number | null
+          printer_copies: number
+          printer_footer: string
           printer_name: string | null
+          printer_paper_width: number
           slug: string
           table_call_payment: boolean
           table_call_waiter: boolean
@@ -1145,7 +1148,10 @@ export type Database = {
           pix_key?: string | null
           pix_qrcode_url?: string | null
           printer_baud_rate?: number | null
+          printer_copies?: number
+          printer_footer?: string
           printer_name?: string | null
+          printer_paper_width?: number
           slug: string
           table_call_payment?: boolean
           table_call_waiter?: boolean
@@ -1178,7 +1184,10 @@ export type Database = {
           pix_key?: string | null
           pix_qrcode_url?: string | null
           printer_baud_rate?: number | null
+          printer_copies?: number
+          printer_footer?: string
           printer_name?: string | null
+          printer_paper_width?: number
           slug?: string
           table_call_payment?: boolean
           table_call_waiter?: boolean

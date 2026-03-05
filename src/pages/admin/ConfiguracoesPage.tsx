@@ -1093,8 +1093,18 @@ export default function ConfiguracoesPage() {
 function PrinterTab({ store }: { store: CurrentStore | null }) {
   const printer = useThermalPrinter();
   const { toast } = useToast();
-  const [copies, setCopies] = useState(1);
-  const [paperWidth, setPaperWidth] = useState("48");
+  const [copies, setCopies] = useState(store?.printer_copies || 1);
+  const [paperWidth, setPaperWidth] = useState(String(store?.printer_paper_width || 48));
+  const [footer, setFooter] = useState(store?.printer_footer || "Obrigado pela preferencia!");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (store) {
+      setCopies(store.printer_copies || 1);
+      setPaperWidth(String(store.printer_paper_width || 48));
+      setFooter(store.printer_footer || "Obrigado pela preferencia!");
+    }
+  }, [store?.id]);
 
   const handleConnect = async () => {
     await printer.connect();
@@ -1107,19 +1117,26 @@ function PrinterTab({ store }: { store: CurrentStore | null }) {
   };
 
   const handleTestPrint = async () => {
+    const { buildTestReceipt } = await import("@/utils/escpos");
+    // We call printTest which already uses the hook internally
     const success = await printer.printTest();
     toast(success ? { title: "Página de teste enviada!" } : { title: "Erro ao imprimir teste", variant: "destructive" });
   };
 
   const handleSavePrinterConfig = async () => {
     if (!store) return;
+    setSaving(true);
     const { error } = await supabase
       .from("stores")
       .update({
         printer_baud_rate: printer.baudRate,
         auto_print: printer.autoPrint,
+        printer_paper_width: Number(paperWidth),
+        printer_copies: copies,
+        printer_footer: footer,
       } as any)
       .eq("id", store.id);
+    setSaving(false);
     toast(error ? { title: "Erro ao salvar", variant: "destructive" } : { title: "Configurações da impressora salvas!" });
   };
 
@@ -1217,6 +1234,7 @@ function PrinterTab({ store }: { store: CurrentStore | null }) {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="32">32 colunas (58mm)</SelectItem>
+            <SelectItem value="42">42 colunas (58mm largo)</SelectItem>
             <SelectItem value="48">48 colunas (80mm)</SelectItem>
           </SelectContent>
         </Select>
@@ -1252,6 +1270,18 @@ function PrinterTab({ store }: { store: CurrentStore | null }) {
         <p className="text-xs text-muted-foreground">Quantas cópias imprimir por pedido (1-5)</p>
       </div>
 
+      {/* Rodapé customizado */}
+      <div className="space-y-2">
+        <Label className="font-medium">Rodapé do recibo</Label>
+        <Input
+          value={footer}
+          onChange={(e) => setFooter(e.target.value)}
+          placeholder="Obrigado pela preferencia!"
+          maxLength={60}
+        />
+        <p className="text-xs text-muted-foreground">Mensagem personalizada no final do recibo</p>
+      </div>
+
       {/* Como conectar */}
       <Card className="bg-muted/30">
         <CardContent className="py-5">
@@ -1268,8 +1298,8 @@ function PrinterTab({ store }: { store: CurrentStore | null }) {
 
       {/* Salvar */}
       <div className="flex justify-end">
-        <Button size="lg" onClick={handleSavePrinterConfig}>
-          Salvar Configurações
+        <Button size="lg" onClick={handleSavePrinterConfig} disabled={saving}>
+          {saving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Salvando...</> : "Salvar Configurações"}
         </Button>
       </div>
     </div>

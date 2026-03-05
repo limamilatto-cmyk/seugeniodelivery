@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentStore } from "./useCurrentStore";
 import { toast } from "sonner";
-import { buildOrderReceipt, buildTestReceipt, type ReceiptOrder } from "@/utils/escpos";
+import { buildOrderReceipt, buildTestReceipt, type ReceiptOrder, type ReceiptOptions } from "@/utils/escpos";
 
 export type OrderToPrint = ReceiptOrder;
 
@@ -356,6 +356,15 @@ export function useThermalPrinter() {
     [savePrinterPreference, state.printerInfo]
   );
 
+  // Get receipt options from store
+  const getReceiptOptions = useCallback((): ReceiptOptions => {
+    return {
+      cols: (store as any)?.printer_paper_width || 48,
+      copies: (store as any)?.printer_copies || 1,
+      footer: (store as any)?.printer_footer || "Obrigado pela preferencia!",
+    };
+  }, [store]);
+
   // Print order directly via ESC/POS
   const printOrder = useCallback(
     async (order: OrderToPrint): Promise<boolean> => {
@@ -363,10 +372,10 @@ export function useThermalPrinter() {
         toast.error("Impressora não conectada. Conecte a impressora térmica primeiro.");
         return false;
       }
-      const data = buildOrderReceipt(order);
+      const data = buildOrderReceipt(order, getReceiptOptions());
       return writeToPort(data);
     },
-    [state.connected, writeToPort]
+    [state.connected, writeToPort, getReceiptOptions]
   );
 
   // Print test page
@@ -375,9 +384,9 @@ export function useThermalPrinter() {
       setState((prev) => ({ ...prev, error: "Impressora não conectada" }));
       return false;
     }
-    const data = buildTestReceipt();
+    const data = buildTestReceipt(getReceiptOptions());
     return writeToPort(data);
-  }, [state.connected, writeToPort]);
+  }, [state.connected, writeToPort, getReceiptOptions]);
 
   // Change baud rate
   const changeBaudRate = useCallback(
