@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentStore } from "./useCurrentStore";
 import { toast } from "sonner";
-import { buildOrderReceipt, buildTestReceipt, type ReceiptOrder } from "@/utils/escpos";
+import { buildOrderReceipt, buildTestReceipt, type ReceiptOrder, type ReceiptOptions } from "@/utils/escpos";
 
 export type OrderToPrint = ReceiptOrder;
 
