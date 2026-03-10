@@ -12,6 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { usePendingTableCallsData } from "@/hooks/usePendingTableCalls";
 import { useLowStockIngredients } from "@/hooks/useLowStockIngredients";
+import { ThermalPrinterProvider } from "@/contexts/ThermalPrinterContext";
 
 export function AdminLayout() {
   const { store, loading, hasStore, isOverride, clearOverride, refetch } = useCurrentStore();
