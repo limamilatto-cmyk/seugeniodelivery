@@ -142,5 +142,6 @@ export function AdminLayout() {
       </div>
       <WhatsAppFab />
     </SidebarProvider>
+    </ThermalPrinterProvider>
   );
 }
