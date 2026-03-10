@@ -12,7 +12,8 @@ import { Search, RefreshCw, Printer, User, ChevronLeft, ChevronRight, History, S
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { useThermalPrinter, type OrderToPrint } from "@/hooks/useThermalPrinter";
+import { useThermalPrinter } from "@/contexts/ThermalPrinterContext";
+import type { OrderToPrint } from "@/hooks/useThermalPrinter";
 import type { OrderStatus } from "@/types/delivery";
 import { playOrderNotificationSound } from "@/utils/notificationSound";
 import { ORDER_STATUS_LABELS } from "@/types/delivery";

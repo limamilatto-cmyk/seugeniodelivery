@@ -22,7 +22,7 @@ import {
   CheckCircle2 } from
 "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { useThermalPrinter } from "@/hooks/useThermalPrinter";
+import { useThermalPrinter } from "@/contexts/ThermalPrinterContext";
 
 const INTEGRATION_ICONS: Record<string, typeof MessageSquare> = {
   whatsapp: MessageSquare,
