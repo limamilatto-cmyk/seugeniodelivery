@@ -24,7 +24,7 @@ type BaudRate = typeof BAUD_RATES[number];
 
 export { BAUD_RATES };
 
-export function useThermalPrinter() {
+export function useThermalPrinterInternal() {
   const { store } = useCurrentStore();
   const portRef = useRef<SerialPort | null>(null);
   const writerRef = useRef<WritableStreamDefaultWriter<Uint8Array> | null>(null);
