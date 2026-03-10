@@ -15,7 +15,8 @@ import {
   SelectValue } from
 "@/components/ui/select";
 import { Printer, Unplug, TestTube, Wifi, WifiOff, Zap, Settings2, Plus, RefreshCw, Check } from "lucide-react";
-import { useThermalPrinter, BAUD_RATES, type PrinterInfo } from "@/hooks/useThermalPrinter";
+import { useThermalPrinter } from "@/contexts/ThermalPrinterContext";
+import { BAUD_RATES, type PrinterInfo } from "@/hooks/useThermalPrinter";
 import { useToast } from "@/hooks/use-toast";
 
 export function PrinterStatus() {
