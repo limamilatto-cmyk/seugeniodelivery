@@ -53,6 +53,7 @@ export function AdminLayout() {
   }
 
   return (
+    <ThermalPrinterProvider>
     <SidebarProvider>
       <div className="flex min-h-screen w-full">
         <AdminSidebar storeName={store?.name} />
