@@ -172,7 +172,7 @@ export default function MotoboysPage() {
       });
     }
     setMotoboyOrders(grouped);
-  }, [store]);
+  }, [store, getDateRange]);
 
   useEffect(() => {
     fetchMotoboys();
