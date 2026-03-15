@@ -97,10 +97,28 @@ export default function MotoboysPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
 
+  // Date filter
+  const [dateFilter, setDateFilter] = useState<DateFilter>("hoje");
+  const [customDate, setCustomDate] = useState<Date>(new Date());
+
   // Orders per motoboy
   const [motoboyOrders, setMotoboyOrders] = useState<Record<string, MotoboyOrder[]>>({});
   const [expandedMotoboy, setExpandedMotoboy] = useState<string | null>(null);
   const [showDeliveryFees, setShowDeliveryFees] = useState(false);
+
+  const getDateRange = useCallback((): { from: string; to: string } | null => {
+    if (dateFilter === "historico") return null;
+    const target = dateFilter === "ontem"
+      ? new Date(new Date().setDate(new Date().getDate() - 1))
+      : dateFilter === "custom"
+        ? customDate
+        : new Date();
+    const start = new Date(target);
+    start.setHours(0, 0, 0, 0);
+    const end = new Date(target);
+    end.setHours(23, 59, 59, 999);
+    return { from: start.toISOString(), to: end.toISOString() };
+  }, [dateFilter, customDate]);
 
   const fetchMotoboys = useCallback(async () => {
     if (!store) return;
