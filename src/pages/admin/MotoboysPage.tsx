@@ -289,7 +289,67 @@ export default function MotoboysPage() {
         </Button>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      {/* Date filter */}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          variant={dateFilter === "hoje" ? "default" : "outline"}
+          size="sm"
+          onClick={() => setDateFilter("hoje")}
+        >
+          Hoje
+        </Button>
+        <Button
+          variant={dateFilter === "ontem" ? "default" : "outline"}
+          size="sm"
+          onClick={() => setDateFilter("ontem")}
+        >
+          Ontem
+        </Button>
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button
+              variant={dateFilter === "custom" ? "default" : "outline"}
+              size="sm"
+              className="gap-1.5"
+            >
+              <CalendarIcon className="h-4 w-4" />
+              {dateFilter === "custom"
+                ? format(customDate, "dd/MM/yyyy", { locale: ptBR })
+                : "Escolher data"}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-0" align="start">
+            <Calendar
+              mode="single"
+              selected={customDate}
+              onSelect={(d) => {
+                if (d) {
+                  setCustomDate(d);
+                  setDateFilter("custom");
+                }
+              }}
+              initialFocus
+              className={cn("p-3 pointer-events-auto")}
+            />
+          </PopoverContent>
+        </Popover>
+        <Button
+          variant={dateFilter === "historico" ? "default" : "outline"}
+          size="sm"
+          className="gap-1.5"
+          onClick={() => setDateFilter("historico")}
+        >
+          <History className="h-4 w-4" />
+          Histórico
+        </Button>
+        <span className="text-xs text-muted-foreground ml-2">
+          {dateFilter === "hoje" && "Mostrando pedidos de hoje"}
+          {dateFilter === "ontem" && "Mostrando pedidos de ontem"}
+          {dateFilter === "custom" && `Mostrando pedidos de ${format(customDate, "dd/MM/yyyy", { locale: ptBR })}`}
+          {dateFilter === "historico" && "Mostrando todos os pedidos"}
+        </span>
+      </div>
+
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Total Motoboys</CardTitle>
