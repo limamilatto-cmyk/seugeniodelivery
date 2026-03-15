@@ -138,12 +138,18 @@ export default function MotoboysPage() {
 
   const fetchMotoboyOrders = useCallback(async () => {
     if (!store) return;
-    const { data, error } = await supabase
+    const dateRange = getDateRange();
+    let query = supabase
       .from("store_orders")
       .select("id, order_number, customer_name, status, payment_method, total, delivery_fee, created_at, motoboy_id")
       .eq("store_id", store.id)
-      .not("motoboy_id", "is", null)
-      .order("created_at", { ascending: false });
+      .not("motoboy_id", "is", null);
+
+    if (dateRange) {
+      query = query.gte("created_at", dateRange.from).lte("created_at", dateRange.to);
+    }
+
+    const { data, error } = await query.order("created_at", { ascending: false });
 
     if (error) {
       console.error("Error fetching motoboy orders:", error);
