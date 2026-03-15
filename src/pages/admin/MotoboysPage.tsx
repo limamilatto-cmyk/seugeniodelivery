@@ -31,10 +31,17 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import { Plus, Pencil, Trash2, Bike, ChevronDown, ChevronUp, Package, Eye, EyeOff } from "lucide-react";
+import { Plus, Pencil, Trash2, Bike, ChevronDown, ChevronUp, Package, Eye, EyeOff, CalendarIcon, History } from "lucide-react";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { cn } from "@/lib/utils";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
+
+type DateFilter = "hoje" | "ontem" | "custom" | "historico";
 
 interface StoreMotoboy {
   id: string;
