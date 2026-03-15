@@ -31,10 +31,17 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import { Plus, Pencil, Trash2, Bike, ChevronDown, ChevronUp, Package, Eye, EyeOff } from "lucide-react";
+import { Plus, Pencil, Trash2, Bike, ChevronDown, ChevronUp, Package, Eye, EyeOff, CalendarIcon, History } from "lucide-react";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { cn } from "@/lib/utils";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
+
+type DateFilter = "hoje" | "ontem" | "custom" | "historico";
 
 interface StoreMotoboy {
   id: string;
@@ -90,10 +97,28 @@ export default function MotoboysPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
 
+  // Date filter
+  const [dateFilter, setDateFilter] = useState<DateFilter>("hoje");
+  const [customDate, setCustomDate] = useState<Date>(new Date());
+
   // Orders per motoboy
   const [motoboyOrders, setMotoboyOrders] = useState<Record<string, MotoboyOrder[]>>({});
   const [expandedMotoboy, setExpandedMotoboy] = useState<string | null>(null);
   const [showDeliveryFees, setShowDeliveryFees] = useState(false);
+
+  const getDateRange = useCallback((): { from: string; to: string } | null => {
+    if (dateFilter === "historico") return null;
+    const target = dateFilter === "ontem"
+      ? new Date(new Date().setDate(new Date().getDate() - 1))
+      : dateFilter === "custom"
+        ? customDate
+        : new Date();
+    const start = new Date(target);
+    start.setHours(0, 0, 0, 0);
+    const end = new Date(target);
+    end.setHours(23, 59, 59, 999);
+    return { from: start.toISOString(), to: end.toISOString() };
+  }, [dateFilter, customDate]);
 
   const fetchMotoboys = useCallback(async () => {
     if (!store) return;
@@ -113,12 +138,18 @@ export default function MotoboysPage() {
 
   const fetchMotoboyOrders = useCallback(async () => {
     if (!store) return;
-    const { data, error } = await supabase
+    const dateRange = getDateRange();
+    let query = supabase
       .from("store_orders")
       .select("id, order_number, customer_name, status, payment_method, total, delivery_fee, created_at, motoboy_id")
       .eq("store_id", store.id)
-      .not("motoboy_id", "is", null)
-      .order("created_at", { ascending: false });
+      .not("motoboy_id", "is", null);
+
+    if (dateRange) {
+      query = query.gte("created_at", dateRange.from).lte("created_at", dateRange.to);
+    }
+
+    const { data, error } = await query.order("created_at", { ascending: false });
 
     if (error) {
       console.error("Error fetching motoboy orders:", error);
@@ -141,7 +172,7 @@ export default function MotoboysPage() {
       });
     }
     setMotoboyOrders(grouped);
-  }, [store]);
+  }, [store, getDateRange]);
 
   useEffect(() => {
     fetchMotoboys();
@@ -256,6 +287,67 @@ export default function MotoboysPage() {
         <Button onClick={openNew}>
           <Plus className="mr-2 h-4 w-4" /> Novo Motoboy
         </Button>
+      </div>
+
+      {/* Date filter */}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          variant={dateFilter === "hoje" ? "default" : "outline"}
+          size="sm"
+          onClick={() => setDateFilter("hoje")}
+        >
+          Hoje
+        </Button>
+        <Button
+          variant={dateFilter === "ontem" ? "default" : "outline"}
+          size="sm"
+          onClick={() => setDateFilter("ontem")}
+        >
+          Ontem
+        </Button>
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button
+              variant={dateFilter === "custom" ? "default" : "outline"}
+              size="sm"
+              className="gap-1.5"
+            >
+              <CalendarIcon className="h-4 w-4" />
+              {dateFilter === "custom"
+                ? format(customDate, "dd/MM/yyyy", { locale: ptBR })
+                : "Escolher data"}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-0" align="start">
+            <Calendar
+              mode="single"
+              selected={customDate}
+              onSelect={(d) => {
+                if (d) {
+                  setCustomDate(d);
+                  setDateFilter("custom");
+                }
+              }}
+              initialFocus
+              className={cn("p-3 pointer-events-auto")}
+            />
+          </PopoverContent>
+        </Popover>
+        <Button
+          variant={dateFilter === "historico" ? "default" : "outline"}
+          size="sm"
+          className="gap-1.5"
+          onClick={() => setDateFilter("historico")}
+        >
+          <History className="h-4 w-4" />
+          Histórico
+        </Button>
+        <span className="text-xs text-muted-foreground ml-2">
+          {dateFilter === "hoje" && "Mostrando pedidos de hoje"}
+          {dateFilter === "ontem" && "Mostrando pedidos de ontem"}
+          {dateFilter === "custom" && `Mostrando pedidos de ${format(customDate, "dd/MM/yyyy", { locale: ptBR })}`}
+          {dateFilter === "historico" && "Mostrando todos os pedidos"}
+        </span>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
