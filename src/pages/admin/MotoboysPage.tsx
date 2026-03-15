@@ -350,7 +350,7 @@ export default function MotoboysPage() {
         </span>
       </div>
 
-        <Card>
+      <div className="grid gap-4 sm:grid-cols-3">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Total Motoboys</CardTitle>
           </CardHeader>
