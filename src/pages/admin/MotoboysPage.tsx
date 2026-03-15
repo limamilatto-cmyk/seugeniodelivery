@@ -26,7 +26,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Plus, Pencil, Trash2, Bike } from "lucide-react";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import { Plus, Pencil, Trash2, Bike, ChevronDown, ChevronUp, Package, Eye, EyeOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
@@ -40,6 +45,40 @@ interface StoreMotoboy {
   is_active: boolean;
 }
 
+interface MotoboyOrder {
+  id: string;
+  order_number: number;
+  customer_name: string;
+  status: string;
+  payment_method: string | null;
+  total: number;
+  delivery_fee: number;
+  created_at: string;
+}
+
+const PAYMENT_LABELS: Record<string, string> = {
+  dinheiro: "💵 Dinheiro",
+  pix: "📱 PIX",
+  credito: "💳 Crédito",
+  debito: "💳 Débito",
+};
+
+const STATUS_LABELS: Record<string, string> = {
+  novo: "Novo",
+  preparando: "Preparando",
+  saiu_entrega: "Saiu p/ Entrega",
+  entregue: "Entregue",
+  cancelado: "Cancelado",
+};
+
+const STATUS_COLORS: Record<string, string> = {
+  novo: "bg-info text-info-foreground",
+  preparando: "bg-warning text-warning-foreground",
+  saiu_entrega: "bg-primary text-primary-foreground",
+  entregue: "bg-success text-success-foreground",
+  cancelado: "bg-destructive text-destructive-foreground",
+};
+
 const EMPTY_FORM = { name: "", phone: "", vehicle: "Moto", licensePlate: "" };
 
 export default function MotoboysPage() {
@@ -50,6 +89,11 @@ export default function MotoboysPage() {
   const [showDialog, setShowDialog] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
+
+  // Orders per motoboy
+  const [motoboyOrders, setMotoboyOrders] = useState<Record<string, MotoboyOrder[]>>({});
+  const [expandedMotoboy, setExpandedMotoboy] = useState<string | null>(null);
+  const [showDeliveryFees, setShowDeliveryFees] = useState(false);
 
   const fetchMotoboys = useCallback(async () => {
     if (!store) return;
@@ -67,9 +111,42 @@ export default function MotoboysPage() {
     setLoading(false);
   }, [store]);
 
+  const fetchMotoboyOrders = useCallback(async () => {
+    if (!store) return;
+    const { data, error } = await supabase
+      .from("store_orders")
+      .select("id, order_number, customer_name, status, payment_method, total, delivery_fee, created_at, motoboy_id")
+      .eq("store_id", store.id)
+      .not("motoboy_id", "is", null)
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("Error fetching motoboy orders:", error);
+      return;
+    }
+
+    const grouped: Record<string, MotoboyOrder[]> = {};
+    for (const order of data || []) {
+      const mbId = (order as any).motoboy_id as string;
+      if (!grouped[mbId]) grouped[mbId] = [];
+      grouped[mbId].push({
+        id: order.id,
+        order_number: order.order_number,
+        customer_name: order.customer_name,
+        status: order.status,
+        payment_method: order.payment_method,
+        total: order.total,
+        delivery_fee: order.delivery_fee,
+        created_at: order.created_at,
+      });
+    }
+    setMotoboyOrders(grouped);
+  }, [store]);
+
   useEffect(() => {
     fetchMotoboys();
-  }, [fetchMotoboys]);
+    fetchMotoboyOrders();
+  }, [fetchMotoboys, fetchMotoboyOrders]);
 
   const openNew = () => {
     setEditingId(null);
@@ -151,12 +228,30 @@ export default function MotoboysPage() {
 
   const activeMotoboys = motoboys.filter((m) => m.is_active);
 
+  // Helpers for order summary
+  const getPaymentSummary = (orders: MotoboyOrder[]) => {
+    const summary: Record<string, { count: number; total: number }> = {};
+    for (const o of orders) {
+      const pm = o.payment_method || "indefinido";
+      if (!summary[pm]) summary[pm] = { count: 0, total: 0 };
+      summary[pm].count++;
+      summary[pm].total += o.total;
+    }
+    return summary;
+  };
+
+  const getTotalDeliveryFees = (orders: MotoboyOrder[]) =>
+    orders.reduce((sum, o) => sum + o.delivery_fee, 0);
+
+  const getGrandTotal = (orders: MotoboyOrder[]) =>
+    orders.reduce((sum, o) => sum + o.total, 0);
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="font-display text-3xl font-bold">Motoboys</h1>
-          <p className="text-muted-foreground">Gestão de entregadores</p>
+          <p className="text-muted-foreground">Gestão de entregadores e seus pedidos</p>
         </div>
         <Button onClick={openNew}>
           <Plus className="mr-2 h-4 w-4" /> Novo Motoboy
@@ -185,61 +280,75 @@ export default function MotoboysPage() {
             <CardTitle className="text-sm font-medium text-muted-foreground">Inativos</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold font-display text-muted-foreground">{motoboys.length - activeMotoboys.length}</div>
+            <div className="text-2xl font-bold font-display text-muted-foreground">
+              {motoboys.length - activeMotoboys.length}
+            </div>
           </CardContent>
         </Card>
       </div>
 
-      <Card>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Motoboy</TableHead>
-                <TableHead>Telefone</TableHead>
-                <TableHead>Veículo</TableHead>
-                <TableHead className="text-center">Status</TableHead>
-                <TableHead className="text-right">Ações</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                    Carregando...
-                  </TableCell>
-                </TableRow>
-              ) : motoboys.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                    Nenhum motoboy cadastrado
-                  </TableCell>
-                </TableRow>
-              ) : (
-                motoboys.map((mb) => (
-                  <TableRow key={mb.id}>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-muted">
-                          <Bike className="h-4 w-4" />
-                        </div>
-                        <span className="font-medium">{mb.name}</span>
+      {/* Motoboys list with collapsible orders */}
+      <div className="space-y-3">
+        {loading ? (
+          <Card>
+            <CardContent className="py-8 text-center text-muted-foreground">
+              Carregando...
+            </CardContent>
+          </Card>
+        ) : motoboys.length === 0 ? (
+          <Card>
+            <CardContent className="py-8 text-center text-muted-foreground">
+              Nenhum motoboy cadastrado
+            </CardContent>
+          </Card>
+        ) : (
+          motoboys.map((mb) => {
+            const orders = motoboyOrders[mb.id] || [];
+            const isExpanded = expandedMotoboy === mb.id;
+            const paymentSummary = getPaymentSummary(orders);
+            const grandTotal = getGrandTotal(orders);
+            const totalFees = getTotalDeliveryFees(orders);
+
+            return (
+              <Collapsible
+                key={mb.id}
+                open={isExpanded}
+                onOpenChange={(open) => setExpandedMotoboy(open ? mb.id : null)}
+              >
+                <Card>
+                  <CardContent className="p-0">
+                    {/* Motoboy row */}
+                    <div className="flex items-center gap-3 px-4 py-3">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted shrink-0">
+                        <Bike className="h-5 w-5" />
                       </div>
-                    </TableCell>
-                    <TableCell className="text-sm">{mb.phone}</TableCell>
-                    <TableCell className="text-sm">
-                      {mb.vehicle}
-                      {mb.license_plate && (
-                        <span className="text-muted-foreground ml-1">({mb.license_plate})</span>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="font-display font-bold text-base">{mb.name}</span>
+                          <Badge variant={mb.is_active ? "default" : "secondary"} className="text-xs">
+                            {mb.is_active ? "Ativo" : "Inativo"}
+                          </Badge>
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          {mb.phone} · {mb.vehicle}
+                          {mb.license_plate && ` (${mb.license_plate})`}
+                        </div>
+                      </div>
+
+                      {/* Orders count badge */}
+                      {orders.length > 0 && (
+                        <CollapsibleTrigger asChild>
+                          <Button variant="outline" size="sm" className="gap-1.5">
+                            <Package className="h-4 w-4" />
+                            <span className="font-bold">{orders.length}</span>
+                            <span className="hidden sm:inline">pedido{orders.length > 1 ? "s" : ""}</span>
+                            {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                          </Button>
+                        </CollapsibleTrigger>
                       )}
-                    </TableCell>
-                    <TableCell className="text-center">
-                      <Badge variant={mb.is_active ? "default" : "secondary"}>
-                        {mb.is_active ? "Ativo" : "Inativo"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-1">
+
+                      {/* Actions */}
+                      <div className="flex gap-1 shrink-0">
                         <Button
                           variant="ghost"
                           size="sm"
@@ -255,14 +364,117 @@ export default function MotoboysPage() {
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+                    </div>
+
+                    {/* Collapsible orders panel */}
+                    <CollapsibleContent>
+                      <div className="border-t bg-muted/30 px-4 py-3 space-y-3">
+                        {/* Payment summary cards */}
+                        <div className="flex flex-wrap gap-2">
+                          {Object.entries(paymentSummary).map(([method, data]) => (
+                            <div
+                              key={method}
+                              className="rounded-lg border bg-card px-3 py-2 text-center min-w-[120px]"
+                            >
+                              <div className="text-xs text-muted-foreground">
+                                {PAYMENT_LABELS[method] || method}
+                              </div>
+                              <div className="font-display font-bold text-sm">
+                                R$ {data.total.toFixed(2)}
+                              </div>
+                              <div className="text-xs text-muted-foreground">
+                                {data.count} pedido{data.count > 1 ? "s" : ""}
+                              </div>
+                            </div>
+                          ))}
+
+                          {/* Grand total */}
+                          <div className="rounded-lg border-2 border-primary bg-primary/5 px-3 py-2 text-center min-w-[120px]">
+                            <div className="text-xs font-medium text-primary">Total</div>
+                            <div className="font-display font-bold text-sm text-primary">
+                              R$ {grandTotal.toFixed(2)}
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              {orders.length} pedido{orders.length > 1 ? "s" : ""}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Toggle delivery fees */}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-xs gap-1.5"
+                          onClick={() => setShowDeliveryFees(!showDeliveryFees)}
+                        >
+                          {showDeliveryFees ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                          {showDeliveryFees ? "Ocultar taxas de entrega" : "Mostrar taxas de entrega"}
+                          {showDeliveryFees && (
+                            <Badge variant="outline" className="ml-1 text-xs">
+                              Total: R$ {totalFees.toFixed(2)}
+                            </Badge>
+                          )}
+                        </Button>
+
+                        {/* Orders table */}
+                        <div className="rounded-lg border bg-card overflow-hidden">
+                          <Table>
+                            <TableHeader>
+                              <TableRow>
+                                <TableHead className="text-xs">Pedido</TableHead>
+                                <TableHead className="text-xs">Cliente</TableHead>
+                                <TableHead className="text-xs">Pagamento</TableHead>
+                                {showDeliveryFees && <TableHead className="text-xs text-right">Taxa Entrega</TableHead>}
+                                <TableHead className="text-xs text-right">Total</TableHead>
+                                <TableHead className="text-xs text-center">Status</TableHead>
+                                <TableHead className="text-xs text-right">Data</TableHead>
+                              </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                              {orders.map((order) => (
+                                <TableRow key={order.id}>
+                                  <TableCell className="font-display font-bold text-sm">
+                                    #{order.order_number}
+                                  </TableCell>
+                                  <TableCell className="text-sm">{order.customer_name}</TableCell>
+                                  <TableCell className="text-sm">
+                                    {PAYMENT_LABELS[order.payment_method || ""] || order.payment_method || "—"}
+                                  </TableCell>
+                                  {showDeliveryFees && (
+                                    <TableCell className="text-sm text-right">
+                                      R$ {order.delivery_fee.toFixed(2)}
+                                    </TableCell>
+                                  )}
+                                  <TableCell className="text-sm text-right font-display font-bold">
+                                    R$ {order.total.toFixed(2)}
+                                  </TableCell>
+                                  <TableCell className="text-center">
+                                    <Badge className={`text-xs ${STATUS_COLORS[order.status] || "bg-muted"}`}>
+                                      {STATUS_LABELS[order.status] || order.status}
+                                    </Badge>
+                                  </TableCell>
+                                  <TableCell className="text-xs text-right text-muted-foreground">
+                                    {new Date(order.created_at).toLocaleString("pt-BR", {
+                                      day: "2-digit",
+                                      month: "2-digit",
+                                      hour: "2-digit",
+                                      minute: "2-digit",
+                                    })}
+                                  </TableCell>
+                                </TableRow>
+                              ))}
+                            </TableBody>
+                          </Table>
+                        </div>
+                      </div>
+                    </CollapsibleContent>
+                  </CardContent>
+                </Card>
+              </Collapsible>
+            );
+          })
+        )}
+      </div>
 
       {/* Add/Edit Dialog */}
       <Dialog open={showDialog} onOpenChange={setShowDialog}>
