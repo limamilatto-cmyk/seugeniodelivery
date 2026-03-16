@@ -104,7 +104,7 @@ export default function ProductFormDialog({
         setFormActive(editing.is_active);
         setFormFeatured(editing.is_featured ?? false);
         setFormCategoryId(editing.category_id || "none");
-        setFormTag(editing.promotional_tag || "");
+        setFormTag(editing.promotional_tag || "none");
         setFormImageUrl(editing.image_url || null);
         fetchAddons(editing.id);
       } else {
