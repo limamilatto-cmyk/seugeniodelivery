@@ -258,7 +258,7 @@ export default function ProductFormDialog({
       is_active: formActive,
       is_featured: formFeatured,
       category_id: formCategoryId === "none" ? null : formCategoryId,
-      promotional_tag: formTag || null,
+      promotional_tag: formTag && formTag !== "none" ? formTag : null,
       image_url: formImageUrl,
     };
 
