@@ -60,7 +60,7 @@ interface ProductFormDialogProps {
 }
 
 const PROMOTIONAL_TAGS = [
-  { value: "", label: "Sem tag" },
+  { value: "none", label: "Sem tag" },
   { value: "novo", label: "🆕 Novo" },
   { value: "promocao", label: "🔥 Promoção" },
   { value: "mais_vendido", label: "⭐ Mais Vendido" },
@@ -85,7 +85,7 @@ export default function ProductFormDialog({
   const [formActive, setFormActive] = useState(true);
   const [formFeatured, setFormFeatured] = useState(false);
   const [formCategoryId, setFormCategoryId] = useState<string>("none");
-  const [formTag, setFormTag] = useState("");
+  const [formTag, setFormTag] = useState("none");
   const [formImageUrl, setFormImageUrl] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -104,7 +104,7 @@ export default function ProductFormDialog({
         setFormActive(editing.is_active);
         setFormFeatured(editing.is_featured ?? false);
         setFormCategoryId(editing.category_id || "none");
-        setFormTag(editing.promotional_tag || "");
+        setFormTag(editing.promotional_tag || "none");
         setFormImageUrl(editing.image_url || null);
         fetchAddons(editing.id);
       } else {
@@ -114,7 +114,7 @@ export default function ProductFormDialog({
         setFormActive(true);
         setFormFeatured(false);
         setFormCategoryId("none");
-        setFormTag("");
+        setFormTag("none");
         setFormImageUrl(null);
         setAddons([]);
       }
@@ -258,7 +258,7 @@ export default function ProductFormDialog({
       is_active: formActive,
       is_featured: formFeatured,
       category_id: formCategoryId === "none" ? null : formCategoryId,
-      promotional_tag: formTag || null,
+      promotional_tag: formTag && formTag !== "none" ? formTag : null,
       image_url: formImageUrl,
     };
 
@@ -413,7 +413,7 @@ export default function ProductFormDialog({
               </SelectTrigger>
               <SelectContent>
                 {PROMOTIONAL_TAGS.map((tag) => (
-                  <SelectItem key={tag.value || "none"} value={tag.value || "none"}>
+                  <SelectItem key={tag.value} value={tag.value}>
                     {tag.label}
                   </SelectItem>
                 ))}
