@@ -85,7 +85,7 @@ export default function ProductFormDialog({
   const [formActive, setFormActive] = useState(true);
   const [formFeatured, setFormFeatured] = useState(false);
   const [formCategoryId, setFormCategoryId] = useState<string>("none");
-  const [formTag, setFormTag] = useState("");
+  const [formTag, setFormTag] = useState("none");
   const [formImageUrl, setFormImageUrl] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
