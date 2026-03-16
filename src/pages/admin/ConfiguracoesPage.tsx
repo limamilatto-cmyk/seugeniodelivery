@@ -553,21 +553,43 @@ export default function ConfiguracoesPage() {
               <div className="space-y-1.5">
                 {(() => {
                   const DAYS = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
-                  let schedule: Record<string, { open: string; close: string; closed: boolean }> = {};
+                  const defaultSchedule = Object.fromEntries(
+                    DAYS.map((day) => [day, { open: "08:00", close: "22:00", closed: false }])
+                  ) as Record<string, { open: string; close: string; closed: boolean }>;
+
+                  let schedule = { ...defaultSchedule };
+
                   try {
-                    schedule = JSON.parse(form.opening_hours);
+                    const parsed = form.opening_hours ? JSON.parse(form.opening_hours) : null;
+                    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+                      DAYS.forEach((day) => {
+                        const parsedDay = parsed[day];
+                        schedule[day] = {
+                          open: typeof parsedDay?.open === "string" && parsedDay.open ? parsedDay.open : defaultSchedule[day].open,
+                          close: typeof parsedDay?.close === "string" && parsedDay.close ? parsedDay.close : defaultSchedule[day].close,
+                          closed: typeof parsedDay?.closed === "boolean" ? parsedDay.closed : defaultSchedule[day].closed,
+                        };
+                      });
+                    } else if (typeof form.opening_hours === "string" && form.opening_hours.trim()) {
+                      const parts = form.opening_hours.split(" - ");
+                      DAYS.forEach((day) => {
+                        schedule[day] = {
+                          open: parts[0] || defaultSchedule[day].open,
+                          close: parts[1] || defaultSchedule[day].close,
+                          closed: false,
+                        };
+                      });
+                    }
                   } catch {
-                    // Initialize from simple string or empty
-                    const defaultTime = form.opening_hours || "08:00 - 22:00";
-                    const parts = defaultTime.split(" - ");
-                    DAYS.forEach((d) => {
-                      schedule[d] = { open: parts[0] || "08:00", close: parts[1] || "22:00", closed: false };
+                    const parts = (form.opening_hours || "08:00 - 22:00").split(" - ");
+                    DAYS.forEach((day) => {
+                      schedule[day] = {
+                        open: parts[0] || defaultSchedule[day].open,
+                        close: parts[1] || defaultSchedule[day].close,
+                        closed: false,
+                      };
                     });
                   }
-                  // Ensure all days exist
-                  DAYS.forEach((d) => {
-                    if (!schedule[d]) schedule[d] = { open: "08:00", close: "22:00", closed: false };
-                  });
 
                   const updateDay = (day: string, field: string, value: string | boolean) => {
                     const updated = { ...schedule, [day]: { ...schedule[day], [field]: value } };
