@@ -413,7 +413,7 @@ export default function ProductFormDialog({
               </SelectTrigger>
               <SelectContent>
                 {PROMOTIONAL_TAGS.map((tag) => (
-                  <SelectItem key={tag.value || "none"} value={tag.value || "none"}>
+                  <SelectItem key={tag.value} value={tag.value}>
                     {tag.label}
                   </SelectItem>
                 ))}
