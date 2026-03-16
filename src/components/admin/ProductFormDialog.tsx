@@ -114,7 +114,7 @@ export default function ProductFormDialog({
         setFormActive(true);
         setFormFeatured(false);
         setFormCategoryId("none");
-        setFormTag("");
+        setFormTag("none");
         setFormImageUrl(null);
         setAddons([]);
       }
