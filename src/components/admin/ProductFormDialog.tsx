@@ -60,7 +60,7 @@ interface ProductFormDialogProps {
 }
 
 const PROMOTIONAL_TAGS = [
-  { value: "", label: "Sem tag" },
+  { value: "none", label: "Sem tag" },
   { value: "novo", label: "🆕 Novo" },
   { value: "promocao", label: "🔥 Promoção" },
   { value: "mais_vendido", label: "⭐ Mais Vendido" },
