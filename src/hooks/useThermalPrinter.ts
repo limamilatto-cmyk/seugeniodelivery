@@ -231,12 +231,30 @@ export function useThermalPrinterInternal() {
     setState((prev) => ({ ...prev, connecting: true, error: null }));
 
     try {
-      const port = await navigator.serial.requestPort();
+      // Show known printers first in the picker, but allow "all ports" as fallback
+      let port: SerialPort;
+      try {
+        port = await navigator.serial.requestPort({ filters: SERIAL_PORT_FILTERS });
+      } catch (filterErr: any) {
+        if (filterErr.name === "NotFoundError") {
+          // User cancelled or no matching device — try without filters
+          port = await navigator.serial.requestPort();
+        } else {
+          throw filterErr;
+        }
+      }
       const info = port.getInfo();
+      
+      // Auto-detect best baud rate for known printers
+      const knownBaud = getKnownPrinterBaud(info.usbVendorId, info.usbProductId);
+      if (knownBaud && knownBaud !== baudRate) {
+        setBaudRate(knownBaud);
+      }
+      
       const success = await openPort(port);
 
       if (success) {
-        const printerName = `USB ${info.usbVendorId || ""}:${info.usbProductId || ""}`.trim();
+        const printerName = buildPrinterName(info.usbVendorId, info.usbProductId);
         setState({
           connected: true,
           connecting: false,
@@ -247,7 +265,7 @@ export function useThermalPrinterInternal() {
           },
           error: null,
         });
-        await savePrinterPreference(printerName, autoPrint);
+        await savePrinterPreference(printerName, autoPrint, knownBaud ?? baudRate);
         toast.success("Impressora conectada com sucesso!");
       } else {
         setState((prev) => ({ ...prev, connecting: false }));
@@ -313,7 +331,7 @@ export function useThermalPrinterInternal() {
         let targetPort = ports[0];
         for (const port of ports) {
           const info = port.getInfo();
-          const portName = `USB ${info.usbVendorId || ""}:${info.usbProductId || ""}`.trim();
+          const portName = buildPrinterName(info.usbVendorId, info.usbProductId);
           if (portName === savedPrinterName) {
             targetPort = port;
             break;
@@ -365,7 +383,7 @@ export function useThermalPrinterInternal() {
 
         if (success) {
           const info = targetPort.getInfo();
-          const printerName = `USB ${info.usbVendorId || ""}:${info.usbProductId || ""}`.trim();
+          const printerName = buildPrinterName(info.usbVendorId, info.usbProductId);
           setState({
             connected: true,
             connecting: false,
@@ -463,7 +481,7 @@ export function useThermalPrinterInternal() {
       const infos: PrinterInfo[] = ports.map((port) => {
         const info = port.getInfo();
         return {
-          name: `USB ${info.usbVendorId || "?"}:${info.usbProductId || "?"}`.trim(),
+          name: buildPrinterName(info.usbVendorId, info.usbProductId),
           vendorId: info.usbVendorId,
           productId: info.usbProductId,
         };
