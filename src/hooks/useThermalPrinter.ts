@@ -24,6 +24,51 @@ type BaudRate = typeof BAUD_RATES[number];
 
 export { BAUD_RATES };
 
+// Known thermal printer USB identifiers for auto-detection and friendly names
+const KNOWN_PRINTERS: Array<{ vendorId: number; productId?: number; name: string; defaultBaud: number }> = [
+  // Elgin i9 (USB)
+  { vendorId: 0x0DD4, productId: 0x0205, name: "Elgin i9", defaultBaud: 115200 },
+  { vendorId: 0x0DD4, productId: 0x0200, name: "Elgin i9", defaultBaud: 115200 },
+  { vendorId: 0x0DD4, name: "Elgin", defaultBaud: 115200 },
+  // Epson TM series
+  { vendorId: 0x04B8, name: "Epson", defaultBaud: 9600 },
+  // Bematech
+  { vendorId: 0x0B1B, name: "Bematech", defaultBaud: 115200 },
+  // Generic CH340 (common USB-Serial chip in thermal printers)
+  { vendorId: 0x1A86, name: "Impressora USB", defaultBaud: 9600 },
+];
+
+// USB filters for the serial port picker — prioritizes known printers
+const SERIAL_PORT_FILTERS = KNOWN_PRINTERS
+  .filter((p) => p.productId)
+  .map((p) => ({ usbVendorId: p.vendorId, usbProductId: p.productId! }));
+
+function getKnownPrinterName(vendorId?: number, productId?: number): string | null {
+  if (!vendorId) return null;
+  // Try exact match first
+  const exact = KNOWN_PRINTERS.find((p) => p.vendorId === vendorId && p.productId === productId);
+  if (exact) return exact.name;
+  // Try vendor-only match
+  const vendor = KNOWN_PRINTERS.find((p) => p.vendorId === vendorId && !p.productId);
+  if (vendor) return vendor.name;
+  return null;
+}
+
+function getKnownPrinterBaud(vendorId?: number, productId?: number): number | null {
+  if (!vendorId) return null;
+  const exact = KNOWN_PRINTERS.find((p) => p.vendorId === vendorId && p.productId === productId);
+  if (exact) return exact.defaultBaud;
+  const vendor = KNOWN_PRINTERS.find((p) => p.vendorId === vendorId && !p.productId);
+  if (vendor) return vendor.defaultBaud;
+  return null;
+}
+
+function buildPrinterName(vendorId?: number, productId?: number): string {
+  const known = getKnownPrinterName(vendorId, productId);
+  if (known) return known;
+  return `USB ${vendorId || "?"}:${productId || "?"}`;
+}
+
 export function useThermalPrinterInternal() {
   const { store } = useCurrentStore();
   const portRef = useRef<SerialPort | null>(null);
