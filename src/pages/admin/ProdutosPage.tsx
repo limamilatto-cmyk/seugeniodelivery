@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { AdminPageSkeleton } from "@/components/admin/AdminSkeletons";
 import { useOutletContext } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
