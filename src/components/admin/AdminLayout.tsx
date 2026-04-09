@@ -1,5 +1,6 @@
 import { Navigate, Outlet, Link, useLocation, useNavigate } from "react-router-dom";
 import { WhatsAppFab } from "@/components/WhatsAppFab";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AdminSidebar } from "./AdminSidebar";
 import { PrinterStatus } from "./PrinterStatus";
