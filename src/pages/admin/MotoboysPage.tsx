@@ -382,11 +382,7 @@ export default function MotoboysPage() {
       {/* Motoboys list with collapsible orders */}
       <div className="space-y-3">
         {loading ? (
-          <Card>
-            <CardContent className="py-8 text-center text-muted-foreground">
-              Carregando...
-            </CardContent>
-          </Card>
+          <ListItemsSkeleton items={3} />
         ) : motoboys.length === 0 ? (
           <Card>
             <CardContent className="py-8 text-center text-muted-foreground">

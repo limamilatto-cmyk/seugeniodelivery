@@ -420,11 +420,7 @@ export default function MesasPage() {
   const occupiedTables = tables.filter((t) => t.status === "occupied").length;
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center py-12">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-      </div>
-    );
+    return <GridCardsSkeleton cards={8} />;
   }
 
   return (
