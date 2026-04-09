@@ -130,7 +130,7 @@ export default function MesasPage() {
   const fetchCalls = useCallback(async () => {
     if (!store) return;
     const { data } = await supabase
-      .from("table_calls" as any)
+      .from("table_calls")
       .select("*")
       .eq("store_id", store.id)
       .eq("status", "pending")
@@ -141,14 +141,14 @@ export default function MesasPage() {
   useEffect(() => { fetchCalls(); }, [fetchCalls]);
 
   const handleDismissCall = async (callId: string) => {
-    await supabase.from("table_calls" as any).update({ status: "answered" }).eq("id", callId);
+    await supabase.from("table_calls").update({ status: "answered" }).eq("id", callId);
     setTableCalls((prev) => prev.filter((c) => c.id !== callId));
   };
 
   const handleDismissAllCalls = async () => {
     if (tableCalls.length === 0) return;
     const ids = tableCalls.map((c) => c.id);
-    await supabase.from("table_calls" as any).update({ status: "answered" }).in("id", ids);
+    await supabase.from("table_calls").update({ status: "answered" }).in("id", ids);
     setTableCalls([]);
   };
 
