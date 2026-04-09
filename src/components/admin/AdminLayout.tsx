@@ -135,9 +135,11 @@ export function AdminLayout() {
             </div>
           </header>
           <div className="p-6">
-            <PageTransition>
-              <Outlet context={{ store }} />
-            </PageTransition>
+            <ErrorBoundary>
+              <PageTransition>
+                <Outlet context={{ store }} />
+              </PageTransition>
+            </ErrorBoundary>
           </div>
         </main>
       </div>
