@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { OrdersPageSkeleton } from "@/components/admin/AdminSkeletons";
 import { useOutletContext } from "react-router-dom";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
