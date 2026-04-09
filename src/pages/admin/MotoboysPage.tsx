@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { ListItemsSkeleton } from "@/components/admin/AdminSkeletons";
 import { useOutletContext } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -382,11 +383,7 @@ export default function MotoboysPage() {
       {/* Motoboys list with collapsible orders */}
       <div className="space-y-3">
         {loading ? (
-          <Card>
-            <CardContent className="py-8 text-center text-muted-foreground">
-              Carregando...
-            </CardContent>
-          </Card>
+          <ListItemsSkeleton items={3} />
         ) : motoboys.length === 0 ? (
           <Card>
             <CardContent className="py-8 text-center text-muted-foreground">
