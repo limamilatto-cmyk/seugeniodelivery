@@ -22,6 +22,7 @@ import {
   Shield,
   LogOut,
   UtensilsCrossed,
+  ChevronDown,
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import logoSeuGenio from "@/assets/logo-seu-genio.png";
@@ -33,6 +34,8 @@ import { useLowStockIngredients } from "@/hooks/useLowStockIngredients";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { useState } from "react";
 import {
   Sidebar,
   SidebarContent,
@@ -92,39 +95,49 @@ interface SidebarItemDef {
 interface SidebarSectionProps {
   label: string;
   items: SidebarItemDef[];
+  defaultOpen?: boolean;
 }
 
-function SidebarSection({ label, items }: SidebarSectionProps) {
+function SidebarSection({ label, items, defaultOpen = true }: SidebarSectionProps) {
+  const [open, setOpen] = useState(defaultOpen);
+
   return (
-    <SidebarGroup>
-      <SidebarGroupLabel className="text-sidebar-foreground/50 text-xs uppercase tracking-wider">
-        {label}
-      </SidebarGroupLabel>
-      <SidebarGroupContent>
-        <SidebarMenu>
-          {items.map((item) => (
-            <SidebarMenuItem key={item.title}>
-              <SidebarMenuButton asChild>
-                <NavLink
-                  to={item.url}
-                  end={item.url === "/admin"}
-                  className="group flex items-center gap-3 rounded-lg px-3 py-2 text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                  activeClassName="bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary hover:text-sidebar-primary-foreground"
-                >
-                  <item.icon className={`h-4 w-4 shrink-0 ${item.color} transition-transform duration-200 group-hover:scale-125`} />
-                  <span className="flex-1">{item.title}</span>
-                  {item.badge !== undefined && item.badge > 0 && (
-                    <Badge className="ml-auto h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-[10px] font-bold text-destructive-foreground animate-scale-in">
-                      {item.badge > 99 ? "99+" : item.badge}
-                    </Badge>
-                  )}
-                </NavLink>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          ))}
-        </SidebarMenu>
-      </SidebarGroupContent>
-    </SidebarGroup>
+    <Collapsible open={open} onOpenChange={setOpen}>
+      <SidebarGroup>
+        <CollapsibleTrigger className="flex w-full items-center justify-between px-3 py-1.5 group cursor-pointer">
+          <span className="text-sidebar-foreground/50 text-xs uppercase tracking-wider font-medium">
+            {label}
+          </span>
+          <ChevronDown className={`h-3.5 w-3.5 text-sidebar-foreground/40 transition-transform duration-200 ${open ? "" : "-rotate-90"}`} />
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {items.map((item) => (
+                <SidebarMenuItem key={item.title}>
+                  <SidebarMenuButton asChild>
+                    <NavLink
+                      to={item.url}
+                      end={item.url === "/admin"}
+                      className="group flex items-center gap-3 rounded-lg px-3 py-2 text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                      activeClassName="bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary hover:text-sidebar-primary-foreground"
+                    >
+                      <item.icon className={`h-4 w-4 shrink-0 ${item.color} transition-transform duration-200 group-hover:scale-125`} />
+                      <span className="flex-1">{item.title}</span>
+                      {item.badge !== undefined && item.badge > 0 && (
+                        <Badge className="ml-auto h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-[10px] font-bold text-destructive-foreground animate-scale-in">
+                          {item.badge > 99 ? "99+" : item.badge}
+                        </Badge>
+                      )}
+                    </NavLink>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </CollapsibleContent>
+      </SidebarGroup>
+    </Collapsible>
   );
 }
 
