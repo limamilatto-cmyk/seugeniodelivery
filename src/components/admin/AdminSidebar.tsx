@@ -105,12 +105,41 @@ function SidebarSection({ label, items, defaultOpen = true }: SidebarSectionProp
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
       <SidebarGroup>
-        <CollapsibleTrigger className="flex w-full items-center justify-between px-3 py-1.5 group cursor-pointer">
-          <span className="text-sidebar-foreground/50 text-xs uppercase tracking-wider font-medium">
-            {label}
-          </span>
-          <ChevronDown className={`h-3.5 w-3.5 text-sidebar-foreground/40 transition-transform duration-200 ${open ? "" : "-rotate-90"}`} />
-        </CollapsibleTrigger>
+        <div className="relative">
+          <HoverCard openDelay={200} closeDelay={300}>
+            <HoverCardTrigger asChild>
+              <CollapsibleTrigger className="flex w-full items-center justify-between px-3 py-1.5 group cursor-pointer">
+                <span className="text-sidebar-foreground/50 text-xs uppercase tracking-wider font-medium">
+                  {label}
+                </span>
+                <ChevronDown className={`h-3.5 w-3.5 text-sidebar-foreground/40 transition-transform duration-200 ${open ? "" : "-rotate-90"}`} />
+              </CollapsibleTrigger>
+            </HoverCardTrigger>
+            {!open && (
+              <HoverCardContent side="right" align="start" sideOffset={8} className="w-48 p-1.5">
+                <div className="flex flex-col gap-0.5">
+                  {items.map((item) => (
+                    <NavLink
+                      key={item.title}
+                      to={item.url}
+                      end={item.url === "/admin"}
+                      className="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-foreground/70 transition-colors hover:bg-accent hover:text-accent-foreground"
+                      activeClassName="bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground"
+                    >
+                      <item.icon className={`h-3.5 w-3.5 shrink-0 ${item.color}`} />
+                      <span>{item.title}</span>
+                      {item.badge !== undefined && item.badge > 0 && (
+                        <Badge className="ml-auto h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[9px] font-bold text-destructive-foreground">
+                          {item.badge > 99 ? "99+" : item.badge}
+                        </Badge>
+                      )}
+                    </NavLink>
+                  ))}
+                </div>
+              </HoverCardContent>
+            )}
+          </HoverCard>
+        </div>
         <CollapsibleContent>
           <SidebarGroupContent>
             <SidebarMenu>
