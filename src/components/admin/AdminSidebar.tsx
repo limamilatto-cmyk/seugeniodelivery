@@ -18,11 +18,11 @@ import {
   Star,
   Plug,
   Settings,
-  Store,
   Shield,
   LogOut,
   UtensilsCrossed,
   ChevronDown,
+  Store,
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import logoSeuGenio from "@/assets/logo-seu-genio.png";
@@ -51,38 +51,38 @@ import {
 } from "@/components/ui/sidebar";
 
 const mainItems = [
-  { title: "Dashboard", url: "/admin", icon: LayoutDashboard, color: "text-blue-500" },
-  { title: "PDV", url: "/admin/pdv", icon: ShoppingBag, color: "text-orange-500" },
-  { title: "Pedidos", url: "/admin/pedidos", icon: ClipboardList, color: "text-emerald-500" },
-  { title: "Mesas", url: "/admin/mesas", icon: UtensilsCrossed, color: "text-amber-500" },
-  { title: "Produtos", url: "/admin/produtos", icon: Package, color: "text-violet-500" },
-  { title: "Categorias", url: "/admin/categorias", icon: LayoutList, color: "text-pink-500" },
+  { title: "Dashboard", url: "/admin", icon: LayoutDashboard, color: "text-blue-400" },
+  { title: "PDV", url: "/admin/pdv", icon: ShoppingBag, color: "text-orange-400" },
+  { title: "Pedidos", url: "/admin/pedidos", icon: ClipboardList, color: "text-emerald-400" },
+  { title: "Mesas", url: "/admin/mesas", icon: UtensilsCrossed, color: "text-amber-400" },
+  { title: "Produtos", url: "/admin/produtos", icon: Package, color: "text-violet-400" },
+  { title: "Categorias", url: "/admin/categorias", icon: LayoutList, color: "text-pink-400" },
 ];
 
 const managementItems = [
-  { title: "Estoque", url: "/admin/estoque", icon: Warehouse, color: "text-amber-600" },
+  { title: "Estoque", url: "/admin/estoque", icon: Warehouse, color: "text-amber-500" },
   { title: "Ingredientes", url: "/admin/ingredientes", icon: Utensils, color: "text-red-400" },
-  { title: "Financeiro", url: "/admin/financeiro", icon: DollarSign, color: "text-green-500" },
-  { title: "Caixa", url: "/admin/caixa", icon: Calculator, color: "text-cyan-500" },
-  { title: "Pagamentos", url: "/admin/pagamentos", icon: CreditCard, color: "text-indigo-500" },
+  { title: "Financeiro", url: "/admin/financeiro", icon: DollarSign, color: "text-green-400" },
+  { title: "Caixa", url: "/admin/caixa", icon: Calculator, color: "text-cyan-400" },
+  { title: "Pagamentos", url: "/admin/pagamentos", icon: CreditCard, color: "text-indigo-400" },
 ];
 
 const deliveryItems = [
-  { title: "Taxas de Entrega", url: "/admin/taxas", icon: Truck, color: "text-sky-500" },
-  { title: "Motoboys", url: "/admin/motoboys", icon: Bike, color: "text-lime-500" },
+  { title: "Taxas de Entrega", url: "/admin/taxas", icon: Truck, color: "text-sky-400" },
+  { title: "Motoboys", url: "/admin/motoboys", icon: Bike, color: "text-lime-400" },
 ];
 
 const growthItems = [
-  { title: "Cupons", url: "/admin/cupons", icon: Ticket, color: "text-yellow-500" },
-  { title: "Fidelidade", url: "/admin/fidelidade", icon: Heart, color: "text-rose-500" },
-  { title: "Marketing", url: "/admin/marketing", icon: Megaphone, color: "text-fuchsia-500" },
-  { title: "Relatórios", url: "/admin/relatorios", icon: BarChart3, color: "text-teal-500" },
-  { title: "Avaliações", url: "/admin/avaliacoes", icon: Star, color: "text-amber-400" },
+  { title: "Cupons", url: "/admin/cupons", icon: Ticket, color: "text-yellow-400" },
+  { title: "Fidelidade", url: "/admin/fidelidade", icon: Heart, color: "text-rose-400" },
+  { title: "Marketing", url: "/admin/marketing", icon: Megaphone, color: "text-fuchsia-400" },
+  { title: "Relatórios", url: "/admin/relatorios", icon: BarChart3, color: "text-teal-400" },
+  { title: "Avaliações", url: "/admin/avaliacoes", icon: Star, color: "text-amber-300" },
 ];
 
 const systemItems = [
-  { title: "Integrações", url: "/admin/integracoes", icon: Plug, color: "text-slate-500" },
-  { title: "Configurações", url: "/admin/configuracoes", icon: Settings, color: "text-gray-500" },
+  { title: "Integrações", url: "/admin/integracoes", icon: Plug, color: "text-slate-400" },
+  { title: "Configurações", url: "/admin/configuracoes", icon: Settings, color: "text-gray-400" },
 ];
 
 interface SidebarItemDef {
@@ -109,22 +109,22 @@ function SidebarSection({ label, items, defaultOpen = true }: SidebarSectionProp
           <HoverCard openDelay={200} closeDelay={300}>
             <HoverCardTrigger asChild>
               <CollapsibleTrigger className="flex w-full items-center justify-between px-3 py-1.5 group cursor-pointer">
-                <span className="text-sidebar-foreground/50 text-xs uppercase tracking-wider font-medium">
+                <span className="text-[10px] uppercase tracking-[0.15em] font-semibold text-sidebar-foreground/40">
                   {label}
                 </span>
-                <ChevronDown className={`h-3.5 w-3.5 text-sidebar-foreground/40 transition-transform duration-200 ${open ? "" : "-rotate-90"}`} />
+                <ChevronDown className={`h-3 w-3 text-sidebar-foreground/30 transition-transform duration-200 ${open ? "" : "-rotate-90"}`} />
               </CollapsibleTrigger>
             </HoverCardTrigger>
             {!open && (
-              <HoverCardContent side="right" align="start" sideOffset={8} className="w-48 p-1.5">
+              <HoverCardContent side="right" align="start" sideOffset={8} className="w-48 p-1.5 border-sidebar-border bg-sidebar-background">
                 <div className="flex flex-col gap-0.5">
                   {items.map((item) => (
                     <NavLink
                       key={item.title}
                       to={item.url}
                       end={item.url === "/admin"}
-                      className="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-foreground/70 transition-colors hover:bg-accent hover:text-accent-foreground"
-                      activeClassName="bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground"
+                      className="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                      activeClassName="bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary hover:text-sidebar-primary-foreground"
                     >
                       <item.icon className={`h-3.5 w-3.5 shrink-0 ${item.color}`} />
                       <span>{item.title}</span>
@@ -149,11 +149,13 @@ function SidebarSection({ label, items, defaultOpen = true }: SidebarSectionProp
                     <NavLink
                       to={item.url}
                       end={item.url === "/admin"}
-                      className="group flex items-center gap-3 rounded-lg px-3 py-2 text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                      activeClassName="bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary hover:text-sidebar-primary-foreground"
+                      className="group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sidebar-foreground/60 transition-all duration-200 hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                      activeClassName="bg-sidebar-primary/15 text-sidebar-primary-foreground before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:h-5 before:w-[3px] before:rounded-r-full before:bg-sidebar-primary hover:bg-sidebar-primary/20 hover:text-sidebar-primary-foreground"
                     >
-                      <item.icon className={`h-4 w-4 shrink-0 ${item.color} transition-transform duration-200 group-hover:scale-125`} />
-                      <span className="flex-1">{item.title}</span>
+                      <span className="flex h-7 w-7 items-center justify-center rounded-md bg-sidebar-foreground/5 transition-colors group-hover:bg-sidebar-foreground/10">
+                        <item.icon className={`h-3.5 w-3.5 shrink-0 ${item.color}`} />
+                      </span>
+                      <span className="flex-1 text-sm">{item.title}</span>
                       {item.badge !== undefined && item.badge > 0 && (
                         <Badge className="ml-auto h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-[10px] font-bold text-destructive-foreground animate-scale-in">
                           {item.badge > 99 ? "99+" : item.badge}
@@ -205,12 +207,14 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
 
   return (
     <Sidebar className="border-r border-sidebar-border">
-      <SidebarHeader className="p-4">
-        <NavLink to="/admin" className="flex items-center gap-2">
-          <img src={logoSeuGenio} alt="Seu Genio" className="h-9 w-9 rounded-lg object-contain" />
+      <SidebarHeader className="p-4 pb-6">
+        <NavLink to="/admin" className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sidebar-primary/20 shadow-lg shadow-sidebar-primary/10">
+            <img src={logoSeuGenio} alt="Seu Genio" className="h-7 w-7 rounded-md object-contain" />
+          </div>
           <div>
-            <h1 className="font-display text-lg font-bold text-sidebar-foreground">{storeName || "DeliveryApp"}</h1>
-            <p className="text-xs text-sidebar-foreground/50">Painel Admin</p>
+            <h1 className="font-display text-sm font-bold text-sidebar-foreground">{storeName || "DeliveryApp"}</h1>
+            <p className="text-[10px] text-sidebar-foreground/40 font-medium">Painel Administrativo</p>
           </div>
         </NavLink>
       </SidebarHeader>
@@ -224,7 +228,7 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
 
         {isAdmin && (
           <SidebarGroup>
-            <SidebarGroupLabel className="text-sidebar-foreground/50 text-xs uppercase tracking-wider">
+            <SidebarGroupLabel className="text-[10px] uppercase tracking-[0.15em] font-semibold text-sidebar-foreground/40">
               Super Admin
             </SidebarGroupLabel>
             <SidebarGroupContent>
@@ -233,10 +237,12 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
                   <SidebarMenuButton asChild>
                     <a
                       href="/superadmin"
-                      className="flex items-center gap-3 rounded-lg px-3 py-2 text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                      className="group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sidebar-foreground/60 transition-all duration-200 hover:bg-sidebar-accent hover:text-sidebar-foreground"
                     >
-                      <Shield className="h-4 w-4 shrink-0" />
-                      <span>Painel Super Admin</span>
+                      <span className="flex h-7 w-7 items-center justify-center rounded-md bg-sidebar-foreground/5">
+                        <Shield className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                      </span>
+                      <span className="text-sm">Painel Super Admin</span>
                     </a>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -246,15 +252,23 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
         )}
       </SidebarContent>
 
-      <SidebarFooter className="p-2">
+      <SidebarFooter className="border-t border-sidebar-border p-3">
+        <div className="flex items-center gap-3 rounded-lg px-2 py-1.5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sidebar-foreground/10">
+            <Store className="h-4 w-4 text-sidebar-foreground/60" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-xs font-medium text-sidebar-foreground/80 truncate">{storeName || "Minha Loja"}</p>
+          </div>
+        </div>
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
               onClick={handleLogout}
-              className="flex items-center gap-3 rounded-lg px-3 py-2 text-sidebar-foreground/70 transition-colors hover:bg-destructive/10 hover:text-destructive"
+              className="flex items-center gap-3 rounded-lg px-3 py-2 text-sidebar-foreground/50 transition-colors hover:bg-red-500/10 hover:text-red-400"
             >
               <LogOut className="h-4 w-4 shrink-0" />
-              <span>Sair</span>
+              <span className="text-sm">Sair</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
