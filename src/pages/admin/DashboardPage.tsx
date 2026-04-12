@@ -30,6 +30,20 @@ interface TopProduct {
   revenue: number;
 }
 
+const STAT_CARD_STYLES = [
+  { gradient: "from-blue-500/15 to-blue-600/5", iconBg: "bg-blue-500", icon: ClipboardList },
+  { gradient: "from-emerald-500/15 to-emerald-600/5", iconBg: "bg-emerald-500", icon: TrendingUp },
+  { gradient: "from-violet-500/15 to-violet-600/5", iconBg: "bg-violet-500", icon: Package },
+  { gradient: "from-amber-500/15 to-amber-600/5", iconBg: "bg-amber-500", icon: Users },
+];
+
+function getGreeting() {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Bom dia";
+  if (hour < 18) return "Boa tarde";
+  return "Boa noite";
+}
+
 export default function DashboardPage() {
   const { store } = useOutletContext<{ store: CurrentStore | null }>();
   const [stats, setStats] = useState<DashboardStats>({
@@ -41,6 +55,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [recentOrders, setRecentOrders] = useState<RecentOrder[]>([]);
   const [topProducts, setTopProducts] = useState<TopProduct[]>([]);
+
   useEffect(() => {
     if (!store) {
       setLoading(false);
@@ -84,7 +99,6 @@ export default function DashboardPage() {
       const todayOrders = todayOrdersRes.data || [];
       const revenueToday = todayOrders.reduce((sum, o) => sum + Number(o.total || 0), 0);
 
-      // Aggregate top products from order items
       const productMap = new Map<string, { emoji: string; qty: number; revenue: number }>();
       for (const row of allOrdersItemsRes.data || []) {
         const items = Array.isArray(row.items) ? row.items : [];
@@ -129,57 +143,70 @@ export default function DashboardPage() {
   };
 
   const STATUS_COLORS: Record<string, string> = {
-    novo: "bg-blue-100 text-blue-800", preparando: "bg-yellow-100 text-yellow-800",
-    saiu_entrega: "bg-primary/10 text-primary", entregue: "bg-green-100 text-green-800",
-    cancelado: "bg-destructive/10 text-destructive", finalizado: "bg-green-100 text-green-800",
+    novo: "bg-blue-100 text-blue-800 border-blue-200",
+    preparando: "bg-yellow-100 text-yellow-800 border-yellow-200",
+    saiu_entrega: "bg-primary/10 text-primary border-primary/20",
+    entregue: "bg-green-100 text-green-800 border-green-200",
+    cancelado: "bg-destructive/10 text-destructive border-destructive/20",
+    finalizado: "bg-green-100 text-green-800 border-green-200",
   };
 
   const statCards = [
-    { label: "Pedidos Hoje", value: String(stats.ordersToday), icon: ClipboardList },
-    { label: "Faturamento Hoje", value: formatCurrency(stats.revenueToday), icon: TrendingUp },
-    { label: "Produtos Ativos", value: String(stats.activeProducts), icon: Package },
-    { label: "Total de Pedidos", value: String(stats.totalOrders), icon: Users },
+    { label: "Pedidos Hoje", value: String(stats.ordersToday), styleIdx: 0 },
+    { label: "Faturamento Hoje", value: formatCurrency(stats.revenueToday), styleIdx: 1 },
+    { label: "Produtos Ativos", value: String(stats.activeProducts), styleIdx: 2 },
+    { label: "Total de Pedidos", value: String(stats.totalOrders), styleIdx: 3 },
   ];
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-3xl font-bold">Dashboard</h1>
-        <p className="text-muted-foreground">Visão geral do seu negócio</p>
+        <h1 className="font-display text-2xl font-bold text-foreground">
+          {getGreeting()}{store?.name ? `, ${store.name}` : ""} 👋
+        </h1>
+        <p className="text-sm text-muted-foreground mt-1">Aqui está o resumo do seu negócio</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {statCards.map((stat) => (
-          <Card key={stat.label}>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">{stat.label}</CardTitle>
-              <stat.icon className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold font-display">
-                {loading ? (
-                  <div className="h-8 w-20 animate-pulse rounded bg-muted" />
-                ) : (
-                  stat.value
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+        {statCards.map((stat) => {
+          const style = STAT_CARD_STYLES[stat.styleIdx];
+          return (
+            <Card key={stat.label} className={`relative overflow-hidden border-0 bg-gradient-to-br ${style.gradient} shadow-sm transition-all duration-300 hover:shadow-md hover:-translate-y-0.5`}>
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-sm font-medium text-muted-foreground">{stat.label}</CardTitle>
+                <div className={`flex h-9 w-9 items-center justify-center rounded-xl ${style.iconBg} shadow-lg`}>
+                  <style.icon className="h-4 w-4 text-white" />
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold font-display text-foreground">
+                  {loading ? (
+                    <div className="h-8 w-20 animate-pulse rounded bg-muted" />
+                  ) : (
+                    stat.value
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="font-display">Pedidos Recentes</CardTitle>
+        <Card className="border shadow-sm">
+          <CardHeader className="pb-3">
+            <div className="flex items-center justify-between">
+              <CardTitle className="font-display text-base">Pedidos Recentes</CardTitle>
+              <Badge variant="secondary" className="text-[10px] font-medium">{recentOrders.length} últimos</Badge>
+            </div>
           </CardHeader>
           <CardContent>
             {recentOrders.length === 0 ? (
-              <p className="text-muted-foreground">Nenhum pedido recente</p>
+              <p className="text-muted-foreground text-sm py-8 text-center">Nenhum pedido recente</p>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-1">
                 {recentOrders.map((order) => (
-                  <div key={order.id} className="flex items-center justify-between border-b pb-2 last:border-0 last:pb-0">
+                  <div key={order.id} className="flex items-center justify-between rounded-lg px-3 py-2.5 transition-colors hover:bg-muted/50">
                     <div className="space-y-0.5">
                       <p className="text-sm font-medium">#{order.order_number} — {order.customer_name}</p>
                       <p className="text-xs text-muted-foreground">
@@ -187,10 +214,10 @@ export default function DashboardPage() {
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Badge variant="secondary" className={`text-xs ${STATUS_COLORS[order.status] || ""}`}>
+                      <Badge variant="outline" className={`text-[10px] border ${STATUS_COLORS[order.status] || ""}`}>
                         {STATUS_LABELS[order.status] || order.status}
                       </Badge>
-                      <span className="text-sm font-semibold">{formatCurrency(Number(order.total))}</span>
+                      <span className="text-sm font-semibold min-w-[70px] text-right">{formatCurrency(Number(order.total))}</span>
                     </div>
                   </div>
                 ))}
@@ -198,19 +225,22 @@ export default function DashboardPage() {
             )}
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle className="font-display">Produtos Mais Vendidos</CardTitle>
+        <Card className="border shadow-sm">
+          <CardHeader className="pb-3">
+            <div className="flex items-center justify-between">
+              <CardTitle className="font-display text-base">Produtos Mais Vendidos</CardTitle>
+              <Badge variant="secondary" className="text-[10px] font-medium">Top {topProducts.length}</Badge>
+            </div>
           </CardHeader>
           <CardContent>
             {topProducts.length === 0 ? (
-              <p className="text-muted-foreground">Sem dados disponíveis</p>
+              <p className="text-muted-foreground text-sm py-8 text-center">Sem dados disponíveis</p>
             ) : (
-              <div className="space-y-3">
-                {topProducts.map((product, i) => (
-                  <div key={product.name} className="flex items-center justify-between border-b pb-2 last:border-0 last:pb-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-lg">{product.emoji}</span>
+              <div className="space-y-1">
+                {topProducts.map((product) => (
+                  <div key={product.name} className="flex items-center justify-between rounded-lg px-3 py-2.5 transition-colors hover:bg-muted/50">
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-muted text-lg">{product.emoji}</span>
                       <div>
                         <p className="text-sm font-medium">{product.name}</p>
                         <p className="text-xs text-muted-foreground">{product.qty} vendido{product.qty !== 1 ? "s" : ""}</p>
