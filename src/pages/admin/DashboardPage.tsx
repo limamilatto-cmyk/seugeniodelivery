@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
-import { ClipboardList, TrendingUp, Package, Users, ArrowUpRight, ArrowDownRight } from "lucide-react";
+import { ClipboardList, TrendingUp, Package, Users } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
@@ -237,7 +237,7 @@ export default function DashboardPage() {
               <p className="text-muted-foreground text-sm py-8 text-center">Sem dados disponíveis</p>
             ) : (
               <div className="space-y-1">
-                {topProducts.map((product, i) => (
+                {topProducts.map((product) => (
                   <div key={product.name} className="flex items-center justify-between rounded-lg px-3 py-2.5 transition-colors hover:bg-muted/50">
                     <div className="flex items-center gap-3">
                       <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-muted text-lg">{product.emoji}</span>
