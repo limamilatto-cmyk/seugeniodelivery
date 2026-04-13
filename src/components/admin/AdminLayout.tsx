@@ -84,7 +84,7 @@ export function AdminLayout() {
     <SidebarProvider>
       <div className="flex min-h-screen w-full">
         <AdminSidebar storeName={store?.name} />
-        <main className="flex-1 overflow-auto bg-muted/30">
+        <main className="flex-1 overflow-auto bg-gradient-to-br from-background via-background to-muted/40">
           {isOverride && (
             <div className="flex items-center justify-between bg-primary px-4 py-2 text-primary-foreground">
               <div className="flex items-center gap-2 text-sm">
@@ -104,17 +104,17 @@ export function AdminLayout() {
               </Button>
             </div>
           )}
-          <header className="sticky top-0 z-10 flex h-16 items-center gap-4 bg-background/95 px-6 backdrop-blur-md shadow-sm">
+          <header className="sticky top-0 z-10 flex h-14 items-center gap-4 border-b border-border/50 bg-background/80 px-6 backdrop-blur-xl">
             <SidebarTrigger />
             
             <div className="flex items-center gap-2">
-              <h2 className="text-lg font-semibold font-display text-foreground">{currentPageTitle}</h2>
+              <h2 className="text-[15px] font-semibold font-display text-foreground tracking-tight">{currentPageTitle}</h2>
             </div>
 
             {pendingCalls.length > 0 && (
               <button
                 onClick={() => navigate("/admin/mesas")}
-                className="flex items-center gap-2 rounded-full bg-destructive/10 border border-destructive/20 px-3 py-1.5 text-xs font-semibold text-destructive animate-pulse"
+                className="flex items-center gap-2 rounded-lg bg-destructive/10 border border-destructive/20 px-3 py-1.5 text-xs font-semibold text-destructive animate-pulse"
               >
                 {pendingCalls[0].type === "payment" ? (
                   <CreditCard className="h-3.5 w-3.5" />
@@ -129,7 +129,7 @@ export function AdminLayout() {
             {lowStockCount > 0 && (
               <button
                 onClick={() => navigate("/admin/ingredientes")}
-                className="flex items-center gap-2 rounded-full bg-warning/10 border border-warning/20 px-3 py-1.5 text-xs font-semibold text-warning"
+                className="flex items-center gap-2 rounded-lg bg-warning/10 border border-warning/20 px-3 py-1.5 text-xs font-semibold text-warning"
               >
                 <AlertTriangle className="h-3.5 w-3.5" />
                 {outOfStock.length > 0
@@ -138,25 +138,25 @@ export function AdminLayout() {
               </button>
             )}
 
-            <div className="ml-auto flex items-center gap-4">
+            <div className="ml-auto flex items-center gap-3">
               <PrinterStatus />
               {store && (
                 <>
-                  <div className="flex items-center gap-2.5 rounded-full bg-muted/80 px-3 py-1.5">
+                  <div className="flex items-center gap-2 rounded-lg bg-muted/60 px-3 py-1.5 border border-border/50">
                     <span className={`h-2 w-2 rounded-full ${store.is_active ? "bg-emerald-500 animate-pulse-dot" : "bg-muted-foreground/40"}`} />
                     <Switch
                       checked={store.is_active}
                       onCheckedChange={toggleStoreActive}
-                      className="scale-90"
+                      className="scale-[0.85]"
                     />
                     <span className={`text-xs font-medium ${store.is_active ? "text-emerald-600" : "text-muted-foreground"}`}>
                       {store.is_active ? "Aberta" : "Fechada"}
                     </span>
                   </div>
-                  <Button variant="outline" size="sm" className="h-9 rounded-lg shadow-sm" asChild>
+                  <Button variant="outline" size="sm" className="h-8 rounded-lg text-xs shadow-none border-border/60" asChild>
                     <Link to={`/${store.slug}`} target="_blank">
-                      <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
-                      Ver Cardápio
+                      <ExternalLink className="mr-1.5 h-3 w-3" />
+                      Cardápio
                     </Link>
                   </Button>
                 </>
