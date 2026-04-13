@@ -451,6 +451,81 @@ export function useThermalPrinterInternal() {
     return writeToPort(data);
   }, [state.connected, writeToPort, getReceiptOptions]);
 
+  // ═══ Auto-print: listen for new orders via Realtime ═══
+  const autoPrintRef = useRef(autoPrint);
+  const connectedRef = useRef(state.connected);
+  const printOrderRef = useRef(printOrder);
+  const getReceiptOptionsRef = useRef(getReceiptOptions);
+
+  useEffect(() => { autoPrintRef.current = autoPrint; }, [autoPrint]);
+  useEffect(() => { connectedRef.current = state.connected; }, [state.connected]);
+  useEffect(() => { printOrderRef.current = printOrder; }, [printOrder]);
+  useEffect(() => { getReceiptOptionsRef.current = getReceiptOptions; }, [getReceiptOptions]);
+
+  useEffect(() => {
+    if (!store?.id) return;
+
+    const channel = supabase
+      .channel("auto-print-orders")
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "store_orders",
+          filter: `store_id=eq.${store.id}`,
+        },
+        async (payload) => {
+          if (!autoPrintRef.current || !connectedRef.current) return;
+
+          const row = payload.new as any;
+          console.log(`[AutoPrint] Novo pedido #${row.order_number} detectado, imprimindo...`);
+
+          // Parse items from JSON
+          let items: any[] = [];
+          try {
+            items = typeof row.items === "string" ? JSON.parse(row.items) : (row.items || []);
+          } catch { items = []; }
+
+          const receiptOrder: ReceiptOrder = {
+            orderNumber: row.order_number,
+            customerName: row.customer_name || "Cliente",
+            customerPhone: row.customer_phone || undefined,
+            customerAddress: row.customer_address || undefined,
+            items: items.map((it: any) => ({
+              name: it.name || it.product_name || "Item",
+              qty: it.qty || it.quantity || 1,
+              price: it.price || 0,
+              notes: it.notes || it.obs || undefined,
+              extras: it.extras || it.addons || [],
+            })),
+            subtotal: row.subtotal || 0,
+            deliveryFee: row.delivery_fee || 0,
+            discount: row.discount || 0,
+            total: row.total || 0,
+            paymentMethod: row.payment_method || undefined,
+            notes: row.notes || undefined,
+            origin: row.origin || "loja",
+            storeName: store.name,
+            createdAt: row.created_at,
+            isDelivery: row.origin !== "pdv" && !row.table_id,
+          };
+
+          const success = await printOrderRef.current(receiptOrder);
+          if (success) {
+            toast.success(`Pedido #${row.order_number} impresso automaticamente!`);
+          } else {
+            toast.error(`Falha ao imprimir pedido #${row.order_number} automaticamente`);
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [store?.id]);
+
   // Change baud rate
   const changeBaudRate = useCallback(
     async (newRate: number) => {
