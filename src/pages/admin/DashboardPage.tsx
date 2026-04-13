@@ -31,10 +31,10 @@ interface TopProduct {
 }
 
 const STAT_CARD_STYLES = [
-  { gradient: "from-blue-500/15 to-blue-600/5", iconBg: "bg-blue-500", icon: ClipboardList },
-  { gradient: "from-emerald-500/15 to-emerald-600/5", iconBg: "bg-emerald-500", icon: TrendingUp },
-  { gradient: "from-violet-500/15 to-violet-600/5", iconBg: "bg-violet-500", icon: Package },
-  { gradient: "from-amber-500/15 to-amber-600/5", iconBg: "bg-amber-500", icon: Users },
+  { gradient: "from-blue-500/10 via-blue-500/5 to-transparent", iconBg: "bg-gradient-to-br from-blue-500 to-blue-600", icon: ClipboardList },
+  { gradient: "from-emerald-500/10 via-emerald-500/5 to-transparent", iconBg: "bg-gradient-to-br from-emerald-500 to-emerald-600", icon: TrendingUp },
+  { gradient: "from-violet-500/10 via-violet-500/5 to-transparent", iconBg: "bg-gradient-to-br from-violet-500 to-violet-600", icon: Package },
+  { gradient: "from-amber-500/10 via-amber-500/5 to-transparent", iconBg: "bg-gradient-to-br from-amber-500 to-amber-600", icon: Users },
 ];
 
 function getGreeting() {
@@ -161,27 +161,30 @@ export default function DashboardPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-2xl font-bold text-foreground">
+        <h1 className="font-display text-2xl font-bold text-foreground tracking-tight">
           {getGreeting()}{store?.name ? `, ${store.name}` : ""} 👋
         </h1>
-        <p className="text-sm text-muted-foreground mt-1">Aqui está o resumo do seu negócio</p>
+        <p className="text-sm text-muted-foreground mt-0.5">Aqui está o resumo do seu negócio</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {statCards.map((stat) => {
           const style = STAT_CARD_STYLES[stat.styleIdx];
           return (
-            <Card key={stat.label} className={`relative overflow-hidden border-0 bg-gradient-to-br ${style.gradient} shadow-sm transition-all duration-300 hover:shadow-md hover:-translate-y-0.5`}>
+            <Card
+              key={stat.label}
+              className={`relative overflow-hidden rounded-[10px] border border-border/60 bg-gradient-to-br ${style.gradient} shadow-none transition-all duration-200 hover:shadow-md hover:border-border hover:-translate-y-0.5`}
+            >
               <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">{stat.label}</CardTitle>
-                <div className={`flex h-9 w-9 items-center justify-center rounded-xl ${style.iconBg} shadow-lg`}>
+                <CardTitle className="text-[13px] font-medium text-muted-foreground">{stat.label}</CardTitle>
+                <div className={`flex h-8 w-8 items-center justify-center rounded-[8px] ${style.iconBg} shadow-sm`}>
                   <style.icon className="h-4 w-4 text-white" />
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold font-display text-foreground">
+                <div className="text-2xl font-bold font-display text-foreground tracking-tight">
                   {loading ? (
-                    <div className="h-8 w-20 animate-pulse rounded bg-muted" />
+                    <div className="h-8 w-20 animate-pulse rounded-md bg-muted" />
                   ) : (
                     stat.value
                   )}
@@ -193,31 +196,31 @@ export default function DashboardPage() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card className="border shadow-sm">
+        <Card className="rounded-[10px] border border-border/60 shadow-none">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
-              <CardTitle className="font-display text-base">Pedidos Recentes</CardTitle>
-              <Badge variant="secondary" className="text-[10px] font-medium">{recentOrders.length} últimos</Badge>
+              <CardTitle className="font-display text-[15px] font-semibold tracking-tight">Pedidos Recentes</CardTitle>
+              <Badge variant="secondary" className="text-[10px] font-medium rounded-md">{recentOrders.length} últimos</Badge>
             </div>
           </CardHeader>
           <CardContent>
             {recentOrders.length === 0 ? (
               <p className="text-muted-foreground text-sm py-8 text-center">Nenhum pedido recente</p>
             ) : (
-              <div className="space-y-1">
+              <div className="space-y-0.5">
                 {recentOrders.map((order) => (
                   <div key={order.id} className="flex items-center justify-between rounded-lg px-3 py-2.5 transition-colors hover:bg-muted/50">
                     <div className="space-y-0.5">
-                      <p className="text-sm font-medium">#{order.order_number} — {order.customer_name}</p>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-[13px] font-medium">#{order.order_number} — {order.customer_name}</p>
+                      <p className="text-[11px] text-muted-foreground">
                         {new Date(order.created_at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Badge variant="outline" className={`text-[10px] border ${STATUS_COLORS[order.status] || ""}`}>
+                      <Badge variant="outline" className={`text-[10px] border rounded-md ${STATUS_COLORS[order.status] || ""}`}>
                         {STATUS_LABELS[order.status] || order.status}
                       </Badge>
-                      <span className="text-sm font-semibold min-w-[70px] text-right">{formatCurrency(Number(order.total))}</span>
+                      <span className="text-[13px] font-semibold min-w-[70px] text-right">{formatCurrency(Number(order.total))}</span>
                     </div>
                   </div>
                 ))}
@@ -225,28 +228,28 @@ export default function DashboardPage() {
             )}
           </CardContent>
         </Card>
-        <Card className="border shadow-sm">
+        <Card className="rounded-[10px] border border-border/60 shadow-none">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
-              <CardTitle className="font-display text-base">Produtos Mais Vendidos</CardTitle>
-              <Badge variant="secondary" className="text-[10px] font-medium">Top {topProducts.length}</Badge>
+              <CardTitle className="font-display text-[15px] font-semibold tracking-tight">Produtos Mais Vendidos</CardTitle>
+              <Badge variant="secondary" className="text-[10px] font-medium rounded-md">Top {topProducts.length}</Badge>
             </div>
           </CardHeader>
           <CardContent>
             {topProducts.length === 0 ? (
               <p className="text-muted-foreground text-sm py-8 text-center">Sem dados disponíveis</p>
             ) : (
-              <div className="space-y-1">
+              <div className="space-y-0.5">
                 {topProducts.map((product) => (
                   <div key={product.name} className="flex items-center justify-between rounded-lg px-3 py-2.5 transition-colors hover:bg-muted/50">
                     <div className="flex items-center gap-3">
-                      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-muted text-lg">{product.emoji}</span>
+                      <span className="flex h-8 w-8 items-center justify-center rounded-[8px] bg-muted/80 text-base">{product.emoji}</span>
                       <div>
-                        <p className="text-sm font-medium">{product.name}</p>
-                        <p className="text-xs text-muted-foreground">{product.qty} vendido{product.qty !== 1 ? "s" : ""}</p>
+                        <p className="text-[13px] font-medium">{product.name}</p>
+                        <p className="text-[11px] text-muted-foreground">{product.qty} vendido{product.qty !== 1 ? "s" : ""}</p>
                       </div>
                     </div>
-                    <span className="text-sm font-semibold">{formatCurrency(product.revenue)}</span>
+                    <span className="text-[13px] font-semibold">{formatCurrency(product.revenue)}</span>
                   </div>
                 ))}
               </div>
