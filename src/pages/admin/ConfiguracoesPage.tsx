@@ -1,19 +1,70 @@
 import { useState, useRef, useEffect } from "react";
 import { useOutletContext } from "react-router-dom";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Store, Clock, MapPin, Phone, DollarSign, Bell, Shield, Link2, Copy, Check, ExternalLink, Upload, ImageIcon, Trash2, Loader2, Image as ImageLucide, Palette, LayoutGrid, LayoutList, Rows3, Type, Square, CircleDot, Sparkles, Printer, Wifi, WifiOff, TestTube, Unplug, Zap } from "lucide-react";
+import {
+  Store, Clock, MapPin, Phone, DollarSign, Bell, Shield, Link2, Copy, Check,
+  ExternalLink, Upload, ImageIcon, Trash2, Loader2, Image as ImageLucide,
+  Palette, LayoutGrid, LayoutList, Rows3, Type, Square, CircleDot, Sparkles,
+  Printer, Wifi, WifiOff, TestTube, Unplug, Zap, Truck, Settings, UtensilsCrossed,
+  Eye, ShieldCheck, ChevronRight
+} from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useThermalPrinter } from "@/contexts/ThermalPrinterContext";
 import { BAUD_RATES } from "@/hooks/useThermalPrinter";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
+import { cn } from "@/lib/utils";
 
+// ─── Sidebar Navigation Items ───
+const NAV_SECTIONS = [
+  {
+    label: "LOJA",
+    items: [
+      { id: "info", label: "Informações & Horários", icon: Store },
+    ],
+  },
+  {
+    label: "OPERAÇÃO",
+    items: [
+      { id: "delivery", label: "Delivery", icon: Truck },
+      { id: "notifications", label: "Pedidos & Alertas", icon: Bell },
+      { id: "tables", label: "Mesas & Comandas", icon: UtensilsCrossed },
+    ],
+  },
+  {
+    label: "CARDÁPIO",
+    items: [
+      { id: "products", label: "Produtos & Pizza", icon: Store },
+    ],
+  },
+  {
+    label: "VISUAL",
+    items: [
+      { id: "theme", label: "Tema & Banner", icon: Palette },
+    ],
+  },
+  {
+    label: "SISTEMA",
+    items: [
+      { id: "printer", label: "Impressão", icon: Printer },
+      { id: "loyalty", label: "Fidelidade", icon: Sparkles },
+      { id: "integrations", label: "Integrações", icon: Zap },
+    ],
+  },
+  {
+    label: "PRIVACIDADE",
+    items: [
+      { id: "permissions", label: "LGPD", icon: ShieldCheck },
+    ],
+  },
+];
+
+// ─── Interfaces ───
 interface StoreForm {
   name: string;
   slug: string;
@@ -30,6 +81,7 @@ interface StoreForm {
 export default function ConfiguracoesPage() {
   const { store } = useOutletContext<{ store: CurrentStore }>();
   const { toast } = useToast();
+  const [activeTab, setActiveTab] = useState("info");
 
   const [form, setForm] = useState<StoreForm>({
     name: store?.name || "",
@@ -68,7 +120,6 @@ export default function ConfiguracoesPage() {
     newReview: false,
   });
 
-  // Sync form when store changes
   useEffect(() => {
     if (store) {
       setForm({
@@ -95,211 +146,99 @@ export default function ConfiguracoesPage() {
     }
   }, [store]);
 
+  // ─── Upload Handlers ───
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !store) return;
-
-    if (!file.type.startsWith("image/")) {
-      toast({ title: "Erro", description: "Selecione um arquivo de imagem.", variant: "destructive" });
-      return;
-    }
-
-    if (file.size > 2 * 1024 * 1024) {
-      toast({ title: "Erro", description: "A imagem deve ter no máximo 2MB.", variant: "destructive" });
-      return;
-    }
-
+    if (!file.type.startsWith("image/")) { toast({ title: "Erro", description: "Selecione um arquivo de imagem.", variant: "destructive" }); return; }
+    if (file.size > 2 * 1024 * 1024) { toast({ title: "Erro", description: "A imagem deve ter no máximo 2MB.", variant: "destructive" }); return; }
     setUploading(true);
     const ext = file.name.split(".").pop();
     const filePath = `logos/${store.id}/logo.${ext}`;
-
     await supabase.storage.from("product-images").remove([filePath]);
-
-    const { error: uploadError } = await supabase.storage
-      .from("product-images")
-      .upload(filePath, file, { upsert: true });
-
-    if (uploadError) {
-      toast({ title: "Erro ao enviar", description: uploadError.message, variant: "destructive" });
-      setUploading(false);
-      return;
-    }
-
-    const { data: publicData } = supabase.storage
-      .from("product-images")
-      .getPublicUrl(filePath);
-
+    const { error: uploadError } = await supabase.storage.from("product-images").upload(filePath, file, { upsert: true });
+    if (uploadError) { toast({ title: "Erro ao enviar", description: uploadError.message, variant: "destructive" }); setUploading(false); return; }
+    const { data: publicData } = supabase.storage.from("product-images").getPublicUrl(filePath);
     const url = publicData.publicUrl;
-
-    const { error: updateError } = await supabase
-      .from("stores")
-      .update({ logo_url: url })
-      .eq("id", store.id);
-
-    if (updateError) {
-      toast({ title: "Erro ao salvar", description: updateError.message, variant: "destructive" });
-    } else {
-      setLogoUrl(url);
-      toast({ title: "Logo atualizada com sucesso!" });
-    }
+    const { error: updateError } = await supabase.from("stores").update({ logo_url: url }).eq("id", store.id);
+    if (updateError) { toast({ title: "Erro ao salvar", description: updateError.message, variant: "destructive" }); }
+    else { setLogoUrl(url); toast({ title: "Logo atualizada com sucesso!" }); }
     setUploading(false);
   };
 
   const handleRemoveLogo = async () => {
     if (!store) return;
     setUploading(true);
-
-    const { error } = await supabase
-      .from("stores")
-      .update({ logo_url: null })
-      .eq("id", store.id);
-
-    if (error) {
-      toast({ title: "Erro", description: error.message, variant: "destructive" });
-    } else {
-      setLogoUrl(null);
-      toast({ title: "Logo removida!" });
-    }
+    const { error } = await supabase.from("stores").update({ logo_url: null }).eq("id", store.id);
+    if (error) { toast({ title: "Erro", description: error.message, variant: "destructive" }); }
+    else { setLogoUrl(null); toast({ title: "Logo removida!" }); }
     setUploading(false);
   };
 
   const handleBannerUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !store) return;
-
-    if (!file.type.startsWith("image/")) {
-      toast({ title: "Erro", description: "Selecione um arquivo de imagem.", variant: "destructive" });
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      toast({ title: "Erro", description: "A imagem deve ter no máximo 5MB.", variant: "destructive" });
-      return;
-    }
-
+    if (!file.type.startsWith("image/")) { toast({ title: "Erro", description: "Selecione um arquivo de imagem.", variant: "destructive" }); return; }
+    if (file.size > 5 * 1024 * 1024) { toast({ title: "Erro", description: "A imagem deve ter no máximo 5MB.", variant: "destructive" }); return; }
     setUploading(true);
     const ext = file.name.split(".").pop();
     const filePath = `banners/${store.id}/banner.${ext}`;
-
     await supabase.storage.from("product-images").remove([filePath]);
-
-    const { error: uploadError } = await supabase.storage
-      .from("product-images")
-      .upload(filePath, file, { upsert: true });
-
-    if (uploadError) {
-      toast({ title: "Erro ao enviar", description: uploadError.message, variant: "destructive" });
-      setUploading(false);
-      return;
-    }
-
-    const { data: publicData } = supabase.storage
-      .from("product-images")
-      .getPublicUrl(filePath);
-
+    const { error: uploadError } = await supabase.storage.from("product-images").upload(filePath, file, { upsert: true });
+    if (uploadError) { toast({ title: "Erro ao enviar", description: uploadError.message, variant: "destructive" }); setUploading(false); return; }
+    const { data: publicData } = supabase.storage.from("product-images").getPublicUrl(filePath);
     const url = publicData.publicUrl;
-
-    const { error: updateError } = await supabase
-      .from("stores")
-      .update({ banner_url: url } as any)
-      .eq("id", store.id);
-
-    if (updateError) {
-      toast({ title: "Erro ao salvar", description: updateError.message, variant: "destructive" });
-    } else {
-      setBannerUrl(url);
-      toast({ title: "Foto de capa atualizada!" });
-    }
+    const { error: updateError } = await supabase.from("stores").update({ banner_url: url } as any).eq("id", store.id);
+    if (updateError) { toast({ title: "Erro ao salvar", description: updateError.message, variant: "destructive" }); }
+    else { setBannerUrl(url); toast({ title: "Foto de capa atualizada!" }); }
     setUploading(false);
   };
 
   const handleRemoveBanner = async () => {
     if (!store) return;
     setUploading(true);
-
-    const { error } = await supabase
-      .from("stores")
-      .update({ banner_url: null } as any)
-      .eq("id", store.id);
-
-    if (error) {
-      toast({ title: "Erro", description: error.message, variant: "destructive" });
-    } else {
-      setBannerUrl(null);
-      toast({ title: "Foto de capa removida!" });
-    }
+    const { error } = await supabase.from("stores").update({ banner_url: null } as any).eq("id", store.id);
+    if (error) { toast({ title: "Erro", description: error.message, variant: "destructive" }); }
+    else { setBannerUrl(null); toast({ title: "Foto de capa removida!" }); }
     setUploading(false);
   };
 
   const handleSave = async () => {
     if (!store) return;
     setSaving(true);
-
-    // Validate slug
     const slugValue = form.slug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "");
     if (!slugValue || slugValue.length < 3) {
-      toast({ title: "Erro", description: "O slug deve ter pelo menos 3 caracteres (apenas letras, números e hífens).", variant: "destructive" });
-      setSaving(false);
-      return;
+      toast({ title: "Erro", description: "O slug deve ter pelo menos 3 caracteres.", variant: "destructive" });
+      setSaving(false); return;
     }
-
-    // Check if slug is already taken by another store
     if (slugValue !== store.slug) {
-      const { data: existing } = await supabase
-        .from("stores")
-        .select("id")
-        .eq("slug", slugValue)
-        .neq("id", store.id)
-        .maybeSingle();
-
-      if (existing) {
-        toast({ title: "Erro", description: "Esse slug já está em uso por outra loja. Escolha outro.", variant: "destructive" });
-        setSaving(false);
-        return;
-      }
+      const { data: existing } = await supabase.from("stores").select("id").eq("slug", slugValue).neq("id", store.id).maybeSingle();
+      if (existing) { toast({ title: "Erro", description: "Esse slug já está em uso.", variant: "destructive" }); setSaving(false); return; }
     }
-
-    const { error } = await supabase
-      .from("stores")
-      .update({
-        name: form.name,
-        slug: slugValue,
-        phone: form.phone || null,
-        address: form.address || null,
-        opening_hours: form.opening_hours || null,
-        estimated_prep_time: form.estimated_prep_time || null,
-        min_order: form.min_order,
-        delivery_active: form.delivery_active,
-        pickup_active: form.pickup_active,
-        description: form.description || null,
-      })
-      .eq("id", store.id);
-
-    if (error) {
-      toast({ title: "Erro ao salvar", description: error.message, variant: "destructive" });
-    } else {
-      toast({ title: "Configurações salvas com sucesso!", description: "As alterações já estão visíveis no cardápio." });
-    }
+    const { error } = await supabase.from("stores").update({
+      name: form.name, slug: slugValue, phone: form.phone || null, address: form.address || null,
+      opening_hours: form.opening_hours || null, estimated_prep_time: form.estimated_prep_time || null,
+      min_order: form.min_order, delivery_active: form.delivery_active, pickup_active: form.pickup_active, description: form.description || null,
+    }).eq("id", store.id);
+    if (error) { toast({ title: "Erro ao salvar", description: error.message, variant: "destructive" }); }
+    else { toast({ title: "Configurações salvas com sucesso!" }); }
     setSaving(false);
   };
 
   const handleSaveTheme = async () => {
     if (!store) return;
     setSavingTheme(true);
-    const { error } = await supabase
-      .from("stores")
-      .update({ menu_layout: menuLayout, menu_color: menuColor, menu_font: menuFont, menu_border_radius: menuBorderRadius, menu_button_style: menuButtonStyle, menu_bg_image: menuBgImage, menu_custom_color: menuCustomColor === "#e53e3e" ? null : menuCustomColor } as any)
-      .eq("id", store.id);
-    if (error) {
-      toast({ title: "Erro ao salvar tema", description: error.message, variant: "destructive" });
-    } else {
-      toast({ title: "Tema salvo com sucesso!", description: "O cardápio público já está com o novo visual." });
-    }
+    const { error } = await supabase.from("stores").update({
+      menu_layout: menuLayout, menu_color: menuColor, menu_font: menuFont,
+      menu_border_radius: menuBorderRadius, menu_button_style: menuButtonStyle,
+      menu_bg_image: menuBgImage, menu_custom_color: menuCustomColor === "#e53e3e" ? null : menuCustomColor,
+    } as any).eq("id", store.id);
+    if (error) { toast({ title: "Erro ao salvar tema", description: error.message, variant: "destructive" }); }
+    else { toast({ title: "Tema salvo com sucesso!" }); }
     setSavingTheme(false);
   };
 
   const storeUrl = store ? `${window.location.origin}/${store.slug}` : "";
-
   const handleCopyLink = () => {
     navigator.clipboard.writeText(storeUrl);
     setCopied(true);
@@ -307,12 +246,12 @@ export default function ConfiguracoesPage() {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  // ─── Theme Options ───
   const LAYOUT_OPTIONS = [
     { id: "grid", label: "Grade", icon: LayoutGrid, desc: "Produtos em grade 2 colunas" },
     { id: "list", label: "Lista", icon: LayoutList, desc: "Produtos em lista expandida" },
-    { id: "compact", label: "Compacto", icon: Rows3, desc: "Lista compacta, mais itens visíveis" },
+    { id: "compact", label: "Compacto", icon: Rows3, desc: "Lista compacta" },
   ];
-
   const COLOR_OPTIONS = [
     { id: "default", label: "Padrão", colors: ["hsl(222,47%,31%)", "hsl(0,84%,60%)"] },
     { id: "warm", label: "Quente", colors: ["hsl(20,90%,48%)", "hsl(38,92%,50%)"] },
@@ -321,798 +260,519 @@ export default function ConfiguracoesPage() {
     { id: "nature", label: "Natural", colors: ["hsl(142,60%,35%)", "hsl(85,50%,45%)"] },
     { id: "purple", label: "Roxo", colors: ["hsl(270,70%,50%)", "hsl(290,60%,55%)"] },
   ];
-
   const FONT_OPTIONS = [
     { id: "default", label: "Padrão", family: "Inter", sample: "Aa" },
     { id: "modern", label: "Moderna", family: "Plus Jakarta Sans", sample: "Aa" },
     { id: "elegant", label: "Elegante", family: "Georgia", sample: "Aa" },
     { id: "rounded", label: "Arredondada", family: "Nunito", sample: "Aa" },
   ];
-
   const BORDER_OPTIONS = [
     { id: "none", label: "Reto", radius: "0", preview: "rounded-none" },
     { id: "small", label: "Sutil", radius: "0.375rem", preview: "rounded-md" },
     { id: "medium", label: "Médio", radius: "0.75rem", preview: "rounded-xl" },
     { id: "large", label: "Pílula", radius: "1.5rem", preview: "rounded-3xl" },
   ];
-
   const BUTTON_STYLE_OPTIONS = [
     { id: "filled", label: "Preenchido", desc: "Botão sólido com cor" },
     { id: "outline", label: "Contorno", desc: "Apenas borda colorida" },
     { id: "soft", label: "Suave", desc: "Fundo translúcido" },
   ];
-
   const THEME_PRESETS = [
-    { id: "classico", label: "🍕 Clássico", desc: "Estilo tradicional", layout: "grid", color: "default", font: "default", border: "medium", button: "filled" },
-    { id: "moderno", label: "🍔 Moderno", desc: "Clean e minimalista", layout: "list", color: "cool", font: "modern", border: "large", button: "soft" },
-    { id: "elegante", label: "🍷 Elegante", desc: "Sofisticado e escuro", layout: "grid", color: "dark", font: "elegant", border: "small", button: "outline" },
-    { id: "natural", label: "🥗 Natural", desc: "Orgânico e verde", layout: "list", color: "nature", font: "rounded", border: "large", button: "filled" },
-    { id: "rapido", label: "🚀 Fast Food", desc: "Vibrante e compacto", layout: "compact", color: "warm", font: "modern", border: "medium", button: "filled" },
-    { id: "roxo", label: "💜 Premium", desc: "Exclusivo e chique", layout: "grid", color: "purple", font: "elegant", border: "small", button: "outline" },
+    { id: "classico", label: "🍕 Clássico", desc: "Tradicional", layout: "grid", color: "default", font: "default", border: "medium", button: "filled" },
+    { id: "moderno", label: "🍔 Moderno", desc: "Minimalista", layout: "list", color: "cool", font: "modern", border: "large", button: "soft" },
+    { id: "elegante", label: "🍷 Elegante", desc: "Sofisticado", layout: "grid", color: "dark", font: "elegant", border: "small", button: "outline" },
+    { id: "natural", label: "🥗 Natural", desc: "Orgânico", layout: "list", color: "nature", font: "rounded", border: "large", button: "filled" },
+    { id: "rapido", label: "🚀 Fast Food", desc: "Vibrante", layout: "compact", color: "warm", font: "modern", border: "medium", button: "filled" },
+    { id: "roxo", label: "💜 Premium", desc: "Exclusivo", layout: "grid", color: "purple", font: "elegant", border: "small", button: "outline" },
   ];
-
   const applyPreset = (preset: typeof THEME_PRESETS[0]) => {
-    setMenuLayout(preset.layout);
-    setMenuColor(preset.color);
-    setMenuFont(preset.font);
-    setMenuBorderRadius(preset.border);
-    setMenuButtonStyle(preset.button);
+    setMenuLayout(preset.layout); setMenuColor(preset.color); setMenuFont(preset.font);
+    setMenuBorderRadius(preset.border); setMenuButtonStyle(preset.button);
+  };
+
+  // ─── Render Content by Tab ───
+  const renderContent = () => {
+    switch (activeTab) {
+      case "info": return <InfoTab form={form} setForm={setForm} store={store} storeUrl={storeUrl} copied={copied} handleCopyLink={handleCopyLink} logoUrl={logoUrl} bannerUrl={bannerUrl} uploading={uploading} fileInputRef={fileInputRef} bannerInputRef={bannerInputRef} handleLogoUpload={handleLogoUpload} handleRemoveLogo={handleRemoveLogo} handleBannerUpload={handleBannerUpload} handleRemoveBanner={handleRemoveBanner} handleSave={handleSave} saving={saving} />;
+      case "delivery": return <DeliveryTab form={form} setForm={setForm} handleSave={handleSave} saving={saving} />;
+      case "notifications": return <NotificationsTab notifConfig={notifConfig} setNotifConfig={setNotifConfig} />;
+      case "tables": return <StubTab title="Mesas & Comandas" desc="Configure mesas, QR codes e comandas. Acesse a página de Mesas para gerenciamento completo." />;
+      case "products": return <StubTab title="Produtos & Pizza" desc="Configure tamanhos de pizza e opções de cardápio. Acesse a página de Produtos para gerenciamento completo." />;
+      case "theme": return <ThemeTab {...{ menuLayout, setMenuLayout, menuColor, setMenuColor, menuFont, setMenuFont, menuBorderRadius, setMenuBorderRadius, menuButtonStyle, setMenuButtonStyle, menuBgImage, setMenuBgImage, menuCustomColor, setMenuCustomColor, uploadingBg, setUploadingBg, bgInputRef, bannerUrl, setBannerUrl, bannerInputRef, handleBannerUpload, handleRemoveBanner, uploading, store, toast, LAYOUT_OPTIONS, COLOR_OPTIONS, FONT_OPTIONS, BORDER_OPTIONS, BUTTON_STYLE_OPTIONS, THEME_PRESETS, applyPreset, handleSaveTheme, savingTheme }} />;
+      case "printer": return <PrinterTab store={store} />;
+      case "loyalty": return <StubTab title="Fidelidade" desc="Configure programas de fidelidade. Acesse a página de Fidelidade para gerenciamento completo." />;
+      case "integrations": return <StubTab title="Integrações" desc="Configure integrações com serviços externos. Acesse a página de Integrações para gerenciamento completo." />;
+      case "permissions": return <PermissionsTab />;
+      default: return null;
+    }
   };
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-3xl font-bold">⚙️ Configurações</h1>
-        <p className="text-muted-foreground">Dados da loja, tema e permissões</p>
+        <h1 className="font-display text-2xl font-bold tracking-tight">Configurações</h1>
+        <p className="text-sm text-muted-foreground">Gerencie todas as configurações da sua loja.</p>
       </div>
 
-      <Tabs defaultValue="geral">
-        <TabsList>
-          <TabsTrigger value="geral" className="gap-1.5"><Store className="h-4 w-4" />Geral</TabsTrigger>
-          <TabsTrigger value="tema" className="gap-1.5"><Palette className="h-4 w-4" />Tema</TabsTrigger>
-          <TabsTrigger value="impressora" className="gap-1.5"><Printer className="h-4 w-4" />Impressora</TabsTrigger>
-        </TabsList>
+      <div className="flex gap-6 min-h-[600px]">
+        {/* Sidebar Navigation */}
+        <nav className="w-[240px] shrink-0 space-y-1">
+          {NAV_SECTIONS.map((section) => (
+            <div key={section.label} className="mb-3">
+              <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground/50">
+                {section.label}
+              </p>
+              {section.items.map((item) => {
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => setActiveTab(item.id)}
+                    className={cn(
+                      "flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2 text-[13px] font-medium transition-all",
+                      isActive
+                        ? "bg-primary/10 text-primary shadow-sm"
+                        : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                    )}
+                  >
+                    <item.icon className={cn("h-4 w-4 shrink-0", isActive ? "text-primary" : "text-muted-foreground/60")} />
+                    <span className="flex-1 text-left">{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        </nav>
 
-        <TabsContent value="geral" className="space-y-6 mt-4">
-
-      {/* Store Public Link */}
-      {store && (
-        <Card className="border-primary/20 bg-primary/5">
-          <CardContent className="py-4">
-            <div className="flex items-center gap-3 mb-3">
-              <Link2 className="h-5 w-5 text-primary" />
-              <div>
-                <h3 className="font-display font-bold text-sm">Link do Cardápio</h3>
-                <p className="text-xs text-muted-foreground">Compartilhe com seus clientes</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <Input
-                value={storeUrl}
-                readOnly
-                className="bg-background font-mono text-sm"
-                onClick={(e) => (e.target as HTMLInputElement).select()}
-              />
-              <Button variant="outline" size="icon" onClick={handleCopyLink} className="shrink-0">
-                {copied ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
-              </Button>
-              <Button variant="outline" size="icon" asChild className="shrink-0">
-                <a href={storeUrl} target="_blank" rel="noopener noreferrer">
-                  <ExternalLink className="h-4 w-4" />
-                </a>
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Store Logo */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="font-display flex items-center gap-2"><ImageIcon className="h-5 w-5" />Logo da Loja</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground mb-4">
-            A logo aparece no cardápio público da sua loja. Recomendado: imagem quadrada, até 2MB.
-          </p>
-          <div className="flex items-center gap-6">
-            <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border-2 border-dashed border-muted-foreground/30 bg-muted/50 overflow-hidden">
-              {logoUrl ? (
-                <img src={logoUrl} alt="Logo da loja" className="h-full w-full object-cover rounded-xl" />
-              ) : (
-                <ImageIcon className="h-8 w-8 text-muted-foreground/50" />
-              )}
-            </div>
-            <div className="flex flex-col gap-2">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={handleLogoUpload}
-              />
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={uploading}
-              >
-                <Upload className="mr-2 h-4 w-4" />
-                {uploading ? "Enviando..." : logoUrl ? "Trocar Logo" : "Enviar Logo"}
-              </Button>
-              {logoUrl && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleRemoveLogo}
-                  disabled={uploading}
-                  className="text-destructive hover:text-destructive"
-                >
-                  <Trash2 className="mr-2 h-4 w-4" />
-                  Remover
-                </Button>
-              )}
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Store Banner */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="font-display flex items-center gap-2"><ImageLucide className="h-5 w-5" />Foto de Capa</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground mb-4">
-            A foto de capa aparece no topo do cardápio. Recomendado: imagem retangular (1200x400), até 5MB.
-          </p>
-          <div className="flex flex-col gap-4">
-            <div className="flex h-32 w-full items-center justify-center rounded-xl border-2 border-dashed border-muted-foreground/30 bg-muted/50 overflow-hidden">
-              {bannerUrl ? (
-                <img src={bannerUrl} alt="Foto de capa" className="h-full w-full object-cover" />
-              ) : (
-                <div className="flex flex-col items-center gap-1 text-muted-foreground/50">
-                  <ImageLucide className="h-8 w-8" />
-                  <span className="text-xs">Nenhuma foto de capa</span>
-                </div>
-              )}
-            </div>
-            <div className="flex items-center gap-2">
-              <input
-                ref={bannerInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={handleBannerUpload}
-              />
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => bannerInputRef.current?.click()}
-                disabled={uploading}
-              >
-                <Upload className="mr-2 h-4 w-4" />
-                {uploading ? "Enviando..." : bannerUrl ? "Trocar Capa" : "Enviar Capa"}
-              </Button>
-              {bannerUrl && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleRemoveBanner}
-                  disabled={uploading}
-                  className="text-destructive hover:text-destructive"
-                >
-                  <Trash2 className="mr-2 h-4 w-4" />
-                  Remover
-                </Button>
-              )}
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        {/* Store Data */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="font-display flex items-center gap-2"><Store className="h-5 w-5" />Dados da Loja</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid gap-2">
-              <Label className="flex items-center gap-1"><Store className="h-3 w-3" />Nome da Loja</Label>
-              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-            </div>
-            <div className="grid gap-2">
-              <Label className="flex items-center gap-1"><Link2 className="h-3 w-3" />Slug (URL)</Label>
-              <div className="flex items-center gap-1">
-                <span className="text-xs text-muted-foreground whitespace-nowrap">{window.location.origin}/</span>
-                <Input
-                  value={form.slug}
-                  onChange={(e) => setForm({ ...form, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") })}
-                  placeholder="minha-loja"
-                  className="font-mono text-sm"
-                />
-              </div>
-              <p className="text-xs text-muted-foreground">Apenas letras minúsculas, números e hífens. Mínimo 3 caracteres.</p>
-            </div>
-            <div className="grid gap-2">
-              <Label className="flex items-center gap-1"><Phone className="h-3 w-3" />Telefone</Label>
-              <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="(11) 99999-0000" />
-            </div>
-            <div className="grid gap-2">
-              <Label className="flex items-center gap-1"><Store className="h-3 w-3" />Descrição / Subtítulo</Label>
-              <Input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Ex: A melhor hamburgueria da cidade" />
-              <p className="text-xs text-muted-foreground">Aparece abaixo do nome da loja no cardápio</p>
-            </div>
-            <div className="grid gap-2">
-              <Label className="flex items-center gap-1"><MapPin className="h-3 w-3" />Endereço</Label>
-              <Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder="Rua, número - Bairro" />
-            </div>
-            <div className="grid gap-2">
-              <Label className="flex items-center gap-1"><Clock className="h-3 w-3" />Horário de Funcionamento</Label>
-              <div className="space-y-1.5">
-                {(() => {
-                  const DAYS = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
-                  const defaultSchedule = Object.fromEntries(
-                    DAYS.map((day) => [day, { open: "08:00", close: "22:00", closed: false }])
-                  ) as Record<string, { open: string; close: string; closed: boolean }>;
-
-                  let schedule = { ...defaultSchedule };
-
-                  try {
-                    const parsed = form.opening_hours ? JSON.parse(form.opening_hours) : null;
-                    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-                      DAYS.forEach((day) => {
-                        const parsedDay = parsed[day];
-                        schedule[day] = {
-                          open: typeof parsedDay?.open === "string" && parsedDay.open ? parsedDay.open : defaultSchedule[day].open,
-                          close: typeof parsedDay?.close === "string" && parsedDay.close ? parsedDay.close : defaultSchedule[day].close,
-                          closed: typeof parsedDay?.closed === "boolean" ? parsedDay.closed : defaultSchedule[day].closed,
-                        };
-                      });
-                    } else if (typeof form.opening_hours === "string" && form.opening_hours.trim()) {
-                      const parts = form.opening_hours.split(" - ");
-                      DAYS.forEach((day) => {
-                        schedule[day] = {
-                          open: parts[0] || defaultSchedule[day].open,
-                          close: parts[1] || defaultSchedule[day].close,
-                          closed: false,
-                        };
-                      });
-                    }
-                  } catch {
-                    const parts = (form.opening_hours || "08:00 - 22:00").split(" - ");
-                    DAYS.forEach((day) => {
-                      schedule[day] = {
-                        open: parts[0] || defaultSchedule[day].open,
-                        close: parts[1] || defaultSchedule[day].close,
-                        closed: false,
-                      };
-                    });
-                  }
-
-                  const updateDay = (day: string, field: string, value: string | boolean) => {
-                    const updated = { ...schedule, [day]: { ...schedule[day], [field]: value } };
-                    setForm({ ...form, opening_hours: JSON.stringify(updated) });
-                  };
-
-                  return DAYS.map((day) => (
-                    <div key={day} className="flex items-center gap-2">
-                      <span className="w-16 text-xs font-medium text-muted-foreground shrink-0">{day.slice(0, 3)}</span>
-                      <Switch
-                        checked={!schedule[day].closed}
-                        onCheckedChange={(v) => updateDay(day, "closed", !v)}
-                        className="scale-75"
-                      />
-                      {schedule[day].closed ? (
-                        <span className="text-xs text-destructive">Fechado</span>
-                      ) : (
-                        <div className="flex items-center gap-1">
-                          <Input
-                            type="time"
-                            className="h-7 w-24 text-xs"
-                            value={schedule[day].open}
-                            onChange={(e) => updateDay(day, "open", e.target.value)}
-                          />
-                          <span className="text-xs text-muted-foreground">às</span>
-                          <Input
-                            type="time"
-                            className="h-7 w-24 text-xs"
-                            value={schedule[day].close}
-                            onChange={(e) => updateDay(day, "close", e.target.value)}
-                          />
-                        </div>
-                      )}
-                    </div>
-                  ));
-                })()}
-              </div>
-            </div>
-            <div className="grid gap-2">
-              <Label className="flex items-center gap-1"><Clock className="h-3 w-3" />Tempo Estimado de Preparo</Label>
-              <Input value={form.estimated_prep_time} onChange={(e) => setForm({ ...form, estimated_prep_time: e.target.value })} placeholder="25-40 min" />
-            </div>
-            <div className="grid gap-2">
-              <Label className="flex items-center gap-1"><DollarSign className="h-3 w-3" />Pedido Mínimo (R$)</Label>
-              <Input type="number" value={form.min_order} onChange={(e) => setForm({ ...form, min_order: Number(e.target.value) })} />
-            </div>
-          </CardContent>
-        </Card>
-
-        <div className="space-y-6">
-          {/* Delivery Settings */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="font-display flex items-center gap-2"><MapPin className="h-5 w-5" />Canais de Atendimento</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
-                <div>
-                  <p className="font-medium">Delivery</p>
-                  <p className="text-sm text-muted-foreground">Aceitar pedidos para entrega</p>
-                </div>
-                <Switch checked={form.delivery_active} onCheckedChange={(v) => setForm({ ...form, delivery_active: v })} />
-              </div>
-              <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
-                <div>
-                  <p className="font-medium">Retirada no Local</p>
-                  <p className="text-sm text-muted-foreground">Aceitar pedidos para retirada</p>
-                </div>
-                <Switch checked={form.pickup_active} onCheckedChange={(v) => setForm({ ...form, pickup_active: v })} />
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Notifications */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="font-display flex items-center gap-2"><Bell className="h-5 w-5" />Notificações</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {[
-                { key: "newOrder" as const, label: "Novo Pedido", desc: "Alerta quando um novo pedido chegar" },
-                { key: "orderReady" as const, label: "Pedido Pronto", desc: "Alerta quando pedido estiver pronto" },
-                { key: "lowStock" as const, label: "Estoque Baixo", desc: "Alerta quando um item estiver com estoque baixo" },
-                { key: "newReview" as const, label: "Nova Avaliação", desc: "Alerta quando receber uma avaliação" },
-              ].map((notif) => (
-                <div key={notif.key} className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
-                  <div>
-                    <p className="font-medium text-sm">{notif.label}</p>
-                    <p className="text-xs text-muted-foreground">{notif.desc}</p>
-                  </div>
-                  <Switch checked={notifConfig[notif.key]} onCheckedChange={(v) => setNotifConfig({ ...notifConfig, [notif.key]: v })} />
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-
-          {/* Permissions */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="font-display flex items-center gap-2"><Shield className="h-5 w-5" />Permissões</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-3">
-                {[
-                  { role: "Admin", emoji: "👑", desc: "Acesso total ao sistema" },
-                  { role: "Gerente", emoji: "📋", desc: "Pedidos, estoque, financeiro e relatórios" },
-                  { role: "Atendente", emoji: "🎧", desc: "PDV e gestão de pedidos" },
-                  { role: "Entregador", emoji: "🛵", desc: "Visualizar entregas atribuídas" },
-                ].map((perm) => (
-                  <div key={perm.role} className="flex items-center gap-3 p-3 rounded-lg bg-muted/50">
-                    <span className="text-2xl">{perm.emoji}</span>
-                    <div>
-                      <p className="font-medium text-sm">{perm.role}</p>
-                      <p className="text-xs text-muted-foreground">{perm.desc}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <p className="text-xs text-muted-foreground mt-3">Gestão de usuários estará disponível com a integração do backend</p>
-            </CardContent>
-          </Card>
+        {/* Content Area */}
+        <div className="flex-1 min-w-0">
+          {renderContent()}
         </div>
       </div>
-
-      <div className="flex justify-end">
-        <Button size="lg" onClick={handleSave} disabled={saving}>
-          {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          {saving ? "Salvando..." : "Salvar Configurações"}
-        </Button>
-      </div>
-        </TabsContent>
-
-        <TabsContent value="tema" className="space-y-6 mt-4">
-          {/* Theme Presets */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="font-display flex items-center gap-2">
-                <Sparkles className="h-5 w-5" /> Temas Prontos
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground mb-4">
-                Escolha um tema pronto ou personalize abaixo.
-              </p>
-              <div className="grid gap-3 grid-cols-2 sm:grid-cols-3">
-                {THEME_PRESETS.map((preset) => {
-                  const isActive = menuLayout === preset.layout && menuColor === preset.color && menuFont === preset.font && menuBorderRadius === preset.border && menuButtonStyle === preset.button;
-                  return (
-                    <button
-                      key={preset.id}
-                      onClick={() => applyPreset(preset)}
-                      className={`flex flex-col items-center gap-2 rounded-xl border-2 p-4 transition-all ${
-                        isActive
-                          ? "border-primary bg-primary/5 shadow-sm"
-                          : "border-border hover:border-muted-foreground/30"
-                      }`}
-                    >
-                      <span className="text-2xl">{preset.label.split(" ")[0]}</span>
-                      <div className="text-center">
-                        <p className={`font-medium text-sm ${isActive ? "text-primary" : ""}`}>{preset.label.split(" ").slice(1).join(" ")}</p>
-                        <p className="text-xs text-muted-foreground mt-0.5">{preset.desc}</p>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Layout */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="font-display flex items-center gap-2">
-                <LayoutGrid className="h-5 w-5" /> Layout do Cardápio
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid gap-3 sm:grid-cols-3">
-                {LAYOUT_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.id}
-                    onClick={() => setMenuLayout(opt.id)}
-                    className={`flex flex-col items-center gap-3 rounded-xl border-2 p-5 transition-all ${
-                      menuLayout === opt.id
-                        ? "border-primary bg-primary/5 shadow-sm"
-                        : "border-border hover:border-muted-foreground/30"
-                    }`}
-                  >
-                    <opt.icon className={`h-7 w-7 ${menuLayout === opt.id ? "text-primary" : "text-muted-foreground"}`} />
-                    <div className="text-center">
-                      <p className={`font-medium text-sm ${menuLayout === opt.id ? "text-primary" : ""}`}>{opt.label}</p>
-                      <p className="text-xs text-muted-foreground mt-0.5">{opt.desc}</p>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          <div className="grid gap-6 sm:grid-cols-2">
-            {/* Colors */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="font-display flex items-center gap-2 text-base">
-                  <Palette className="h-5 w-5" /> Cores
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-3 gap-3">
-                  {COLOR_OPTIONS.map((opt) => (
-                    <button
-                      key={opt.id}
-                      onClick={() => setMenuColor(opt.id)}
-                      className={`flex flex-col items-center gap-2 rounded-xl border-2 p-3 transition-all ${
-                        menuColor === opt.id
-                          ? "border-primary bg-primary/5 shadow-sm"
-                          : "border-border hover:border-muted-foreground/30"
-                      }`}
-                    >
-                      <div className="flex gap-1">
-                        <div className="h-5 w-5 rounded-full" style={{ backgroundColor: opt.colors[0] }} />
-                        <div className="h-5 w-5 rounded-full" style={{ backgroundColor: opt.colors[1] }} />
-                      </div>
-                      <p className={`text-xs font-medium ${menuColor === opt.id ? "text-primary" : "text-muted-foreground"}`}>{opt.label}</p>
-                    </button>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Fonts */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="font-display flex items-center gap-2 text-base">
-                  <Type className="h-5 w-5" /> Fonte
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-2 gap-3">
-                  {FONT_OPTIONS.map((opt) => (
-                    <button
-                      key={opt.id}
-                      onClick={() => setMenuFont(opt.id)}
-                      className={`flex flex-col items-center gap-2 rounded-xl border-2 p-3 transition-all ${
-                        menuFont === opt.id
-                          ? "border-primary bg-primary/5 shadow-sm"
-                          : "border-border hover:border-muted-foreground/30"
-                      }`}
-                    >
-                      <span className="text-2xl font-bold" style={{ fontFamily: opt.family }}>{opt.sample}</span>
-                      <p className={`text-xs font-medium ${menuFont === opt.id ? "text-primary" : "text-muted-foreground"}`}>{opt.label}</p>
-                    </button>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Border Radius */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="font-display flex items-center gap-2 text-base">
-                  <Square className="h-5 w-5" /> Bordas
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-2 gap-3">
-                  {BORDER_OPTIONS.map((opt) => (
-                    <button
-                      key={opt.id}
-                      onClick={() => setMenuBorderRadius(opt.id)}
-                      className={`flex flex-col items-center gap-2 rounded-xl border-2 p-3 transition-all ${
-                        menuBorderRadius === opt.id
-                          ? "border-primary bg-primary/5 shadow-sm"
-                          : "border-border hover:border-muted-foreground/30"
-                      }`}
-                    >
-                      <div className={`h-10 w-14 border-2 border-muted-foreground/40 bg-muted/50 ${opt.preview}`} />
-                      <p className={`text-xs font-medium ${menuBorderRadius === opt.id ? "text-primary" : "text-muted-foreground"}`}>{opt.label}</p>
-                    </button>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Button Style */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="font-display flex items-center gap-2 text-base">
-                  <CircleDot className="h-5 w-5" /> Estilo dos Botões
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid gap-3">
-                  {BUTTON_STYLE_OPTIONS.map((opt) => (
-                    <button
-                      key={opt.id}
-                      onClick={() => setMenuButtonStyle(opt.id)}
-                      className={`flex items-center gap-3 rounded-xl border-2 p-3 text-left transition-all ${
-                        menuButtonStyle === opt.id
-                          ? "border-primary bg-primary/5 shadow-sm"
-                          : "border-border hover:border-muted-foreground/30"
-                      }`}
-                    >
-                      <div className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold ${
-                        opt.id === "filled" ? "bg-primary text-primary-foreground" :
-                        opt.id === "outline" ? "border-2 border-primary text-primary bg-transparent" :
-                        "bg-primary/15 text-primary"
-                      }`}>+</div>
-                      <div>
-                        <p className={`text-sm font-medium ${menuButtonStyle === opt.id ? "text-primary" : ""}`}>{opt.label}</p>
-                        <p className="text-xs text-muted-foreground">{opt.desc}</p>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Custom Color + Background Image */}
-          <div className="grid gap-6 sm:grid-cols-2">
-            {/* Custom Color Picker */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="font-display flex items-center gap-2 text-base">
-                  <Palette className="h-5 w-5" /> Cor Personalizada
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground mb-4">
-                  Escolha uma cor exata para preços e botões. Sobrescreve o preset de cores.
-                </p>
-                <div className="flex items-center gap-4">
-                  <div className="relative">
-                    <input
-                      type="color"
-                      value={menuCustomColor}
-                      onChange={(e) => {
-                        setMenuCustomColor(e.target.value);
-                        setMenuColor("custom");
-                      }}
-                      className="h-12 w-12 cursor-pointer rounded-xl border-2 border-border bg-transparent p-0.5"
-                    />
-                  </div>
-                  <div className="flex-1 space-y-2">
-                    <Input
-                      value={menuCustomColor}
-                      onChange={(e) => {
-                        setMenuCustomColor(e.target.value);
-                        setMenuColor("custom");
-                      }}
-                      placeholder="#e53e3e"
-                      className="font-mono text-sm"
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      {menuColor === "custom" ? "✅ Cor personalizada ativa" : "Selecione uma cor para ativar"}
-                    </p>
-                  </div>
-                  {menuColor === "custom" && (
-                    <Button variant="ghost" size="sm" onClick={() => setMenuColor("default")} className="text-xs text-muted-foreground">
-                      Resetar
-                    </Button>
-                  )}
-                </div>
-                {/* Color swatches */}
-                <div className="flex gap-2 mt-4">
-                  {["#e53e3e", "#dd6b20", "#d69e2e", "#38a169", "#3182ce", "#805ad5", "#d53f8c", "#1a202c"].map(c => (
-                    <button
-                      key={c}
-                      onClick={() => { setMenuCustomColor(c); setMenuColor("custom"); }}
-                      className={`h-7 w-7 rounded-full border-2 transition-transform hover:scale-110 ${menuCustomColor === c && menuColor === "custom" ? "border-foreground scale-110" : "border-transparent"}`}
-                      style={{ backgroundColor: c }}
-                    />
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Background Image */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="font-display flex items-center gap-2 text-base">
-                  <ImageLucide className="h-5 w-5" /> Imagem de Fundo
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground mb-4">
-                  Adicione uma imagem de fundo ao cardápio. Recomendado: imagem sutil, até 3MB.
-                </p>
-                <div className="flex flex-col gap-3">
-                  <div className="flex h-28 w-full items-center justify-center rounded-xl border-2 border-dashed border-muted-foreground/30 bg-muted/50 overflow-hidden">
-                    {menuBgImage ? (
-                      <img src={menuBgImage} alt="Fundo do cardápio" className="h-full w-full object-cover" />
-                    ) : (
-                      <div className="flex flex-col items-center gap-1 text-muted-foreground/50">
-                        <ImageLucide className="h-6 w-6" />
-                        <span className="text-xs">Sem imagem de fundo</span>
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <input
-                      ref={bgInputRef}
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={async (e) => {
-                        const file = e.target.files?.[0];
-                        if (!file || !store) return;
-                        if (!file.type.startsWith("image/")) {
-                          toast({ title: "Erro", description: "Selecione um arquivo de imagem.", variant: "destructive" });
-                          return;
-                        }
-                        if (file.size > 3 * 1024 * 1024) {
-                          toast({ title: "Erro", description: "A imagem deve ter no máximo 3MB.", variant: "destructive" });
-                          return;
-                        }
-                        setUploadingBg(true);
-                        const ext = file.name.split(".").pop();
-                        const filePath = `backgrounds/${store.id}/bg.${ext}`;
-                        await supabase.storage.from("product-images").remove([filePath]);
-                        const { error: uploadError } = await supabase.storage.from("product-images").upload(filePath, file, { upsert: true });
-                        if (uploadError) {
-                          toast({ title: "Erro ao enviar", description: uploadError.message, variant: "destructive" });
-                          setUploadingBg(false);
-                          return;
-                        }
-                        const { data: publicData } = supabase.storage.from("product-images").getPublicUrl(filePath);
-                        setMenuBgImage(publicData.publicUrl);
-                        toast({ title: "Imagem de fundo enviada!" });
-                        setUploadingBg(false);
-                      }}
-                    />
-                    <Button variant="outline" size="sm" onClick={() => bgInputRef.current?.click()} disabled={uploadingBg}>
-                      <Upload className="mr-2 h-4 w-4" />
-                      {uploadingBg ? "Enviando..." : menuBgImage ? "Trocar" : "Enviar"}
-                    </Button>
-                    {menuBgImage && (
-                      <Button variant="ghost" size="sm" onClick={() => setMenuBgImage(null)} className="text-destructive hover:text-destructive">
-                        <Trash2 className="mr-2 h-4 w-4" />
-                        Remover
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Preview */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="font-display text-sm">Pré-visualização</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div
-                className={`p-4 relative overflow-hidden rounded-xl ${menuLayout === "list" ? "space-y-2" : menuLayout === "compact" ? "space-y-1" : "grid grid-cols-2 gap-2"}`}
-                style={menuBgImage ? { backgroundImage: `url(${menuBgImage})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}
-              >
-                {menuBgImage && <div className="absolute inset-0 bg-background/80 backdrop-blur-sm" />}
-                {[
-                  { name: "X-Burger Clássico", price: "R$ 25,90", emoji: "🍔" },
-                  { name: "Pizza Margherita", price: "R$ 45,00", emoji: "🍕" },
-                  { name: "Batata Frita", price: "R$ 18,00", emoji: "🍟" },
-                  { name: "Coca-Cola 350ml", price: "R$ 6,00", emoji: "🥤" },
-                ].map((item) => {
-                  const borderClass = BORDER_OPTIONS.find(b => b.id === menuBorderRadius)?.preview || "rounded-xl";
-                  const fontFamily = FONT_OPTIONS.find(f => f.id === menuFont)?.family || "Inter";
-                  const resolvedColor = menuColor === "custom" ? menuCustomColor : COLOR_OPTIONS.find(c => c.id === menuColor)?.colors[0];
-                  const btnStyle = menuButtonStyle;
-
-                  return (
-                    <div
-                      key={item.name}
-                      className={`relative border bg-card transition-all ${borderClass} ${
-                        menuLayout === "compact"
-                          ? "flex items-center gap-2 px-3 py-2"
-                          : menuLayout === "list"
-                          ? "flex items-center gap-3 p-3"
-                          : "p-3"
-                      }`}
-                      style={{ fontFamily }}
-                    >
-                      <span className={menuLayout === "compact" ? "text-lg" : "text-2xl"}>{item.emoji}</span>
-                      <div className={menuLayout === "grid" ? "mt-2 flex-1" : "flex-1"}>
-                        <p className={`font-medium ${menuLayout === "compact" ? "text-xs" : "text-sm"}`}>{item.name}</p>
-                        <p className={`font-bold ${menuLayout === "compact" ? "text-xs" : "text-sm"}`} style={{ color: resolvedColor }}>
-                          {item.price}
-                        </p>
-                      </div>
-                      <div className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${
-                        btnStyle === "filled" ? "text-white" :
-                        btnStyle === "outline" ? "border-2 bg-transparent" :
-                        ""
-                      }`} style={{
-                        backgroundColor: btnStyle === "filled" ? resolvedColor : btnStyle === "soft" ? `${resolvedColor}22` : "transparent",
-                        borderColor: btnStyle === "outline" ? resolvedColor : undefined,
-                        color: btnStyle !== "filled" ? resolvedColor : "white",
-                      }}>+</div>
-                    </div>
-                  );
-                })}
-              </div>
-            </CardContent>
-          </Card>
-
-          <div className="flex justify-end">
-            <Button size="lg" onClick={handleSaveTheme} disabled={savingTheme}>
-              {savingTheme && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {savingTheme ? "Salvando..." : "Salvar Tema"}
-            </Button>
-          </div>
-        </TabsContent>
-
-        <TabsContent value="impressora" className="space-y-6 mt-4">
-          <PrinterTab store={store} />
-        </TabsContent>
-      </Tabs>
     </div>
   );
 }
 
-/* ─── Printer Tab Component ─── */
+/* ─── Section Header ─── */
+function SectionHeader({ title, desc }: { title: string; desc: string }) {
+  return (
+    <div className="mb-6">
+      <h2 className="font-display text-lg font-semibold tracking-tight">{title}</h2>
+      <p className="text-sm text-muted-foreground">{desc}</p>
+    </div>
+  );
+}
+
+/* ─── Field Group ─── */
+function FieldGroup({ label, icon: Icon, children, hint }: { label: string; icon?: any; children: React.ReactNode; hint?: string }) {
+  return (
+    <div className="space-y-1.5">
+      <Label className="flex items-center gap-1.5 text-[13px] font-medium">
+        {Icon && <Icon className="h-3.5 w-3.5 text-muted-foreground/60" />}
+        {label}
+      </Label>
+      {children}
+      {hint && <p className="text-[11px] text-muted-foreground/70">{hint}</p>}
+    </div>
+  );
+}
+
+/* ─── Info Tab ─── */
+function InfoTab({ form, setForm, store, storeUrl, copied, handleCopyLink, logoUrl, bannerUrl, uploading, fileInputRef, bannerInputRef, handleLogoUpload, handleRemoveLogo, handleBannerUpload, handleRemoveBanner, handleSave, saving }: any) {
+  const DAYS = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
+  const defaultSchedule = Object.fromEntries(DAYS.map((day) => [day, { open: "08:00", close: "22:00", closed: false }])) as Record<string, { open: string; close: string; closed: boolean }>;
+
+  let schedule = { ...defaultSchedule };
+  try {
+    const parsed = form.opening_hours ? JSON.parse(form.opening_hours) : null;
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      DAYS.forEach((day) => { const p = parsed[day]; schedule[day] = { open: p?.open || "08:00", close: p?.close || "22:00", closed: typeof p?.closed === "boolean" ? p.closed : false }; });
+    }
+  } catch { /* ignore */ }
+
+  const updateDay = (day: string, field: string, value: string | boolean) => {
+    const updated = { ...schedule, [day]: { ...schedule[day], [field]: value } };
+    setForm({ ...form, opening_hours: JSON.stringify(updated) });
+  };
+
+  return (
+    <div className="space-y-8">
+      <SectionHeader title="Identificação" desc="Nome e logo que seus clientes verão." />
+
+      {/* Store Name */}
+      <div className="space-y-5">
+        <FieldGroup label="Nome da Loja" icon={Store}>
+          <Input value={form.name} onChange={(e: any) => setForm({ ...form, name: e.target.value })} className="rounded-[10px]" />
+        </FieldGroup>
+
+        {/* Logo */}
+        <FieldGroup label="Logo da Loja (opcional)" hint="Imagem que aparece no topo do cardápio">
+          <div className="flex items-center gap-4">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[10px] border-2 border-dashed border-muted-foreground/20 bg-muted/40 overflow-hidden">
+              {logoUrl ? <img src={logoUrl} alt="Logo" className="h-full w-full object-cover" /> : <ImageIcon className="h-5 w-5 text-muted-foreground/40" />}
+            </div>
+            <div className="flex gap-2">
+              <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleLogoUpload} />
+              <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} disabled={uploading} className="rounded-[10px] text-xs">
+                <Upload className="mr-1.5 h-3.5 w-3.5" />{uploading ? "Enviando..." : "Enviar"}
+              </Button>
+              {logoUrl && (
+                <Button variant="ghost" size="sm" onClick={handleRemoveLogo} disabled={uploading} className="text-destructive text-xs">
+                  <Trash2 className="mr-1 h-3.5 w-3.5" />Remover
+                </Button>
+              )}
+            </div>
+          </div>
+        </FieldGroup>
+
+        {/* Banner */}
+        <FieldGroup label="Foto de Capa (opcional)" hint="Imagem de fundo exibida no topo do cardápio">
+          <div className="flex h-24 w-full items-center justify-center rounded-[10px] border-2 border-dashed border-muted-foreground/20 bg-muted/40 overflow-hidden">
+            {bannerUrl ? <img src={bannerUrl} alt="Capa" className="h-full w-full object-cover" /> : <div className="flex items-center gap-2 text-muted-foreground/40"><Upload className="h-4 w-4" /><span className="text-xs">Enviar imagem</span></div>}
+          </div>
+          <div className="flex gap-2 mt-2">
+            <input ref={bannerInputRef} type="file" accept="image/*" className="hidden" onChange={handleBannerUpload} />
+            <Button variant="outline" size="sm" onClick={() => bannerInputRef.current?.click()} disabled={uploading} className="rounded-[10px] text-xs">
+              <Upload className="mr-1.5 h-3.5 w-3.5" />{bannerUrl ? "Trocar" : "Enviar"}
+            </Button>
+            {bannerUrl && (
+              <Button variant="ghost" size="sm" onClick={handleRemoveBanner} disabled={uploading} className="text-destructive text-xs"><Trash2 className="mr-1 h-3.5 w-3.5" />Remover</Button>
+            )}
+          </div>
+        </FieldGroup>
+      </div>
+
+      <hr className="border-border/50" />
+      <SectionHeader title="Contato e Localização" desc="Informações de contato e onde sua loja fica." />
+
+      <div className="space-y-5">
+        <FieldGroup label="WhatsApp da Loja" icon={Phone} hint="Número com DDD. Usado para enviar notificações.">
+          <Input value={form.phone} onChange={(e: any) => setForm({ ...form, phone: e.target.value })} placeholder="(21) 99548-9601" className="rounded-[10px]" />
+        </FieldGroup>
+
+        <FieldGroup label="Descrição / Subtítulo" icon={Store}>
+          <Input value={form.description} onChange={(e: any) => setForm({ ...form, description: e.target.value })} placeholder="A melhor hamburgueria da cidade" className="rounded-[10px]" />
+        </FieldGroup>
+
+        <FieldGroup label="Endereço da Loja" icon={MapPin}>
+          <Input value={form.address} onChange={(e: any) => setForm({ ...form, address: e.target.value })} placeholder="Rua, número - Bairro" className="rounded-[10px]" />
+        </FieldGroup>
+
+        <FieldGroup label="Slug (URL)" icon={Link2} hint="Apenas letras minúsculas, números e hífens.">
+          <div className="flex items-center gap-1.5">
+            <span className="text-xs text-muted-foreground whitespace-nowrap">{window.location.origin}/</span>
+            <Input value={form.slug} onChange={(e: any) => setForm({ ...form, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") })} placeholder="minha-loja" className="font-mono text-sm rounded-[10px]" />
+          </div>
+        </FieldGroup>
+
+        {store && (
+          <div className="flex items-center gap-2 p-3 rounded-[10px] bg-muted/40 border border-border/50">
+            <Link2 className="h-4 w-4 text-primary shrink-0" />
+            <span className="text-xs font-mono text-muted-foreground flex-1 truncate">{storeUrl}</span>
+            <Button variant="ghost" size="sm" onClick={handleCopyLink} className="h-7 px-2">
+              {copied ? <Check className="h-3.5 w-3.5 text-primary" /> : <Copy className="h-3.5 w-3.5" />}
+            </Button>
+            <Button variant="ghost" size="sm" asChild className="h-7 px-2">
+              <a href={storeUrl} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-3.5 w-3.5" /></a>
+            </Button>
+          </div>
+        )}
+      </div>
+
+      <hr className="border-border/50" />
+      <SectionHeader title="Horários de Funcionamento" desc="Defina os horários de cada dia da semana." />
+
+      <div className="space-y-2">
+        {DAYS.map((day) => (
+          <div key={day} className="flex items-center gap-3 py-1.5">
+            <span className="w-14 text-xs font-medium text-muted-foreground shrink-0">{day.slice(0, 3)}</span>
+            <Switch checked={!schedule[day].closed} onCheckedChange={(v: boolean) => updateDay(day, "closed", !v)} className="scale-[0.8]" />
+            {schedule[day].closed ? (
+              <span className="text-xs text-destructive font-medium">Fechado</span>
+            ) : (
+              <div className="flex items-center gap-1.5">
+                <Input type="time" className="h-8 w-24 text-xs rounded-[10px]" value={schedule[day].open} onChange={(e: any) => updateDay(day, "open", e.target.value)} />
+                <span className="text-xs text-muted-foreground">às</span>
+                <Input type="time" className="h-8 w-24 text-xs rounded-[10px]" value={schedule[day].close} onChange={(e: any) => updateDay(day, "close", e.target.value)} />
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      <hr className="border-border/50" />
+      <SectionHeader title="Pedido" desc="Tempo de preparo e pedido mínimo." />
+
+      <div className="space-y-5">
+        <FieldGroup label="Tempo Estimado de Preparo" icon={Clock}>
+          <Input value={form.estimated_prep_time} onChange={(e: any) => setForm({ ...form, estimated_prep_time: e.target.value })} placeholder="25-40 min" className="rounded-[10px]" />
+        </FieldGroup>
+        <FieldGroup label="Pedido Mínimo (R$)" icon={DollarSign}>
+          <Input type="number" value={form.min_order} onChange={(e: any) => setForm({ ...form, min_order: Number(e.target.value) })} className="rounded-[10px]" />
+        </FieldGroup>
+      </div>
+
+      <div className="flex justify-end pt-4">
+        <Button onClick={handleSave} disabled={saving} className="rounded-[10px] px-6">
+          {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          {saving ? "Salvando..." : "Salvar Configurações"}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/* ─── Delivery Tab ─── */
+function DeliveryTab({ form, setForm, handleSave, saving }: any) {
+  return (
+    <div className="space-y-6">
+      <SectionHeader title="Canais de Atendimento" desc="Configure como seus clientes recebem os pedidos." />
+      <div className="space-y-3">
+        {[
+          { key: "delivery_active", label: "Delivery", desc: "Aceitar pedidos para entrega", icon: Truck },
+          { key: "pickup_active", label: "Retirada no Local", desc: "Aceitar pedidos para retirada", icon: MapPin },
+        ].map((ch) => (
+          <div key={ch.key} className="flex items-center justify-between p-4 rounded-[10px] bg-muted/40 border border-border/50">
+            <div className="flex items-center gap-3">
+              <ch.icon className="h-4 w-4 text-muted-foreground/60" />
+              <div>
+                <p className="text-sm font-medium">{ch.label}</p>
+                <p className="text-xs text-muted-foreground">{ch.desc}</p>
+              </div>
+            </div>
+            <Switch checked={(form as any)[ch.key]} onCheckedChange={(v: boolean) => setForm({ ...form, [ch.key]: v })} />
+          </div>
+        ))}
+      </div>
+      <div className="flex justify-end pt-4">
+        <Button onClick={handleSave} disabled={saving} className="rounded-[10px] px-6">
+          {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          {saving ? "Salvando..." : "Salvar"}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/* ─── Notifications Tab ─── */
+function NotificationsTab({ notifConfig, setNotifConfig }: any) {
+  return (
+    <div className="space-y-6">
+      <SectionHeader title="Pedidos & Alertas" desc="Defina quais notificações deseja receber." />
+      <div className="space-y-3">
+        {[
+          { key: "newOrder", label: "Novo Pedido", desc: "Alerta quando um novo pedido chegar", icon: Bell },
+          { key: "orderReady", label: "Pedido Pronto", desc: "Alerta quando pedido estiver pronto", icon: Check },
+          { key: "lowStock", label: "Estoque Baixo", desc: "Alerta quando um item estiver com estoque baixo", icon: Truck },
+          { key: "newReview", label: "Nova Avaliação", desc: "Alerta quando receber uma avaliação", icon: Sparkles },
+        ].map((n) => (
+          <div key={n.key} className="flex items-center justify-between p-4 rounded-[10px] bg-muted/40 border border-border/50">
+            <div className="flex items-center gap-3">
+              <n.icon className="h-4 w-4 text-muted-foreground/60" />
+              <div>
+                <p className="text-sm font-medium">{n.label}</p>
+                <p className="text-xs text-muted-foreground">{n.desc}</p>
+              </div>
+            </div>
+            <Switch checked={notifConfig[n.key]} onCheckedChange={(v: boolean) => setNotifConfig({ ...notifConfig, [n.key]: v })} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ─── Theme Tab ─── */
+function ThemeTab(props: any) {
+  const {
+    menuLayout, setMenuLayout, menuColor, setMenuColor, menuFont, setMenuFont,
+    menuBorderRadius, setMenuBorderRadius, menuButtonStyle, setMenuButtonStyle,
+    menuBgImage, setMenuBgImage, menuCustomColor, setMenuCustomColor,
+    uploadingBg, setUploadingBg, bgInputRef, store, toast,
+    LAYOUT_OPTIONS, COLOR_OPTIONS, FONT_OPTIONS, BORDER_OPTIONS, BUTTON_STYLE_OPTIONS,
+    THEME_PRESETS, applyPreset, handleSaveTheme, savingTheme,
+  } = props;
+
+  return (
+    <div className="space-y-8">
+      <SectionHeader title="Tema & Banner" desc="Personalize a aparência do seu cardápio público." />
+
+      {/* Presets */}
+      <div>
+        <p className="text-sm font-medium mb-3 flex items-center gap-2"><Sparkles className="h-4 w-4 text-muted-foreground/60" />Temas Prontos</p>
+        <div className="grid gap-2 grid-cols-2 sm:grid-cols-3">
+          {THEME_PRESETS.map((preset: any) => {
+            const isActive = menuLayout === preset.layout && menuColor === preset.color && menuFont === preset.font;
+            return (
+              <button key={preset.id} onClick={() => applyPreset(preset)} className={cn("flex flex-col items-center gap-1.5 rounded-[10px] border-2 p-3 transition-all text-center", isActive ? "border-primary bg-primary/5" : "border-border/50 hover:border-muted-foreground/30")}>
+                <span className="text-xl">{preset.label.split(" ")[0]}</span>
+                <p className={cn("text-xs font-medium", isActive && "text-primary")}>{preset.label.split(" ").slice(1).join(" ")}</p>
+                <p className="text-[10px] text-muted-foreground">{preset.desc}</p>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Layout */}
+      <div>
+        <p className="text-sm font-medium mb-3 flex items-center gap-2"><LayoutGrid className="h-4 w-4 text-muted-foreground/60" />Layout do Cardápio</p>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {LAYOUT_OPTIONS.map((opt: any) => (
+            <button key={opt.id} onClick={() => setMenuLayout(opt.id)} className={cn("flex flex-col items-center gap-2 rounded-[10px] border-2 p-4 transition-all", menuLayout === opt.id ? "border-primary bg-primary/5" : "border-border/50 hover:border-muted-foreground/30")}>
+              <opt.icon className={cn("h-6 w-6", menuLayout === opt.id ? "text-primary" : "text-muted-foreground")} />
+              <p className={cn("text-xs font-medium", menuLayout === opt.id && "text-primary")}>{opt.label}</p>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Colors */}
+      <div>
+        <p className="text-sm font-medium mb-3 flex items-center gap-2"><Palette className="h-4 w-4 text-muted-foreground/60" />Cores</p>
+        <div className="grid gap-2 grid-cols-3">
+          {COLOR_OPTIONS.map((opt: any) => (
+            <button key={opt.id} onClick={() => setMenuColor(opt.id)} className={cn("flex items-center gap-2 rounded-[10px] border-2 p-3 transition-all", menuColor === opt.id ? "border-primary bg-primary/5" : "border-border/50 hover:border-muted-foreground/30")}>
+              <div className="flex gap-1">{opt.colors.map((c: string, i: number) => <div key={i} className="h-4 w-4 rounded-full" style={{ backgroundColor: c }} />)}</div>
+              <p className={cn("text-xs font-medium", menuColor === opt.id && "text-primary")}>{opt.label}</p>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Custom Color */}
+      <div>
+        <p className="text-sm font-medium mb-3">Cor Personalizada</p>
+        <div className="flex items-center gap-3">
+          <input type="color" value={menuCustomColor} onChange={(e) => { setMenuCustomColor(e.target.value); setMenuColor("custom"); }} className="h-10 w-10 cursor-pointer rounded-[10px] border-2 border-border bg-transparent p-0.5" />
+          <Input value={menuCustomColor} onChange={(e: any) => { setMenuCustomColor(e.target.value); setMenuColor("custom"); }} placeholder="#e53e3e" className="font-mono text-sm rounded-[10px] w-32" />
+          {menuColor === "custom" && <span className="text-[11px] text-primary font-medium">✅ Ativa</span>}
+        </div>
+        <div className="flex gap-2 mt-3">
+          {["#e53e3e", "#dd6b20", "#d69e2e", "#38a169", "#3182ce", "#805ad5", "#d53f8c", "#1a202c"].map(c => (
+            <button key={c} onClick={() => { setMenuCustomColor(c); setMenuColor("custom"); }} className={cn("h-6 w-6 rounded-full border-2 transition-transform hover:scale-110", menuCustomColor === c && menuColor === "custom" ? "border-foreground scale-110" : "border-transparent")} style={{ backgroundColor: c }} />
+          ))}
+        </div>
+      </div>
+
+      {/* Font */}
+      <div>
+        <p className="text-sm font-medium mb-3">Fonte</p>
+        <div className="grid gap-2 grid-cols-2">
+          {FONT_OPTIONS.map((opt: any) => (
+            <button key={opt.id} onClick={() => setMenuFont(opt.id)} className={cn("flex items-center gap-3 rounded-[10px] border-2 p-3 transition-all", menuFont === opt.id ? "border-primary bg-primary/5" : "border-border/50 hover:border-muted-foreground/30")}>
+              <span className="text-lg font-bold" style={{ fontFamily: opt.family }}>{opt.sample}</span>
+              <p className={cn("text-xs font-medium", menuFont === opt.id && "text-primary")}>{opt.label}</p>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Border + Button style */}
+      <div className="grid gap-6 sm:grid-cols-2">
+        <div>
+          <p className="text-sm font-medium mb-3">Bordas</p>
+          <div className="space-y-2">
+            {BORDER_OPTIONS.map((opt: any) => (
+              <button key={opt.id} onClick={() => setMenuBorderRadius(opt.id)} className={cn("flex items-center gap-3 rounded-[10px] border-2 p-3 w-full transition-all", menuBorderRadius === opt.id ? "border-primary bg-primary/5" : "border-border/50 hover:border-muted-foreground/30")}>
+                <div className={cn("h-8 w-8 border-2 border-muted-foreground/40", opt.preview)} />
+                <p className={cn("text-xs font-medium", menuBorderRadius === opt.id && "text-primary")}>{opt.label}</p>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <p className="text-sm font-medium mb-3">Estilo do Botão</p>
+          <div className="space-y-2">
+            {BUTTON_STYLE_OPTIONS.map((opt: any) => (
+              <button key={opt.id} onClick={() => setMenuButtonStyle(opt.id)} className={cn("flex items-center gap-3 rounded-[10px] border-2 p-3 w-full transition-all", menuButtonStyle === opt.id ? "border-primary bg-primary/5" : "border-border/50 hover:border-muted-foreground/30")}>
+                <p className={cn("text-xs font-medium", menuButtonStyle === opt.id && "text-primary")}>{opt.label}</p>
+                <p className="text-[10px] text-muted-foreground">{opt.desc}</p>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Background image */}
+      <div>
+        <p className="text-sm font-medium mb-3">Imagem de Fundo</p>
+        <div className="flex h-24 w-full items-center justify-center rounded-[10px] border-2 border-dashed border-muted-foreground/20 bg-muted/40 overflow-hidden">
+          {menuBgImage ? <img src={menuBgImage} alt="Fundo" className="h-full w-full object-cover" /> : <span className="text-xs text-muted-foreground/40">Sem imagem de fundo</span>}
+        </div>
+        <div className="flex gap-2 mt-2">
+          <input ref={bgInputRef} type="file" accept="image/*" className="hidden" onChange={async (e) => {
+            const file = e.target.files?.[0];
+            if (!file || !store) return;
+            if (!file.type.startsWith("image/")) { toast({ title: "Erro", description: "Selecione imagem.", variant: "destructive" }); return; }
+            if (file.size > 3 * 1024 * 1024) { toast({ title: "Erro", description: "Máximo 3MB.", variant: "destructive" }); return; }
+            setUploadingBg(true);
+            const ext = file.name.split(".").pop();
+            const filePath = `backgrounds/${store.id}/bg.${ext}`;
+            await supabase.storage.from("product-images").remove([filePath]);
+            const { error: uploadError } = await supabase.storage.from("product-images").upload(filePath, file, { upsert: true });
+            if (uploadError) { toast({ title: "Erro", description: uploadError.message, variant: "destructive" }); setUploadingBg(false); return; }
+            const { data: publicData } = supabase.storage.from("product-images").getPublicUrl(filePath);
+            setMenuBgImage(publicData.publicUrl);
+            toast({ title: "Imagem de fundo enviada!" });
+            setUploadingBg(false);
+          }} />
+          <Button variant="outline" size="sm" onClick={() => bgInputRef.current?.click()} disabled={uploadingBg} className="rounded-[10px] text-xs">
+            <Upload className="mr-1.5 h-3.5 w-3.5" />{uploadingBg ? "Enviando..." : menuBgImage ? "Trocar" : "Enviar"}
+          </Button>
+          {menuBgImage && <Button variant="ghost" size="sm" onClick={() => setMenuBgImage(null)} className="text-destructive text-xs"><Trash2 className="mr-1 h-3.5 w-3.5" />Remover</Button>}
+        </div>
+      </div>
+
+      <div className="flex justify-end pt-4">
+        <Button onClick={handleSaveTheme} disabled={savingTheme} className="rounded-[10px] px-6">
+          {savingTheme && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          {savingTheme ? "Salvando..." : "Salvar Tema"}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/* ─── Permissions Tab ─── */
+function PermissionsTab() {
+  return (
+    <div className="space-y-6">
+      <SectionHeader title="LGPD & Permissões" desc="Gerencie políticas de privacidade e papéis de acesso." />
+      <div className="space-y-3">
+        {[
+          { role: "Admin", emoji: "👑", desc: "Acesso total ao sistema" },
+          { role: "Gerente", emoji: "📋", desc: "Pedidos, estoque, financeiro e relatórios" },
+          { role: "Atendente", emoji: "🎧", desc: "PDV e gestão de pedidos" },
+          { role: "Entregador", emoji: "🛵", desc: "Visualizar entregas atribuídas" },
+        ].map((perm) => (
+          <div key={perm.role} className="flex items-center gap-3 p-4 rounded-[10px] bg-muted/40 border border-border/50">
+            <span className="text-xl">{perm.emoji}</span>
+            <div>
+              <p className="text-sm font-medium">{perm.role}</p>
+              <p className="text-xs text-muted-foreground">{perm.desc}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="text-xs text-muted-foreground">Gestão de usuários e LGPD estarão disponíveis em breve.</p>
+    </div>
+  );
+}
+
+/* ─── Stub Tab ─── */
+function StubTab({ title, desc }: { title: string; desc: string }) {
+  return (
+    <div className="space-y-4">
+      <SectionHeader title={title} desc={desc} />
+      <div className="flex items-center justify-center h-40 rounded-[10px] bg-muted/30 border border-dashed border-border/50">
+        <p className="text-sm text-muted-foreground">Em breve</p>
+      </div>
+    </div>
+  );
+}
+
+/* ─── Printer Tab ─── */
 function PrinterTab({ store }: { store: CurrentStore | null }) {
   const printer = useThermalPrinter();
   const { toast } = useToast();
@@ -1129,200 +789,110 @@ function PrinterTab({ store }: { store: CurrentStore | null }) {
     }
   }, [store?.id]);
 
-  const handleConnect = async () => {
-    await printer.connect();
-    await printer.refreshPairedPorts();
-  };
-
-  const handleDisconnect = async () => {
-    await printer.disconnect();
-    toast({ title: "Impressora desconectada" });
-  };
-
+  const handleConnect = async () => { await printer.connect(); await printer.refreshPairedPorts(); };
+  const handleDisconnect = async () => { await printer.disconnect(); toast({ title: "Impressora desconectada" }); };
   const handleTestPrint = async () => {
-    const { buildTestReceipt } = await import("@/utils/escpos");
-    // We call printTest which already uses the hook internally
     const success = await printer.printTest();
     toast(success ? { title: "Página de teste enviada!" } : { title: "Erro ao imprimir teste", variant: "destructive" });
   };
-
   const handleSavePrinterConfig = async () => {
     if (!store) return;
     setSaving(true);
-    const { error } = await supabase
-      .from("stores")
-      .update({
-        printer_baud_rate: printer.baudRate,
-        auto_print: printer.autoPrint,
-        printer_paper_width: Number(paperWidth),
-        printer_copies: copies,
-        printer_footer: footer,
-      } as any)
-      .eq("id", store.id);
+    const { error } = await supabase.from("stores").update({
+      printer_baud_rate: printer.baudRate, auto_print: printer.autoPrint,
+      printer_paper_width: Number(paperWidth), printer_copies: copies, printer_footer: footer,
+    } as any).eq("id", store.id);
     setSaving(false);
-    toast(error ? { title: "Erro ao salvar", variant: "destructive" } : { title: "Configurações da impressora salvas!" });
+    toast(error ? { title: "Erro ao salvar", variant: "destructive" } : { title: "Configurações salvas!" });
   };
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <Printer className="h-7 w-7 text-muted-foreground" />
-        <div>
-          <h2 className="font-display text-2xl font-bold">Impressora Térmica</h2>
-          <p className="text-muted-foreground text-sm">Configure a impressora térmica USB para impressão automática de pedidos</p>
+      <SectionHeader title="Impressora Térmica" desc="Configure a impressora USB para impressão automática de pedidos." />
+
+      {/* Status */}
+      <div className="flex items-center justify-between p-4 rounded-[10px] bg-muted/40 border border-border/50">
+        <div className="flex items-center gap-3">
+          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-background">
+            {printer.connected ? <Wifi className="h-4 w-4 text-primary" /> : <WifiOff className="h-4 w-4 text-muted-foreground" />}
+          </div>
+          <div>
+            <p className="text-sm font-medium">Status</p>
+            <p className="text-xs text-muted-foreground">
+              {printer.connected ? `Conectada — ${printer.printerInfo?.name || "USB"}` : "Desconectada"}
+            </p>
+          </div>
+        </div>
+        <div className="flex gap-2">
+          {printer.connected ? (
+            <>
+              <Button variant="outline" size="sm" onClick={handleTestPrint} className="rounded-[10px] text-xs"><Printer className="mr-1.5 h-3.5 w-3.5" />Testar</Button>
+              <Button variant="destructive" size="sm" onClick={handleDisconnect} className="rounded-[10px] text-xs">Desconectar</Button>
+            </>
+          ) : (
+            <Button onClick={handleConnect} disabled={printer.connecting} size="sm" className="rounded-[10px] text-xs">
+              {printer.connecting ? <><Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />Conectando...</> : "Conectar USB"}
+            </Button>
+          )}
         </div>
       </div>
 
-      {/* Status da Conexão */}
-      <Card>
-        <CardContent className="py-5">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted">
-                {printer.connected ? <Wifi className="h-5 w-5 text-green-600" /> : <WifiOff className="h-5 w-5 text-muted-foreground" />}
-              </div>
-              <div>
-                <p className="font-medium text-sm">Status da Conexão</p>
-                <div className="flex items-center gap-2 mt-0.5">
-                  {printer.connected ? (
-                    <>
-                      <span className="inline-flex items-center rounded-full bg-green-500 px-2.5 py-0.5 text-xs font-semibold text-white">Conectada</span>
-                      <span className="text-sm text-muted-foreground">({printer.printerInfo?.name || "Impressora Térmica USB"})</span>
-                    </>
-                  ) : (
-                    <span className="inline-flex items-center rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">Desconectada</span>
-                  )}
-                </div>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              {printer.connected ? (
-                <>
-                  <Button variant="outline" size="sm" onClick={handleTestPrint}>
-                    <Printer className="mr-1.5 h-4 w-4" /> Testar
-                  </Button>
-                  <Button variant="destructive" size="sm" onClick={handleDisconnect}>
-                    Desconectar
-                  </Button>
-                </>
-              ) : (
-                <Button onClick={handleConnect} disabled={printer.connecting} size="sm">
-                  {printer.connecting ? (
-                    <><Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> Conectando...</>
-                  ) : (
-                    "Conectar USB"
-                  )}
-                </Button>
-              )}
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      {printer.error && <div className="rounded-[10px] border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{printer.error}</div>}
 
-      {printer.error && (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{printer.error}</div>
-      )}
-
-      {/* Impressão automática */}
-      <Card className={printer.autoPrint ? "border-green-200 bg-green-50/50 dark:border-green-900 dark:bg-green-950/20" : ""}>
-        <CardContent className="py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div>
-                <div className="flex items-center gap-2">
-                  <p className="font-medium text-sm">Impressão automática</p>
-                  {printer.autoPrint && (
-                    <span className="inline-flex items-center rounded-full bg-green-500 px-2 py-0.5 text-[10px] font-semibold text-white">Ativo</span>
-                  )}
-                </div>
-                <p className="text-xs text-muted-foreground mt-0.5">Imprimir automaticamente quando novos pedidos chegarem</p>
-              </div>
-            </div>
-            <Switch
-              checked={printer.autoPrint}
-              onCheckedChange={printer.toggleAutoPrint}
-              disabled={!printer.connected}
-            />
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Largura do papel */}
-      <div className="space-y-2">
-        <Label className="font-medium">Largura do papel (colunas)</Label>
-        <Select value={paperWidth} onValueChange={setPaperWidth}>
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="32">32 colunas (58mm)</SelectItem>
-            <SelectItem value="42">42 colunas (58mm largo)</SelectItem>
-            <SelectItem value="48">48 colunas (80mm)</SelectItem>
-          </SelectContent>
-        </Select>
-        <p className="text-xs text-muted-foreground">Selecione de acordo com a largura do papel da sua impressora</p>
+      {/* Auto print */}
+      <div className={cn("flex items-center justify-between p-4 rounded-[10px] border", printer.autoPrint ? "border-primary/30 bg-primary/5" : "border-border/50 bg-muted/40")}>
+        <div>
+          <p className="text-sm font-medium">Impressão automática</p>
+          <p className="text-xs text-muted-foreground">Imprimir quando novos pedidos chegarem</p>
+        </div>
+        <Switch checked={printer.autoPrint} onCheckedChange={printer.toggleAutoPrint} disabled={!printer.connected} />
       </div>
 
-      {/* Baud Rate */}
-      <div className="space-y-2">
-        <Label className="font-medium">Baud Rate</Label>
-        <Select value={String(printer.baudRate)} onValueChange={(val) => printer.changeBaudRate(Number(val))}>
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {BAUD_RATES.map((rate) => (
-              <SelectItem key={rate} value={String(rate)}>{rate.toLocaleString()}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      <div className="space-y-5">
+        <FieldGroup label="Largura do papel (colunas)">
+          <Select value={paperWidth} onValueChange={setPaperWidth}>
+            <SelectTrigger className="rounded-[10px]"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="32">32 colunas (58mm)</SelectItem>
+              <SelectItem value="42">42 colunas (58mm largo)</SelectItem>
+              <SelectItem value="48">48 colunas (80mm)</SelectItem>
+            </SelectContent>
+          </Select>
+        </FieldGroup>
+
+        <FieldGroup label="Baud Rate">
+          <Select value={String(printer.baudRate)} onValueChange={(val) => printer.changeBaudRate(Number(val))}>
+            <SelectTrigger className="rounded-[10px]"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {BAUD_RATES.map((rate: number) => <SelectItem key={rate} value={String(rate)}>{rate.toLocaleString()}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </FieldGroup>
+
+        <FieldGroup label="Número de cópias" hint="Quantas cópias por pedido (1-5)">
+          <Input type="number" min={1} max={5} value={copies} onChange={(e) => setCopies(Math.min(5, Math.max(1, Number(e.target.value))))} className="w-24 rounded-[10px]" />
+        </FieldGroup>
+
+        <FieldGroup label="Rodapé do recibo" hint="Mensagem personalizada no final do recibo">
+          <Input value={footer} onChange={(e) => setFooter(e.target.value)} placeholder="Obrigado pela preferencia!" maxLength={60} className="rounded-[10px]" />
+        </FieldGroup>
       </div>
 
-      {/* Número de cópias */}
-      <div className="space-y-2">
-        <Label className="font-medium">Número de cópias</Label>
-        <Input
-          type="number"
-          min={1}
-          max={5}
-          value={copies}
-          onChange={(e) => setCopies(Math.min(5, Math.max(1, Number(e.target.value))))}
-          className="w-24"
-        />
-        <p className="text-xs text-muted-foreground">Quantas cópias imprimir por pedido (1-5)</p>
+      {/* How to connect */}
+      <div className="rounded-[10px] bg-muted/30 border border-border/50 p-4">
+        <p className="text-sm font-medium mb-2">Como conectar:</p>
+        <ol className="space-y-1 text-xs text-muted-foreground list-decimal list-inside">
+          <li>Conecte a impressora via cabo USB</li>
+          <li>Clique em "Conectar USB"</li>
+          <li>Selecione a impressora na janela</li>
+          <li>Faça um teste de impressão</li>
+          <li>Ative a impressão automática</li>
+        </ol>
       </div>
 
-      {/* Rodapé customizado */}
-      <div className="space-y-2">
-        <Label className="font-medium">Rodapé do recibo</Label>
-        <Input
-          value={footer}
-          onChange={(e) => setFooter(e.target.value)}
-          placeholder="Obrigado pela preferencia!"
-          maxLength={60}
-        />
-        <p className="text-xs text-muted-foreground">Mensagem personalizada no final do recibo</p>
-      </div>
-
-      {/* Como conectar */}
-      <Card className="bg-muted/30">
-        <CardContent className="py-5">
-          <p className="font-medium text-sm mb-3">Como conectar:</p>
-          <ol className="space-y-1.5 text-sm text-muted-foreground list-decimal list-inside">
-            <li>Conecte a impressora térmica via cabo USB</li>
-            <li>Clique em "Conectar USB"</li>
-            <li>Selecione a impressora na janela que aparecer</li>
-            <li>Faça um teste de impressão para verificar</li>
-            <li>Ative a impressão automática para novos pedidos</li>
-          </ol>
-        </CardContent>
-      </Card>
-
-      {/* Salvar */}
-      <div className="flex justify-end">
-        <Button size="lg" onClick={handleSavePrinterConfig} disabled={saving}>
-          {saving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Salvando...</> : "Salvar Configurações"}
+      <div className="flex justify-end pt-4">
+        <Button onClick={handleSavePrinterConfig} disabled={saving} className="rounded-[10px] px-6">
+          {saving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Salvando...</> : "Salvar Configurações"}
         </Button>
       </div>
     </div>
