@@ -109,22 +109,22 @@ function SidebarSection({ label, items, defaultOpen = true }: SidebarSectionProp
           <HoverCard openDelay={200} closeDelay={300}>
             <HoverCardTrigger asChild>
               <CollapsibleTrigger className="flex w-full items-center justify-between px-3 py-1.5 group cursor-pointer">
-                <span className="text-[10px] uppercase tracking-[0.15em] font-semibold text-sidebar-foreground/30">
+                <span className="text-[10px] uppercase tracking-[0.15em] font-semibold text-gray-400">
                   {label}
                 </span>
-                <ChevronDown className={`h-3 w-3 text-sidebar-foreground/20 transition-transform duration-200 ${open ? "" : "-rotate-90"}`} />
+                <ChevronDown className={`h-3 w-3 text-gray-300 transition-transform duration-200 ${open ? "" : "-rotate-90"}`} />
               </CollapsibleTrigger>
             </HoverCardTrigger>
             {!open && (
-              <HoverCardContent side="right" align="start" sideOffset={8} className="w-48 p-1.5 border-sidebar-border bg-sidebar-background rounded-lg">
+              <HoverCardContent side="right" align="start" sideOffset={8} className="w-48 p-1.5 border-gray-200 bg-white rounded-[10px] shadow-lg">
                 <div className="flex flex-col gap-0.5">
                   {items.map((item) => (
                     <NavLink
                       key={item.title}
                       to={item.url}
                       end={item.url === "/admin"}
-                      className="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                      activeClassName="bg-sidebar-primary/15 text-sidebar-primary-foreground"
+                      className="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900"
+                      activeClassName="bg-gray-100 text-gray-900 font-semibold"
                     >
                       <item.icon className={`h-3.5 w-3.5 shrink-0 ${item.color}`} />
                       <span>{item.title}</span>
@@ -149,13 +149,13 @@ function SidebarSection({ label, items, defaultOpen = true }: SidebarSectionProp
                     <NavLink
                       to={item.url}
                       end={item.url === "/admin"}
-                      className="group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sidebar-foreground/50 transition-all duration-150 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
-                      activeClassName="bg-sidebar-primary/12 text-sidebar-primary-foreground before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:h-4 before:w-[2px] before:rounded-r before:bg-sidebar-primary hover:bg-sidebar-primary/15 hover:text-sidebar-primary-foreground"
+                      className="group relative flex items-center gap-3 rounded-[10px] px-3 py-2 text-gray-500 transition-all duration-150 hover:bg-white/80 hover:text-gray-800 hover:shadow-[0_1px_3px_rgba(0,0,0,0.06)]"
+                      activeClassName="bg-white text-gray-900 shadow-[0_1px_3px_rgba(0,0,0,0.08)] before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:h-4 before:w-[2px] before:rounded-r before:bg-primary hover:bg-white hover:text-gray-900"
                     >
-                      <span className="flex h-7 w-7 items-center justify-center rounded-md bg-sidebar-foreground/[0.04] transition-colors group-hover:bg-sidebar-foreground/[0.08]">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-gray-100/80 transition-colors group-hover:bg-gray-200/60">
                         <item.icon className={`h-3.5 w-3.5 shrink-0 ${item.color}`} />
                       </span>
-                      <span className="flex-1 text-[13px] font-medium">{item.title}</span>
+                      <span className="flex-1 text-[13px] font-medium tracking-tight">{item.title}</span>
                       {item.badge !== undefined && item.badge > 0 && (
                         <Badge className="ml-auto h-[18px] min-w-[18px] items-center justify-center rounded-full bg-destructive px-1 text-[9px] font-bold text-destructive-foreground animate-scale-in">
                           {item.badge > 99 ? "99+" : item.badge}
@@ -206,15 +206,15 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
   };
 
   return (
-    <Sidebar className="border-r border-sidebar-border/50">
+    <Sidebar className="border-r border-border/40 [&_[data-sidebar=sidebar]]:bg-gradient-to-b [&_[data-sidebar=sidebar]]:from-white [&_[data-sidebar=sidebar]]:via-gray-50/80 [&_[data-sidebar=sidebar]]:to-gray-100/60">
       <SidebarHeader className="p-4 pb-5">
         <NavLink to="/admin" className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-gradient-to-b from-sidebar-foreground/10 to-sidebar-foreground/5 ring-1 ring-sidebar-foreground/10">
+          <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-gradient-to-b from-gray-100 to-gray-200/80 ring-1 ring-gray-200/80 shadow-sm">
             <img src={logoSeuGenio} alt="Seu Genio" className="h-6 w-6 rounded-sm object-contain" />
           </div>
           <div>
-            <h1 className="font-display text-[13px] font-bold text-sidebar-foreground tracking-tight">{storeName || "DeliveryApp"}</h1>
-            <p className="text-[10px] text-sidebar-foreground/35 font-medium">Painel Admin</p>
+            <h1 className="font-display text-[13px] font-bold text-gray-800 tracking-tight">{storeName || "DeliveryApp"}</h1>
+            <p className="text-[10px] text-gray-400 font-medium">Painel Admin</p>
           </div>
         </NavLink>
       </SidebarHeader>
@@ -228,7 +228,7 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
 
         {isAdmin && (
           <SidebarGroup>
-            <SidebarGroupLabel className="text-[10px] uppercase tracking-[0.15em] font-semibold text-sidebar-foreground/30">
+            <SidebarGroupLabel className="text-[10px] uppercase tracking-[0.15em] font-semibold text-gray-400">
               Super Admin
             </SidebarGroupLabel>
             <SidebarGroupContent>
@@ -237,9 +237,9 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
                   <SidebarMenuButton asChild>
                     <a
                       href="/superadmin"
-                      className="group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sidebar-foreground/50 transition-all duration-150 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
+                      className="group relative flex items-center gap-3 rounded-[10px] px-3 py-2 text-gray-500 transition-all duration-150 hover:bg-white/80 hover:text-gray-800"
                     >
-                      <span className="flex h-7 w-7 items-center justify-center rounded-md bg-sidebar-foreground/[0.04]">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-gray-100/80">
                         <Shield className="h-3.5 w-3.5 shrink-0 text-amber-400" />
                       </span>
                       <span className="text-[13px] font-medium">Painel Super Admin</span>
@@ -252,20 +252,20 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
         )}
       </SidebarContent>
 
-      <SidebarFooter className="border-t border-sidebar-border/40 p-3">
+      <SidebarFooter className="border-t border-gray-200/60 p-3">
         <div className="flex items-center gap-3 rounded-lg px-2 py-1.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-[8px] bg-gradient-to-b from-sidebar-foreground/10 to-sidebar-foreground/5">
-            <Store className="h-3.5 w-3.5 text-sidebar-foreground/50" />
+          <div className="flex h-8 w-8 items-center justify-center rounded-[8px] bg-gradient-to-b from-gray-100 to-gray-200/60">
+            <Store className="h-3.5 w-3.5 text-gray-400" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-[12px] font-medium text-sidebar-foreground/70 truncate">{storeName || "Minha Loja"}</p>
+            <p className="text-[12px] font-medium text-gray-600 truncate">{storeName || "Minha Loja"}</p>
           </div>
         </div>
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
               onClick={handleLogout}
-              className="flex items-center gap-3 rounded-lg px-3 py-2 text-sidebar-foreground/40 transition-colors hover:bg-red-500/10 hover:text-red-400"
+              className="flex items-center gap-3 rounded-[10px] px-3 py-2 text-gray-400 transition-colors hover:bg-red-50 hover:text-red-500"
             >
               <LogOut className="h-3.5 w-3.5 shrink-0" />
               <span className="text-[13px]">Sair</span>
