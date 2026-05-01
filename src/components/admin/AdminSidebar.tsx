@@ -206,15 +206,15 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
   };
 
   return (
-    <Sidebar className="border-r border-sidebar-border/50">
+    <Sidebar className="border-r border-border/40 [&_[data-sidebar=sidebar]]:bg-gradient-to-b [&_[data-sidebar=sidebar]]:from-white [&_[data-sidebar=sidebar]]:via-gray-50/80 [&_[data-sidebar=sidebar]]:to-gray-100/60">
       <SidebarHeader className="p-4 pb-5">
         <NavLink to="/admin" className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-gradient-to-b from-sidebar-foreground/10 to-sidebar-foreground/5 ring-1 ring-sidebar-foreground/10">
+          <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-gradient-to-b from-gray-100 to-gray-200/80 ring-1 ring-gray-200/80 shadow-sm">
             <img src={logoSeuGenio} alt="Seu Genio" className="h-6 w-6 rounded-sm object-contain" />
           </div>
           <div>
-            <h1 className="font-display text-[13px] font-bold text-sidebar-foreground tracking-tight">{storeName || "DeliveryApp"}</h1>
-            <p className="text-[10px] text-sidebar-foreground/35 font-medium">Painel Admin</p>
+            <h1 className="font-display text-[13px] font-bold text-gray-800 tracking-tight">{storeName || "DeliveryApp"}</h1>
+            <p className="text-[10px] text-gray-400 font-medium">Painel Admin</p>
           </div>
         </NavLink>
       </SidebarHeader>
