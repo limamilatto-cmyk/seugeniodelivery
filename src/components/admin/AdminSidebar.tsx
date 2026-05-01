@@ -109,22 +109,22 @@ function SidebarSection({ label, items, defaultOpen = true }: SidebarSectionProp
           <HoverCard openDelay={200} closeDelay={300}>
             <HoverCardTrigger asChild>
               <CollapsibleTrigger className="flex w-full items-center justify-between px-3 py-1.5 group cursor-pointer">
-                <span className="text-[10px] uppercase tracking-[0.15em] font-semibold text-sidebar-foreground/30">
+                <span className="text-[10px] uppercase tracking-[0.15em] font-semibold text-gray-400">
                   {label}
                 </span>
-                <ChevronDown className={`h-3 w-3 text-sidebar-foreground/20 transition-transform duration-200 ${open ? "" : "-rotate-90"}`} />
+                <ChevronDown className={`h-3 w-3 text-gray-300 transition-transform duration-200 ${open ? "" : "-rotate-90"}`} />
               </CollapsibleTrigger>
             </HoverCardTrigger>
             {!open && (
-              <HoverCardContent side="right" align="start" sideOffset={8} className="w-48 p-1.5 border-sidebar-border bg-sidebar-background rounded-lg">
+              <HoverCardContent side="right" align="start" sideOffset={8} className="w-48 p-1.5 border-gray-200 bg-white rounded-[10px] shadow-lg">
                 <div className="flex flex-col gap-0.5">
                   {items.map((item) => (
                     <NavLink
                       key={item.title}
                       to={item.url}
                       end={item.url === "/admin"}
-                      className="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                      activeClassName="bg-sidebar-primary/15 text-sidebar-primary-foreground"
+                      className="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900"
+                      activeClassName="bg-gray-100 text-gray-900 font-semibold"
                     >
                       <item.icon className={`h-3.5 w-3.5 shrink-0 ${item.color}`} />
                       <span>{item.title}</span>
@@ -149,13 +149,13 @@ function SidebarSection({ label, items, defaultOpen = true }: SidebarSectionProp
                     <NavLink
                       to={item.url}
                       end={item.url === "/admin"}
-                      className="group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sidebar-foreground/50 transition-all duration-150 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
-                      activeClassName="bg-sidebar-primary/12 text-sidebar-primary-foreground before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:h-4 before:w-[2px] before:rounded-r before:bg-sidebar-primary hover:bg-sidebar-primary/15 hover:text-sidebar-primary-foreground"
+                      className="group relative flex items-center gap-3 rounded-[10px] px-3 py-2 text-gray-500 transition-all duration-150 hover:bg-white/80 hover:text-gray-800 hover:shadow-[0_1px_3px_rgba(0,0,0,0.06)]"
+                      activeClassName="bg-white text-gray-900 shadow-[0_1px_3px_rgba(0,0,0,0.08)] before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:h-4 before:w-[2px] before:rounded-r before:bg-primary hover:bg-white hover:text-gray-900"
                     >
-                      <span className="flex h-7 w-7 items-center justify-center rounded-md bg-sidebar-foreground/[0.04] transition-colors group-hover:bg-sidebar-foreground/[0.08]">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-gray-100/80 transition-colors group-hover:bg-gray-200/60">
                         <item.icon className={`h-3.5 w-3.5 shrink-0 ${item.color}`} />
                       </span>
-                      <span className="flex-1 text-[13px] font-medium">{item.title}</span>
+                      <span className="flex-1 text-[13px] font-medium tracking-tight">{item.title}</span>
                       {item.badge !== undefined && item.badge > 0 && (
                         <Badge className="ml-auto h-[18px] min-w-[18px] items-center justify-center rounded-full bg-destructive px-1 text-[9px] font-bold text-destructive-foreground animate-scale-in">
                           {item.badge > 99 ? "99+" : item.badge}
