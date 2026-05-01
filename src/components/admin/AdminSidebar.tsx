@@ -228,7 +228,7 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
 
         {isAdmin && (
           <SidebarGroup>
-            <SidebarGroupLabel className="text-[10px] uppercase tracking-[0.15em] font-semibold text-sidebar-foreground/30">
+            <SidebarGroupLabel className="text-[10px] uppercase tracking-[0.15em] font-semibold text-gray-400">
               Super Admin
             </SidebarGroupLabel>
             <SidebarGroupContent>
@@ -237,9 +237,9 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
                   <SidebarMenuButton asChild>
                     <a
                       href="/superadmin"
-                      className="group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sidebar-foreground/50 transition-all duration-150 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
+                      className="group relative flex items-center gap-3 rounded-[10px] px-3 py-2 text-gray-500 transition-all duration-150 hover:bg-white/80 hover:text-gray-800"
                     >
-                      <span className="flex h-7 w-7 items-center justify-center rounded-md bg-sidebar-foreground/[0.04]">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-gray-100/80">
                         <Shield className="h-3.5 w-3.5 shrink-0 text-amber-400" />
                       </span>
                       <span className="text-[13px] font-medium">Painel Super Admin</span>
@@ -252,20 +252,20 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
         )}
       </SidebarContent>
 
-      <SidebarFooter className="border-t border-sidebar-border/40 p-3">
+      <SidebarFooter className="border-t border-gray-200/60 p-3">
         <div className="flex items-center gap-3 rounded-lg px-2 py-1.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-[8px] bg-gradient-to-b from-sidebar-foreground/10 to-sidebar-foreground/5">
-            <Store className="h-3.5 w-3.5 text-sidebar-foreground/50" />
+          <div className="flex h-8 w-8 items-center justify-center rounded-[8px] bg-gradient-to-b from-gray-100 to-gray-200/60">
+            <Store className="h-3.5 w-3.5 text-gray-400" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-[12px] font-medium text-sidebar-foreground/70 truncate">{storeName || "Minha Loja"}</p>
+            <p className="text-[12px] font-medium text-gray-600 truncate">{storeName || "Minha Loja"}</p>
           </div>
         </div>
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
               onClick={handleLogout}
-              className="flex items-center gap-3 rounded-lg px-3 py-2 text-sidebar-foreground/40 transition-colors hover:bg-red-500/10 hover:text-red-400"
+              className="flex items-center gap-3 rounded-[10px] px-3 py-2 text-gray-400 transition-colors hover:bg-red-50 hover:text-red-500"
             >
               <LogOut className="h-3.5 w-3.5 shrink-0" />
               <span className="text-[13px]">Sair</span>
