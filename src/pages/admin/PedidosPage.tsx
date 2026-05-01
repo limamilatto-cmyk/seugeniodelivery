@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import { OrdersPageSkeleton } from "@/components/admin/AdminSkeletons";
 import { useOutletContext } from "react-router-dom";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -13,8 +12,7 @@ import { Search, RefreshCw, Printer, User, ChevronLeft, ChevronRight, History, S
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { useThermalPrinter } from "@/contexts/ThermalPrinterContext";
-import type { OrderToPrint } from "@/hooks/useThermalPrinter";
+import { useThermalPrinter, type OrderToPrint } from "@/hooks/useThermalPrinter";
 import type { OrderStatus } from "@/types/delivery";
 import { playOrderNotificationSound } from "@/utils/notificationSound";
 import { ORDER_STATUS_LABELS } from "@/types/delivery";
@@ -86,12 +84,15 @@ export default function PedidosPage() {
   const [currentPage, setCurrentPage] = useState(1);
   
   const ITEMS_PER_PAGE = 20;
-  const autoPrint = printer.autoPrint;
+  const [autoPrint, setAutoPrint] = useState(() => {
+    try { return localStorage.getItem("autoPrint") === "true"; } catch { return false; }
+  });
   const autoPrintRef = useRef(autoPrint);
   const printerRef = useRef(printer);
 
   useEffect(() => {
     autoPrintRef.current = autoPrint;
+    localStorage.setItem("autoPrint", String(autoPrint));
   }, [autoPrint]);
 
   useEffect(() => {
@@ -142,14 +143,13 @@ export default function PedidosPage() {
       orderNumber: newOrder.order_number,
       customerName: newOrder.customer_name,
       customerPhone: newOrder.customer_phone || undefined,
-      customerAddress: newOrder.customer_address || undefined,
       items: (newOrder.items as any[]).map((i: any) => {
         let itemName = i.name;
         const addonsText = (i.addons || [])
-          .map((a: any) => `  + ${a.name}${a.qty > 1 ? ` x${a.qty}` : ""}${a.price ? ` R$${Number(a.price).toFixed(2)}` : ""}`)
+          .map((a: any) => `  + ${a.name}${a.qty > 1 ? ` x${a.qty}` : ""}`)
           .join("\n");
         if (addonsText) itemName += "\n" + addonsText;
-        return { name: itemName, qty: i.qty, price: i.price, notes: i.notes || undefined };
+        return { name: itemName, qty: i.qty, price: i.price };
       }),
       subtotal: newOrder.subtotal,
       deliveryFee: newOrder.delivery_fee,
@@ -159,7 +159,6 @@ export default function PedidosPage() {
       notes: newOrder.notes || undefined,
       origin: newOrder.origin,
       storeName: store?.name,
-      createdAt: newOrder.created_at,
     };
 
     const success = await p.printOrder(orderToPrint);
@@ -234,7 +233,12 @@ export default function PedidosPage() {
 
   const handlePrintOrder = async (order: StoreOrder) => {
     if (!printer.connected) {
-      toast({ title: "Impressora não conectada", description: "Conecte a impressora térmica pelo ícone no menu antes de imprimir.", variant: "destructive" });
+      await printer.connect();
+      await new Promise((r) => setTimeout(r, 500));
+    }
+
+    if (!printer.connected) {
+      toast({ title: "Impressora não conectada", description: "Conecte uma impressora térmica primeiro.", variant: "destructive" });
       return;
     }
 
@@ -242,14 +246,13 @@ export default function PedidosPage() {
       orderNumber: order.order_number,
       customerName: order.customer_name,
       customerPhone: order.customer_phone || undefined,
-      customerAddress: order.customer_address || undefined,
       items: (order.items as any[]).map((i: any) => {
         let itemName = i.name;
         const addonsText = (i.addons || [])
-          .map((a: any) => `  + ${a.name}${a.qty > 1 ? ` x${a.qty}` : ""}${a.price ? ` R$${Number(a.price).toFixed(2)}` : ""}`)
+          .map((a: any) => `  + ${a.name}${a.qty > 1 ? ` x${a.qty}` : ""}`)
           .join("\n");
         if (addonsText) itemName += "\n" + addonsText;
-        return { name: itemName, qty: i.qty, price: i.price, notes: i.notes || undefined };
+        return { name: itemName, qty: i.qty, price: i.price };
       }),
       subtotal: order.subtotal,
       deliveryFee: order.delivery_fee,
@@ -259,7 +262,6 @@ export default function PedidosPage() {
       notes: order.notes || undefined,
       origin: order.origin,
       storeName: store?.name,
-      createdAt: order.created_at,
     };
 
     const success = await printer.printOrder(orderToPrint);
@@ -513,7 +515,11 @@ export default function PedidosPage() {
   }, [filteredOrders, toast]);
 
   if (loading) {
-    return <OrdersPageSkeleton />;
+    return (
+      <div className="flex items-center justify-center py-12">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+      </div>
+    );
   }
 
   return (
@@ -532,16 +538,11 @@ export default function PedidosPage() {
               if (!autoPrint && !printer.connected) {
                 await printer.connect();
               }
-              printer.toggleAutoPrint(!autoPrint);
+              setAutoPrint(!autoPrint);
             }}
           >
             <Printer className="h-4 w-4" />
             <span className="hidden sm:inline">Auto-print</span>
-            {printer.connected && printer.printerInfo?.name && (
-              <span className="hidden md:inline text-xs opacity-70 truncate max-w-[120px]">
-                ({printer.printerInfo.name})
-              </span>
-            )}
             <div className={`h-2 w-2 rounded-full ${autoPrint && printer.connected ? "bg-primary animate-pulse" : "bg-muted-foreground/30"}`} />
           </div>
           <Button variant="outline" size="icon" onClick={fetchOrders}>

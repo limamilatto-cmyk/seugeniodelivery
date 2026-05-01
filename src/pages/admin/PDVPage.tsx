@@ -1,5 +1,4 @@
 import { useState, useMemo, useEffect, useCallback, useRef } from "react";
-import { PDVSkeleton } from "@/components/admin/AdminSkeletons";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useOutletContext } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -696,7 +695,9 @@ export default function PDVPage() {
           )}
 
           {loadingProducts ? (
-            <PDVSkeleton />
+            <div className="flex items-center justify-center py-12">
+              <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+            </div>
           ) : filtered.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <PackageOpen className="h-12 w-12 text-muted-foreground/30" />

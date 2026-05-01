@@ -18,7 +18,7 @@ export function usePendingTableCalls() {
 
     const fetchCount = async () => {
       const { count: c, error } = await supabase
-        .from("table_calls")
+        .from("table_calls" as any)
         .select("*", { count: "exact", head: true })
         .eq("store_id", store.id)
         .eq("status", "pending");
@@ -53,7 +53,7 @@ export function usePendingTableCallsData() {
 
     const fetchCalls = async () => {
       const { data } = await supabase
-        .from("table_calls")
+        .from("table_calls" as any)
         .select("id, table_number, type, created_at")
         .eq("store_id", store.id)
         .eq("status", "pending")

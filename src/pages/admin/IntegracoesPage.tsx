@@ -19,15 +19,15 @@ import {
   TestTube,
   Wifi,
   WifiOff,
-  CheckCircle2 } from
-"lucide-react";
+  CheckCircle2,
+} from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { useThermalPrinter } from "@/contexts/ThermalPrinterContext";
+import { useThermalPrinter } from "@/hooks/useThermalPrinter";
 
 const INTEGRATION_ICONS: Record<string, typeof MessageSquare> = {
   whatsapp: MessageSquare,
   impressora: Printer,
-  webhook: Webhook
+  webhook: Webhook,
 };
 
 export default function IntegracoesPage() {
@@ -57,7 +57,7 @@ export default function IntegracoesPage() {
   const configLabels: Record<string, Record<string, string>> = {
     whatsapp: { phone: "Número WhatsApp", apiKey: "API Key" },
     impressora: { ip: "Endereço IP", port: "Porta" },
-    webhook: { url: "URL do Webhook", secret: "Chave Secreta" }
+    webhook: { url: "URL do Webhook", secret: "Chave Secreta" },
   };
 
   const testZapier = async () => {
@@ -75,8 +75,8 @@ export default function IntegracoesPage() {
           timestamp: new Date().toISOString(),
           triggered_from: window.location.origin,
           event: "test_connection",
-          store: "Burger & Pizza Delivery"
-        })
+          store: "Burger & Pizza Delivery",
+        }),
       });
       toast({ title: "Requisição enviada!", description: "Verifique o histórico do seu Zap para confirmar." });
     } catch {
@@ -118,118 +118,84 @@ export default function IntegracoesPage() {
       </div>
 
       {/* Thermal Printer Section */}
-      <Card>
-        <CardHeader>
+      <Card className="overflow-hidden">
+        <CardHeader className="bg-muted/30 pb-4">
           <div className="flex items-center gap-3">
             <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-primary/10">
               <Printer className="h-7 w-7 text-primary" />
             </div>
-            <div>
-              <CardTitle className="font-display">Impressora Térmica</CardTitle>
-              <CardDescription>Configure sua impressora térmica para impressão de pedidos via USB/Serial</CardDescription>
-            </div>
-            <div className="ml-auto">
-              <Badge variant={printer.connected ? "default" : "secondary"} className="gap-1.5">
-                {printer.connected ? <><Wifi className="h-3 w-3" /> Conectada</> : <><WifiOff className="h-3 w-3" /> Desconectada</>}
-              </Badge>
+            <div className="flex-1">
+              <div className="flex items-center gap-2">
+                <CardTitle className="font-display">Impressora Térmica</CardTitle>
+                {printer.connected ? (
+                  <Badge className="gap-1">
+                    <Wifi className="h-3 w-3" />
+                    Conectada
+                  </Badge>
+                ) : (
+                  <Badge variant="secondary" className="gap-1">
+                    <WifiOff className="h-3 w-3" />
+                    Desconectada
+                  </Badge>
+                )}
+              </div>
+              <CardDescription>
+                Conecte uma impressora térmica USB/Serial para imprimir pedidos automaticamente (ESC/POS)
+              </CardDescription>
             </div>
           </div>
         </CardHeader>
-        <CardContent className="space-y-5">
-          {!printer.isSupported && (
-            <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-              Seu navegador não suporta Web Serial API. Use Chrome ou Edge para conectar impressoras térmicas.
+        <CardContent className="pt-4 space-y-4">
+          {!printer.isSupported ? (
+            <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4">
+              <p className="text-sm font-medium text-destructive">Web Serial API não suportada</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                Use o Google Chrome ou Microsoft Edge para conectar impressoras térmicas.
+              </p>
             </div>
+          ) : (
+            <>
+              {/* Connected state - always connected via OS driver */}
+              <div className="flex items-center gap-3 rounded-lg border border-primary/20 bg-primary/5 p-4">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+                  <CheckCircle2 className="h-5 w-5 text-primary" />
+                </div>
+                <div className="flex-1">
+                  <p className="text-sm font-semibold">{printer.printerInfo?.name || "Driver do Sistema"}</p>
+                  <p className="text-xs text-muted-foreground">
+                    Conectada automaticamente via driver do sistema
+                  </p>
+                </div>
+                <div className="h-3 w-3 rounded-full bg-primary animate-pulse" />
+              </div>
+
+              {/* Auto-print toggle */}
+              <div className="flex items-center justify-between rounded-lg border p-4">
+                <div>
+                  <p className="text-sm font-semibold">Impressão automática</p>
+                  <p className="text-xs text-muted-foreground">
+                    Imprimir pedidos novos automaticamente ao receber
+                  </p>
+                </div>
+                <Switch
+                  checked={printer.autoPrint}
+                  onCheckedChange={(v) => printer.toggleAutoPrint(v)}
+                />
+              </div>
+
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={handlePrinterTest}>
+                  <TestTube className="mr-1.5 h-4 w-4" />
+                  Imprimir Teste
+                </Button>
+              </div>
+            </>
           )}
 
-          {printer.isSupported && (
-            <>
-              {/* Checkboxes de opções */}
-              <div className="space-y-3">
-                <div className="flex items-center gap-3">
-                  <input
-                    type="checkbox"
-                    id="possui-impressora"
-                    checked={printer.connected}
-                    readOnly
-                    className="h-4 w-4 rounded border-input accent-primary"
-                  />
-                  <Label htmlFor="possui-impressora" className="cursor-pointer text-sm">
-                    Possui impressora conectada
-                  </Label>
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <input
-                    type="checkbox"
-                    id="impressao-automatica"
-                    checked={printer.autoPrint}
-                    onChange={(e) => printer.toggleAutoPrint(e.target.checked)}
-                    disabled={!printer.connected}
-                    className="h-4 w-4 rounded border-input accent-primary disabled:opacity-50"
-                  />
-                  <Label htmlFor="impressao-automatica" className={`cursor-pointer text-sm ${!printer.connected ? 'text-muted-foreground' : ''}`}>
-                    Impressão automática ao receber pedido
-                  </Label>
-                </div>
-              </div>
-
-              {/* Impressoras disponíveis */}
-              <div className="space-y-2">
-                <Label className="text-sm font-medium">Impressoras</Label>
-                {printer.connected && printer.printerInfo ? (
-                  <div className="flex items-center gap-2 rounded-lg border bg-muted/30 px-4 py-3">
-                    <Printer className="h-4 w-4 text-muted-foreground" />
-                    <span className="flex-1 text-sm font-medium">{printer.printerInfo.name || "Impressora USB"}</span>
-                    <CheckCircle2 className="h-4 w-4 text-primary" />
-                  </div>
-                ) : (
-                  <p className="text-sm text-muted-foreground">Nenhuma impressora conectada.</p>
-                )}
-
-                {printer.pairedPorts.length > 0 && !printer.connected && (
-                  <div className="space-y-1.5 mt-2">
-                    {printer.pairedPorts.map((p, i) => (
-                      <button
-                        key={`${p.vendorId}-${p.productId}-${i}`}
-                        onClick={() => printer.connectToPairedPort(p)}
-                        disabled={printer.connecting}
-                        className="w-full flex items-center gap-2 rounded-lg border px-4 py-3 text-left text-sm transition-colors hover:bg-accent disabled:opacity-60"
-                      >
-                        <Printer className="h-4 w-4 text-muted-foreground" />
-                        <span className="flex-1 font-medium">{p.name}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Ações */}
-              <div className="flex flex-wrap gap-2">
-                {!printer.connected ? (
-                  <Button onClick={handlePrinterConnect} disabled={printer.connecting} variant="outline" size="sm">
-                    {printer.connecting ? (
-                      <><div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-primary border-t-transparent mr-2" /> Conectando...</>
-                    ) : (
-                      <><Search className="mr-1.5 h-4 w-4" /> Parear impressora</>
-                    )}
-                  </Button>
-                ) : (
-                  <>
-                    <Button onClick={handlePrinterTest} variant="outline" size="sm">
-                      <TestTube className="mr-1.5 h-4 w-4" /> Imprimir teste
-                    </Button>
-                    <Button onClick={handlePrinterDisconnect} variant="outline" size="sm" className="text-destructive hover:text-destructive">
-                      <Unplug className="mr-1.5 h-4 w-4" /> Desconectar
-                    </Button>
-                  </>
-                )}
-              </div>
-
-              {printer.error && (
-                <p className="text-xs text-destructive bg-destructive/10 rounded-md p-3">{printer.error}</p>
-              )}
-            </>
+          {printer.error && (
+            <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3">
+              <p className="text-xs text-destructive">{printer.error}</p>
+            </div>
           )}
         </CardContent>
       </Card>
@@ -262,33 +228,33 @@ export default function IntegracoesPage() {
                   <Switch checked={integration.enabled} onCheckedChange={() => toggleIntegration(integration.id)} />
                 </div>
               </CardContent>
-            </Card>);
-
+            </Card>
+          );
         })}
       </div>
 
       {/* Config dialogs */}
-      {filteredIntegrations.map((integration) =>
-      <Dialog key={integration.id} open={configOpen === integration.id} onOpenChange={(v) => !v && setConfigOpen(null)}>
+      {filteredIntegrations.map((integration) => (
+        <Dialog key={integration.id} open={configOpen === integration.id} onOpenChange={(v) => !v && setConfigOpen(null)}>
           <DialogContent>
             <DialogHeader><DialogTitle>Configurar {integration.name}</DialogTitle></DialogHeader>
             <div className="grid gap-4 py-4">
-              {Object.entries(integration.config).map(([key]) =>
-            <div key={key} className="grid gap-2">
+              {Object.entries(integration.config).map(([key]) => (
+                <div key={key} className="grid gap-2">
                   <Label>{configLabels[integration.type]?.[key] || key}</Label>
                   <Input
-                value={configForm[key] || ""}
-                onChange={(e) => setConfigForm({ ...configForm, [key]: e.target.value })}
-                placeholder={`Digite ${configLabels[integration.type]?.[key] || key}`}
-                type={key.toLowerCase().includes("key") || key.toLowerCase().includes("secret") ? "password" : "text"} />
-
+                    value={configForm[key] || ""}
+                    onChange={(e) => setConfigForm({ ...configForm, [key]: e.target.value })}
+                    placeholder={`Digite ${configLabels[integration.type]?.[key] || key}`}
+                    type={key.toLowerCase().includes("key") || key.toLowerCase().includes("secret") ? "password" : "text"}
+                  />
                 </div>
-            )}
+              ))}
               <Button onClick={() => saveConfig(integration.id)}>Salvar Configuração</Button>
             </div>
           </DialogContent>
         </Dialog>
-      )}
+      ))}
 
       {/* Zapier Integration */}
       <Card className="border-dashed">
@@ -326,11 +292,11 @@ export default function IntegracoesPage() {
         <h2 className="font-display text-xl font-bold mb-3">🛒 Marketplaces</h2>
         <div className="grid gap-4 sm:grid-cols-3">
           {[
-          { name: "iFood", emoji: "🍔", color: "bg-red-500/10 text-red-500" },
-          { name: "99Food", emoji: "🛵", color: "bg-yellow-500/10 text-yellow-600" },
-          { name: "Rappi", emoji: "🧡", color: "bg-orange-500/10 text-orange-500" }].
-          map((mp) =>
-          <Card key={mp.name} className="border-dashed opacity-75">
+            { name: "iFood", emoji: "🍔", color: "bg-red-500/10 text-red-500" },
+            { name: "99Food", emoji: "🛵", color: "bg-yellow-500/10 text-yellow-600" },
+            { name: "Rappi", emoji: "🧡", color: "bg-orange-500/10 text-orange-500" },
+          ].map((mp) => (
+            <Card key={mp.name} className="border-dashed opacity-75">
               <CardContent className="flex flex-col items-center gap-3 p-6 text-center">
                 <div className={`flex h-14 w-14 items-center justify-center rounded-xl ${mp.color}`}>
                   <span className="text-2xl">{mp.emoji}</span>
@@ -342,9 +308,9 @@ export default function IntegracoesPage() {
                 <p className="text-xs text-muted-foreground">Integração com {mp.name} em desenvolvimento</p>
               </CardContent>
             </Card>
-          )}
+          ))}
         </div>
       </div>
-    </div>);
-
+    </div>
+  );
 }

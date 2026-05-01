@@ -228,73 +228,52 @@ export function OrderDetailPanel({
 
         {/* Items */}
         <fieldset className="rounded-lg border px-4 py-3 space-y-2">
-          <legend className="text-xs font-medium text-muted-foreground px-1">Detalhes do Pedido ({(order.items as any[]).length} {(order.items as any[]).length === 1 ? "item" : "itens"})</legend>
+          <legend className="text-xs font-medium text-muted-foreground px-1">Detalhes do Pedido</legend>
           <div className="divide-y">
             {(order.items as any[]).map((item: any, idx: number) =>
             <div key={idx} className="py-2.5 flex gap-3">
                 <span className="text-2xl shrink-0">{item.emoji || "🍽️"}</span>
-                <div className="flex-1 space-y-1">
-                  <div className="flex items-start justify-between gap-2">
+                <div className="flex-1 space-y-0.5">
+                  <div className="flex items-center justify-between">
                     <div className="flex-1">
                       <span className="font-medium text-sm">{item.name}</span>
                       {item.category &&
-                        <span className="ml-1.5 text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">{item.category}</span>
-                      }
-                    </div>
-                    <span className="text-sm font-bold whitespace-nowrap">R$ {(item.price * item.qty).toFixed(2)}</span>
-                  </div>
-
-                  {item.size &&
-                    <div className="text-xs text-muted-foreground">
-                      📏 Tamanho: <span className="font-medium text-foreground">{item.size}</span>
-                    </div>
-                  }
-
-                  {item.flavors && item.flavors.length > 0 &&
-                    <div className="text-xs text-muted-foreground">
-                      🍕 {item.flavors.length === 1 ? "Sabor" : "Sabores"}: <span className="font-medium text-foreground">{item.flavors.map((f: any) => typeof f === "string" ? f : f.name).join(" / ")}</span>
-                    </div>
-                  }
-
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <span>Unit.: R$ {Number(item.price).toFixed(2)}</span>
-                    <span>•</span>
-                    {onUpdateItemQty && isEditable ?
-                      <div className="flex items-center gap-1.5">
-                        <Button variant="outline" size="icon" className="h-5 w-5" onClick={() => onUpdateItemQty(order, idx, item.qty - 1)}>
-                          <Minus className="h-3 w-3" />
-                        </Button>
-                        <span className="font-medium text-foreground min-w-[16px] text-center">{item.qty}x</span>
-                        <Button variant="outline" size="icon" className="h-5 w-5" onClick={() => onUpdateItemQty(order, idx, item.qty + 1)}>
-                          <Plus className="h-3 w-3" />
-                        </Button>
-                      </div> :
-                      <span>Qtd: {item.qty}x</span>
+                    <span className="ml-1.5 text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">{item.category}</span>
                     }
+                    </div>
+                    <span className="text-sm font-medium">R$ {(item.price * item.qty).toFixed(2)}</span>
                   </div>
+                  <div className="flex items-center gap-2">
+                    {onUpdateItemQty && isEditable ?
+                  <div className="flex items-center gap-1.5">
+                        
 
+
+
+
+
+                        
+                        
+
+
+
+
+
+                      </div> :
+
+                  <span className="text-xs text-muted-foreground">{item.qty}x</span>
+                  }
+                  </div>
                   {item.addons && item.addons.length > 0 &&
-                    <div className="space-y-0.5 mt-1 pl-2 border-l-2 border-muted">
-                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Adicionais</span>
+                <div className="space-y-0.5 mt-1">
                       {item.addons.map((addon: any, aIdx: number) =>
-                        <div key={aIdx} className="flex justify-between text-xs text-muted-foreground">
+                  <div key={aIdx} className="flex justify-between text-xs text-muted-foreground">
                           <span>+ {addon.name} {addon.qty > 1 ? `x${addon.qty}` : ""}</span>
-                          {addon.price > 0 && <span className="font-medium">R$ {(addon.price * (addon.qty || 1)).toFixed(2)}</span>}
+                          {addon.price > 0 && <span>R$ {(addon.price * addon.qty).toFixed(2)}</span>}
                         </div>
-                      )}
+                  )}
                     </div>
-                  }
-
-                  {item.notes &&
-                    <div className="text-xs bg-muted/50 rounded px-2 py-1 mt-1">
-                      <span className="text-muted-foreground">📝 </span><span>{item.notes}</span>
-                    </div>
-                  }
-                  {item.observation &&
-                    <div className="text-xs bg-muted/50 rounded px-2 py-1 mt-1">
-                      <span className="text-muted-foreground">📝 </span><span>{item.observation}</span>
-                    </div>
-                  }
+                }
                 </div>
               </div>
             )}

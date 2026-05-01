@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -19,9 +19,6 @@ export interface CurrentStore {
   is_active: boolean;
   printer_name: string | null;
   auto_print: boolean;
-  printer_paper_width: number;
-  printer_copies: number;
-  printer_footer: string;
   menu_layout: string;
   menu_color: string;
   menu_font: string;
@@ -38,26 +35,16 @@ export function useCurrentStore() {
   const [hasStore, setHasStore] = useState<boolean | null>(null);
   const [isOverride, setIsOverride] = useState(false);
 
-  const userIdRef = useRef<string | null>(null);
-
   useEffect(() => {
     if (!user) {
       setStore(null);
       setHasStore(null);
       setLoading(false);
-      userIdRef.current = null;
       return;
     }
-
-    // Skip refetch if user id hasn't changed (token refresh)
-    if (userIdRef.current === user.id && store) {
-      return;
-    }
-    userIdRef.current = user.id;
 
     const fetchStore = async () => {
-      // Only show loading spinner on first load, not on refetches
-      if (!store) setLoading(true);
+      setLoading(true);
 
       // Check if there's an admin override
       const overrideId = localStorage.getItem(OVERRIDE_KEY);

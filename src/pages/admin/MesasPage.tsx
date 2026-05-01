@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback, useMemo, createElement } from "react";
-import { GridCardsSkeleton } from "@/components/admin/AdminSkeletons";
 import { createRoot } from "react-dom/client";
 import { useOutletContext } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -131,7 +130,7 @@ export default function MesasPage() {
   const fetchCalls = useCallback(async () => {
     if (!store) return;
     const { data } = await supabase
-      .from("table_calls")
+      .from("table_calls" as any)
       .select("*")
       .eq("store_id", store.id)
       .eq("status", "pending")
@@ -142,14 +141,14 @@ export default function MesasPage() {
   useEffect(() => { fetchCalls(); }, [fetchCalls]);
 
   const handleDismissCall = async (callId: string) => {
-    await supabase.from("table_calls").update({ status: "answered" }).eq("id", callId);
+    await supabase.from("table_calls" as any).update({ status: "answered" }).eq("id", callId);
     setTableCalls((prev) => prev.filter((c) => c.id !== callId));
   };
 
   const handleDismissAllCalls = async () => {
     if (tableCalls.length === 0) return;
     const ids = tableCalls.map((c) => c.id);
-    await supabase.from("table_calls").update({ status: "answered" }).in("id", ids);
+    await supabase.from("table_calls" as any).update({ status: "answered" }).in("id", ids);
     setTableCalls([]);
   };
 
@@ -421,7 +420,11 @@ export default function MesasPage() {
   const occupiedTables = tables.filter((t) => t.status === "occupied").length;
 
   if (loading) {
-    return <GridCardsSkeleton cards={8} />;
+    return (
+      <div className="flex items-center justify-center py-12">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+      </div>
+    );
   }
 
   return (

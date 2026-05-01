@@ -90,79 +90,79 @@ export default function CaixaPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight">Caixa</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">Controle de caixa diário</p>
+          <h1 className="font-display text-3xl font-bold">Caixa</h1>
+          <p className="text-muted-foreground">Controle de caixa diário</p>
         </div>
         {cashRegister?.isOpen ? (
           <div className="flex gap-2">
-            <Button variant="outline" className="rounded-lg h-9 text-[13px]" onClick={() => setShowMovementDialog(true)}>
-              <Plus className="mr-2 h-3.5 w-3.5" /> Movimento
+            <Button variant="outline" onClick={() => setShowMovementDialog(true)}>
+              <Plus className="mr-2 h-4 w-4" /> Movimento
             </Button>
-            <Button variant="destructive" className="rounded-lg h-9 text-[13px]" onClick={() => setShowCloseDialog(true)}>
-              <DoorClosed className="mr-2 h-3.5 w-3.5" /> Fechar Caixa
+            <Button variant="destructive" onClick={() => setShowCloseDialog(true)}>
+              <DoorClosed className="mr-2 h-4 w-4" /> Fechar Caixa
             </Button>
           </div>
         ) : (
-          <Button className="rounded-lg h-9 text-[13px]" onClick={() => setShowOpenDialog(true)}>
-            <DoorOpen className="mr-2 h-3.5 w-3.5" /> Abrir Caixa
+          <Button onClick={() => setShowOpenDialog(true)}>
+            <DoorOpen className="mr-2 h-4 w-4" /> Abrir Caixa
           </Button>
         )}
       </div>
 
       {/* Summary cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="rounded-[10px] border border-border/60 shadow-none">
+        <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-[13px] font-medium text-muted-foreground">Status</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">Status</CardTitle>
           </CardHeader>
           <CardContent>
             {cashRegister?.isOpen ? (
-              <Badge className="bg-success text-success-foreground text-[13px] px-3 py-1 rounded-md">Aberto</Badge>
+              <Badge className="bg-success text-success-foreground text-base px-3 py-1">Aberto</Badge>
             ) : cashRegister?.closedAt ? (
-              <Badge variant="outline" className="text-[13px] px-3 py-1 rounded-md">Fechado</Badge>
+              <Badge variant="outline" className="text-base px-3 py-1">Fechado</Badge>
             ) : (
-              <span className="text-muted-foreground text-sm">Não iniciado</span>
+              <span className="text-muted-foreground">Não iniciado</span>
             )}
             {cashRegister?.openedAt && (
-              <p className="text-[11px] text-muted-foreground mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 Aberto às {cashRegister.openedAt.toLocaleTimeString("pt-BR")}
               </p>
             )}
           </CardContent>
         </Card>
 
-        <Card className="rounded-[10px] border border-border/60 shadow-none">
+        <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-[13px] font-medium text-muted-foreground">Saldo Inicial</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">Saldo Inicial</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold font-display tracking-tight">
+            <div className="text-2xl font-bold font-display">
               R$ {(cashRegister?.openingBalance ?? 0).toFixed(2)}
             </div>
           </CardContent>
         </Card>
 
-        <Card className="rounded-[10px] border border-border/60 shadow-none bg-gradient-to-br from-emerald-500/5 to-transparent">
+        <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-[13px] font-medium text-muted-foreground flex items-center gap-1.5">
-              <ArrowDownCircle className="h-3.5 w-3.5 text-success" /> Entradas
+            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1">
+              <ArrowDownCircle className="h-4 w-4 text-success" /> Entradas
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold font-display text-success tracking-tight">
+            <div className="text-2xl font-bold font-display text-success">
               R$ {totalEntradas.toFixed(2)}
             </div>
           </CardContent>
         </Card>
 
-        <Card className="rounded-[10px] border border-border/60 shadow-none bg-gradient-to-br from-red-500/5 to-transparent">
+        <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-[13px] font-medium text-muted-foreground flex items-center gap-1.5">
-              <ArrowUpCircle className="h-3.5 w-3.5 text-destructive" /> Saídas
+            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1">
+              <ArrowUpCircle className="h-4 w-4 text-destructive" /> Saídas
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold font-display text-destructive tracking-tight">
+            <div className="text-2xl font-bold font-display text-destructive">
               R$ {totalSaidas.toFixed(2)}
             </div>
           </CardContent>
@@ -171,18 +171,16 @@ export default function CaixaPage() {
 
       {/* Current balance */}
       {cashRegister && (
-        <Card className="rounded-[10px] border border-primary/15 bg-gradient-to-br from-primary/5 via-primary/3 to-transparent shadow-none">
-          <CardContent className="py-5 flex items-center justify-between">
+        <Card className="border-primary/20 bg-primary/5">
+          <CardContent className="py-6 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-gradient-to-br from-primary to-primary/80 shadow-sm">
-                <Calculator className="h-5 w-5 text-primary-foreground" />
-              </div>
+              <Calculator className="h-8 w-8 text-primary" />
               <div>
-                <p className="text-[13px] text-muted-foreground">Saldo Atual</p>
-                <p className="text-3xl font-bold font-display text-primary tracking-tight">R$ {saldoAtual.toFixed(2)}</p>
+                <p className="text-sm text-muted-foreground">Saldo Atual</p>
+                <p className="text-3xl font-bold font-display text-primary">R$ {saldoAtual.toFixed(2)}</p>
               </div>
             </div>
-            <div className="text-right text-[13px] text-muted-foreground">
+            <div className="text-right text-sm text-muted-foreground">
               <p>{cashRegister.movements.length} movimentações</p>
             </div>
           </CardContent>
@@ -191,9 +189,9 @@ export default function CaixaPage() {
 
       {/* Movements table */}
       {cashRegister && cashRegister.movements.length > 0 && (
-        <Card className="rounded-[10px] border border-border/60 shadow-none">
+        <Card>
           <CardHeader>
-            <CardTitle className="font-display text-[15px] font-semibold tracking-tight">Movimentações</CardTitle>
+            <CardTitle className="font-display">Movimentações</CardTitle>
           </CardHeader>
           <CardContent>
             <Table>
@@ -209,16 +207,16 @@ export default function CaixaPage() {
               <TableBody>
                 {cashRegister.movements.map((m) => (
                   <TableRow key={m.id}>
-                    <TableCell className="text-[13px]">
+                    <TableCell className="text-sm">
                       {m.createdAt.toLocaleTimeString("pt-BR")}
                     </TableCell>
                     <TableCell>
-                      <Badge variant={m.type === "entrada" ? "default" : "destructive"} className={`rounded-md ${m.type === "entrada" ? "bg-success text-success-foreground" : ""}`}>
+                      <Badge variant={m.type === "entrada" ? "default" : "destructive"} className={m.type === "entrada" ? "bg-success text-success-foreground" : ""}>
                         {m.type === "entrada" ? "Entrada" : "Saída"}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-[13px]">{m.description}</TableCell>
-                    <TableCell className="text-[13px] capitalize">{m.paymentMethod}</TableCell>
+                    <TableCell className="text-sm">{m.description}</TableCell>
+                    <TableCell className="text-sm capitalize">{m.paymentMethod}</TableCell>
                     <TableCell className={`text-right font-display font-bold ${m.type === "entrada" ? "text-success" : "text-destructive"}`}>
                       {m.type === "entrada" ? "+" : "-"}R$ {m.amount.toFixed(2)}
                     </TableCell>
@@ -231,14 +229,14 @@ export default function CaixaPage() {
       )}
 
       {!cashRegister && (
-        <Card className="rounded-[10px] border border-border/60 shadow-none">
+        <Card>
           <CardContent className="flex flex-col items-center justify-center py-16">
-            <span className="text-5xl mb-4">🧾</span>
-            <h2 className="font-display text-lg font-semibold mb-2 tracking-tight">Nenhum caixa aberto</h2>
-            <p className="text-muted-foreground text-[13px] text-center max-w-md mb-4">
+            <span className="text-6xl mb-4">🧾</span>
+            <h2 className="font-display text-xl font-semibold mb-2">Nenhum caixa aberto</h2>
+            <p className="text-muted-foreground text-center max-w-md mb-4">
               Abra o caixa para começar a registrar as movimentações do dia.
             </p>
-            <Button className="rounded-lg" onClick={() => setShowOpenDialog(true)}>
+            <Button onClick={() => setShowOpenDialog(true)}>
               <DoorOpen className="mr-2 h-4 w-4" /> Abrir Caixa
             </Button>
           </CardContent>
@@ -247,13 +245,13 @@ export default function CaixaPage() {
 
       {/* Open dialog */}
       <Dialog open={showOpenDialog} onOpenChange={setShowOpenDialog}>
-        <DialogContent className="rounded-[12px]">
+        <DialogContent>
           <DialogHeader>
-            <DialogTitle className="font-display tracking-tight">Abrir Caixa</DialogTitle>
+            <DialogTitle className="font-display">Abrir Caixa</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
             <div>
-              <label className="text-[13px] font-medium">Saldo Inicial (R$)</label>
+              <label className="text-sm font-medium">Saldo Inicial (R$)</label>
               <Input
                 type="number"
                 placeholder="0,00"
@@ -261,36 +259,35 @@ export default function CaixaPage() {
                 onChange={(e) => setOpeningBalance(e.target.value)}
                 min="0"
                 step="0.01"
-                className="rounded-lg mt-1"
               />
-              <p className="text-[11px] text-muted-foreground mt-1">Quanto dinheiro há no caixa agora?</p>
+              <p className="text-xs text-muted-foreground mt-1">Quanto dinheiro há no caixa agora?</p>
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" className="rounded-lg" onClick={() => setShowOpenDialog(false)}>Cancelar</Button>
-            <Button className="rounded-lg" onClick={handleOpen}>Abrir Caixa</Button>
+            <Button variant="outline" onClick={() => setShowOpenDialog(false)}>Cancelar</Button>
+            <Button onClick={handleOpen}>Abrir Caixa</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* Close dialog */}
       <Dialog open={showCloseDialog} onOpenChange={setShowCloseDialog}>
-        <DialogContent className="rounded-[12px]">
+        <DialogContent>
           <DialogHeader>
-            <DialogTitle className="font-display tracking-tight">Fechar Caixa</DialogTitle>
+            <DialogTitle className="font-display">Fechar Caixa</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
-            <p className="text-[13px]">Resumo do caixa:</p>
-            <div className="rounded-[10px] border p-4 space-y-2">
-              <div className="flex justify-between text-[13px]">
+            <p>Resumo do caixa:</p>
+            <div className="rounded-lg border p-4 space-y-2">
+              <div className="flex justify-between text-sm">
                 <span>Saldo Inicial</span>
                 <span>R$ {(cashRegister?.openingBalance ?? 0).toFixed(2)}</span>
               </div>
-              <div className="flex justify-between text-[13px] text-success">
+              <div className="flex justify-between text-sm text-success">
                 <span>Total Entradas</span>
                 <span>+R$ {totalEntradas.toFixed(2)}</span>
               </div>
-              <div className="flex justify-between text-[13px] text-destructive">
+              <div className="flex justify-between text-sm text-destructive">
                 <span>Total Saídas</span>
                 <span>-R$ {totalSaidas.toFixed(2)}</span>
               </div>
@@ -301,23 +298,23 @@ export default function CaixaPage() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" className="rounded-lg" onClick={() => setShowCloseDialog(false)}>Cancelar</Button>
-            <Button variant="destructive" className="rounded-lg" onClick={handleClose}>Confirmar Fechamento</Button>
+            <Button variant="outline" onClick={() => setShowCloseDialog(false)}>Cancelar</Button>
+            <Button variant="destructive" onClick={handleClose}>Confirmar Fechamento</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* Add movement dialog */}
       <Dialog open={showMovementDialog} onOpenChange={setShowMovementDialog}>
-        <DialogContent className="rounded-[12px]">
+        <DialogContent>
           <DialogHeader>
-            <DialogTitle className="font-display tracking-tight">Nova Movimentação</DialogTitle>
+            <DialogTitle className="font-display">Nova Movimentação</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
             <div>
-              <label className="text-[13px] font-medium">Tipo</label>
+              <label className="text-sm font-medium">Tipo</label>
               <Select value={movementType} onValueChange={(v) => setMovementType(v as "entrada" | "saida")}>
-                <SelectTrigger className="rounded-lg mt-1">
+                <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -327,17 +324,17 @@ export default function CaixaPage() {
               </Select>
             </div>
             <div>
-              <label className="text-[13px] font-medium">Valor (R$)</label>
-              <Input type="number" placeholder="0,00" value={movementAmount} onChange={(e) => setMovementAmount(e.target.value)} min="0.01" step="0.01" className="rounded-lg mt-1" />
+              <label className="text-sm font-medium">Valor (R$)</label>
+              <Input type="number" placeholder="0,00" value={movementAmount} onChange={(e) => setMovementAmount(e.target.value)} min="0.01" step="0.01" />
             </div>
             <div>
-              <label className="text-[13px] font-medium">Descrição</label>
-              <Input placeholder="Ex: Troco para cliente" value={movementDescription} onChange={(e) => setMovementDescription(e.target.value)} className="rounded-lg mt-1" />
+              <label className="text-sm font-medium">Descrição</label>
+              <Input placeholder="Ex: Troco para cliente" value={movementDescription} onChange={(e) => setMovementDescription(e.target.value)} />
             </div>
             <div>
-              <label className="text-[13px] font-medium">Forma de Pagamento</label>
+              <label className="text-sm font-medium">Forma de Pagamento</label>
               <Select value={movementPayment} onValueChange={(v) => setMovementPayment(v as PaymentMethod)}>
-                <SelectTrigger className="rounded-lg mt-1">
+                <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -350,8 +347,8 @@ export default function CaixaPage() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" className="rounded-lg" onClick={() => setShowMovementDialog(false)}>Cancelar</Button>
-            <Button className="rounded-lg" onClick={handleAddMovement}>Registrar</Button>
+            <Button variant="outline" onClick={() => setShowMovementDialog(false)}>Cancelar</Button>
+            <Button onClick={handleAddMovement}>Registrar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { AdminPageSkeleton } from "@/components/admin/AdminSkeletons";
 import { useOutletContext } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -228,7 +227,11 @@ export default function CategoriasPage() {
   };
 
   if (loading) {
-    return <AdminPageSkeleton stats={0} rows={6} />;
+    return (
+      <div className="flex items-center justify-center py-12">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+      </div>
+    );
   }
 
   return (
