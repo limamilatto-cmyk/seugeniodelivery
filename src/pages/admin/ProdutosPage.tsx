@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Plus, Search, Pizza, ShoppingBag, Star, Pencil, Trash2, FileUp, Eye, GripVertical, Tag, LayoutGrid, Layout } from "lucide-react";
+import { Plus, Search, Pizza, ShoppingBag, Star, Pencil, Trash2, FileUp, Eye, GripVertical, Tag, LayoutGrid, Layout, Utensils } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ProductImportDialog } from "@/components/admin/ProductImportDialog";
 import { cn } from "@/lib/utils";
@@ -15,6 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 import ProductFormDialog from "@/components/admin/ProductFormDialog";
 import type { Category } from "@/components/admin/InlineCategories";
 import { PizzaSizesTab } from "@/components/admin/PizzaSizesTab";
+import { LunchManagerTab } from "@/components/admin/LunchManagerTab";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
 
 interface Product {
@@ -233,10 +234,14 @@ export default function ProdutosPage() {
       />
 
       <Tabs defaultValue="pizzas" className="w-full">
-        <TabsList className="w-full justify-start bg-slate-100/50 p-1 mb-6">
+        <TabsList className="w-full justify-start bg-slate-100/50 p-1 mb-6 overflow-x-auto overflow-y-hidden">
           <TabsTrigger value="pizzas" className="flex items-center gap-2 flex-1 sm:flex-none py-2.5">
             <Pizza className="h-4 w-4" />
             Pizza
+          </TabsTrigger>
+          <TabsTrigger value="almoco" className="flex items-center gap-2 flex-1 sm:flex-none py-2.5">
+            <Utensils className="h-4 w-4" />
+            Almoço
           </TabsTrigger>
           <TabsTrigger value="geral" className="flex items-center gap-2 flex-1 sm:flex-none py-2.5">
             <LayoutGrid className="h-4 w-4" />
@@ -251,6 +256,17 @@ export default function ProdutosPage() {
             </div>
             <div className="p-4">
               <PizzaSizesTab storeId={store.id} />
+            </div>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="almoco" className="space-y-4 outline-none">
+          <Card className="border-slate-200 shadow-sm overflow-hidden rounded-xl bg-white">
+            <div className="p-4 bg-slate-50/50 border-b border-slate-100">
+              <p className="text-sm text-slate-500 font-medium">Gerencie as opções de acompanhamentos, carnes e saladas para o almoço.</p>
+            </div>
+            <div className="p-4">
+              <LunchManagerTab storeId={store.id} />
             </div>
           </Card>
         </TabsContent>
