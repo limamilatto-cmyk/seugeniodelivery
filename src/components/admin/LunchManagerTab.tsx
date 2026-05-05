@@ -316,38 +316,39 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
           Opções de Acompanhamento (Cardápio Compartilhado)
         </h2>
         <div className="bg-emerald-50 border border-emerald-100 rounded-xl p-4 flex flex-col sm:flex-row items-end gap-3">
-      <div className="bg-emerald-50 border border-emerald-100 rounded-xl p-4 flex flex-col sm:flex-row items-end gap-3">
-        <div className="flex-1 w-full space-y-1.5">
-          <label className="text-xs font-bold text-emerald-700 uppercase">Novo item de Almoço</label>
-          <div className="flex gap-2">
-            <select 
-              value={newCategory} 
-              onChange={(e) => setNewCategory(e.target.value as any)}
-              className="h-10 px-3 rounded-md border border-emerald-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-            >
-              <option value="acompanhamento">Acompanhamento</option>
-              <option value="carne">Carne</option>
-              <option value="salada">Salada</option>
-            </select>
-            <Input 
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              placeholder="Ex: Arroz Branco, Feijão, Bife Acebolado..."
-              className="flex-1 h-10 border-emerald-200"
-              onKeyDown={(e) => e.key === "Enter" && handleAddOption()}
-            />
+          <div className="flex-1 w-full space-y-1.5">
+            <label className="text-xs font-bold text-emerald-700 uppercase">Novo item de Almoço</label>
+            <div className="flex gap-2">
+              <select 
+                value={newCategory} 
+                onChange={(e) => setNewCategory(e.target.value as any)}
+                className="h-10 px-3 rounded-md border border-emerald-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              >
+                <option value="acompanhamento">Acompanhamento</option>
+                <option value="carne">Carne</option>
+                <option value="salada">Salada</option>
+              </select>
+              <Input 
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                placeholder="Ex: Arroz Branco, Feijão, Bife Acebolado..."
+                className="flex-1 h-10 border-emerald-200"
+                onKeyDown={(e) => e.key === "Enter" && handleAddOption()}
+              />
+            </div>
           </div>
+          <Button onClick={handleAddOption} disabled={!newName.trim()} className="bg-emerald-600 hover:bg-emerald-700 h-10">
+            <Plus className="h-4 w-4 mr-1" /> Adicionar
+          </Button>
         </div>
-        <Button onClick={handleAddOption} disabled={!newName.trim()} className="bg-emerald-600 hover:bg-emerald-700 h-10">
-          <Plus className="h-4 w-4 mr-1" /> Adicionar
-        </Button>
-      </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {renderCategory("acompanhamento", "Acompanhamentos")}
-        {renderCategory("carne", "Carnes")}
-        {renderCategory("salada", "Saladas")}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {renderCategory("acompanhamento", "Acompanhamentos")}
+          {renderCategory("carne", "Carnes")}
+          {renderCategory("salada", "Saladas")}
+        </div>
       </div>
+    </div>
     </div>
   );
 }
