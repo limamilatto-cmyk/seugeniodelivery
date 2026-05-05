@@ -616,8 +616,13 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
           }
         </CardContent>
       </Card>
+      </TabsContent>
 
+      <TabsContent value="sabores" className="space-y-6 mt-4">
       {/* Pizza flavors grouped by category (Salgada / Doce) */}
+      {pizzaCategories.length === 0 ? (
+        <Card><CardContent className="p-6 text-center text-muted-foreground text-sm">Crie ao menos uma categoria de pizza na aba <strong>Tamanhos</strong> para cadastrar sabores.</CardContent></Card>
+      ) : null}
       {pizzaCategories.length > 0 &&
       <Card>
           <CardContent className="p-4">
