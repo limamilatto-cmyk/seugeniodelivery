@@ -951,8 +951,13 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
           </CardContent>
         </Card>
       }
+      </TabsContent>
 
+      <TabsContent value="bordas" className="mt-4">
       {/* Category Addons (Bordas Recheadas) */}
+      {pizzaCategories.length === 0 ? (
+        <Card><CardContent className="p-6 text-center text-muted-foreground text-sm">Crie ao menos uma categoria de pizza para cadastrar bordas.</CardContent></Card>
+      ) : null}
       {pizzaCategories.length > 0 &&
       <Card>
           <CardContent className="p-4">
@@ -1074,6 +1079,25 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
           </CardContent>
         </Card>
       }
-    </div>);
+      </TabsContent>
+
+      <TabsContent value="massas" className="mt-4">
+        <Card>
+          <CardContent className="p-6 text-center text-muted-foreground text-sm">
+            <p className="font-medium mb-1">Massas</p>
+            <p>Em breve você poderá cadastrar tipos de massa (tradicional, fina, integral...).</p>
+          </CardContent>
+        </Card>
+      </TabsContent>
+
+      <TabsContent value="adicionais" className="mt-4">
+        <Card>
+          <CardContent className="p-6 text-center text-muted-foreground text-sm">
+            <p className="font-medium mb-1">Adicionais</p>
+            <p>Use a aba <strong>Bordas</strong> para criar adicionais por categoria de pizza.</p>
+          </CardContent>
+        </Card>
+      </TabsContent>
+    </Tabs>);
 
 }
