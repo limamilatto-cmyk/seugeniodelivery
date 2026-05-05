@@ -258,7 +258,7 @@ export default function ProdutosPage() {
 
       {/* Accordion list */}
       <Card className="border-slate-200 shadow-sm overflow-hidden rounded-xl">
-        <Accordion type="multiple" defaultValue={["promo", "pizzas"]} className="divide-y divide-slate-100">
+        <Accordion type="multiple" defaultValue={["pizza_settings"]} className="divide-y divide-slate-100">
           {/* Promoção */}
           <AccordionItem value="promo" className="border-l-4 border-l-primary border-b-0">
             <AccordionTrigger className="px-4 py-3 hover:no-underline hover:bg-slate-50/50">
