@@ -585,12 +585,12 @@ export default function PedidosPage() {
                 {orders.filter((o) => o.status !== "entregue" && o.status !== "cancelado").length}
               </span>
             </TabsTrigger>
-            <TabsTrigger value="history" className="gap-1.5">
+            <TabsTrigger 
+              value="history" 
+              className="gap-1.5 data-[state=inactive]:bg-emerald-500 data-[state=inactive]:text-white hover:data-[state=inactive]:bg-emerald-600 transition-colors"
+            >
               <History className="h-4 w-4" />
-              Todos pedidos
-              <span className="rounded-full bg-muted px-1.5 text-xs font-bold text-muted-foreground">
-                {orders.length}
-              </span>
+              <span className="font-bold">Todos pedidos</span>
             </TabsTrigger>
             <TabsTrigger value="customers" className="gap-1.5">
               <Users className="h-4 w-4" />
