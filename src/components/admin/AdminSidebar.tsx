@@ -267,12 +267,12 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
   const { toast } = useToast();
   const newOrdersCount = useNewOrdersCount();
   const pendingCalls = usePendingTableCalls();
+  const { favorites, toggle, isFav } = useFavorites();
+  const [pinned, setPinned] = useState<boolean>(() => localStorage.getItem(PIN_KEY) !== "false");
 
-  const mainItemsWithBadge: SidebarItemDef[] = mainItems.map((item) => {
-    if (item.url === "/admin/pedidos") return { ...item, badge: newOrdersCount };
-    if (item.url === "/admin/mesas") return { ...item, badge: pendingCalls };
-    return item;
-  });
+  useEffect(() => {
+    localStorage.setItem(PIN_KEY, String(pinned));
+  }, [pinned]);
 
   const handleLogout = async () => {
     const { error } = await supabase.auth.signOut();
@@ -283,59 +283,117 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
     }
   };
 
+  const favoriteItems = favorites.map((url) => ITEM_BY_URL[url]).filter(Boolean) as NavItem[];
+
   return (
-    <Sidebar className="border-r border-border/50 bg-background/50 backdrop-blur-xl">
-      <SidebarHeader className="border-b border-border/50 p-6">
-        <NavLink to="/admin" className="flex items-center gap-3">
-          <div className="relative">
-            <div className="absolute -inset-1 rounded-xl bg-gradient-to-tr from-primary/20 to-primary/0 blur-sm" />
-            <img src={logoSeuGenio} alt="Seu Genio" className="relative h-10 w-10 rounded-xl bg-white p-1.5 shadow-soft ring-1 ring-border/50" />
-          </div>
-          <div className="overflow-hidden">
-            <h1 className="truncate font-display text-base font-bold tracking-tight text-foreground">{storeName || "DeliveryApp"}</h1>
-            <div className="flex items-center gap-1.5">
-              <span className="h-1 w-1 rounded-full bg-emerald-500" />
-              <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground/70">Admin Panel</p>
+    <Sidebar className="border-r-0 bg-slate-900 [&>div]:bg-slate-900">
+      <SidebarHeader className="border-b border-slate-800 px-4 py-4">
+        <div className="flex items-center justify-between gap-2">
+          <NavLink to="/admin" className="flex min-w-0 items-center gap-2.5">
+            <img src={logoSeuGenio} alt="Seu Genio" className="h-9 w-9 shrink-0 rounded-lg bg-white p-1 ring-1 ring-slate-700" />
+            <div className="min-w-0">
+              <h1 className="truncate font-display text-sm font-bold tracking-tight text-white">{storeName || "DeliveryApp"}</h1>
+              <div className="flex items-center gap-1">
+                <span className="h-1 w-1 rounded-full bg-emerald-400" />
+                <p className="text-[9px] font-medium uppercase tracking-wider text-slate-400">Admin</p>
+              </div>
             </div>
-          </div>
-        </NavLink>
+          </NavLink>
+          <button
+            onClick={() => setPinned(!pinned)}
+            title={pinned ? "Desafixar barra" : "Fixar barra"}
+            className={cn(
+              "flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-800 hover:text-white",
+              pinned && "bg-slate-800 text-amber-400"
+            )}
+          >
+            {pinned ? <Pin className="h-3.5 w-3.5 fill-amber-400" /> : <PinOff className="h-3.5 w-3.5" />}
+          </button>
+        </div>
       </SidebarHeader>
 
-      <SidebarContent className="scrollbar-hide py-4">
-        <SidebarSection label="Principal" items={mainItemsWithBadge} />
-        <SidebarSection label="Gestão" items={managementItems} />
-        <SidebarSection label="Entrega" items={deliveryItems} />
-        <SidebarSection label="Crescimento" items={growthItems} />
-        <SidebarSection label="Sistema" items={systemItems} />
+      <SidebarContent className="scrollbar-hide bg-slate-900 px-3 py-4">
+        {/* Favoritos */}
+        <div className="mb-2">
+          <div className="mb-2 flex items-center gap-1.5 px-3">
+            <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+            <h3 className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Favoritos</h3>
+          </div>
+          <div className="space-y-0.5">
+            {favoriteItems.length === 0 ? (
+              <div className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs italic text-slate-500">
+                <StarOff className="h-3 w-3" />
+                Adicione com a estrela
+              </div>
+            ) : (
+              favoriteItems.map((item) => (
+                <NavRow
+                  key={"fav-" + item.url}
+                  item={item}
+                  isFav
+                  onToggleFav={toggle}
+                  badge={getBadge(item.url, newOrdersCount, pendingCalls)}
+                  compact
+                />
+              ))
+            )}
+          </div>
+        </div>
+
+        <div className="my-3 h-px bg-slate-800" />
+
+        {/* Itens principais */}
+        <div className="mb-2 space-y-0.5">
+          {TOP_ITEMS.map((item) => (
+            <NavRow
+              key={item.url}
+              item={item}
+              isFav={isFav(item.url)}
+              onToggleFav={toggle}
+              badge={getBadge(item.url, newOrdersCount, pendingCalls)}
+            />
+          ))}
+        </div>
+
+        <div className="my-3 h-px bg-slate-800" />
+
+        {/* Grupos com flyout */}
+        <div className="space-y-0.5">
+          {GROUPS.map((group) => (
+            <GroupRow
+              key={group.title}
+              group={group}
+              pinned={pinned}
+              isFav={isFav}
+              toggleFav={toggle}
+              newOrders={newOrdersCount}
+              pendingCalls={pendingCalls}
+            />
+          ))}
+        </div>
 
         {isAdmin && (
-          <div className="mt-4 px-3 py-2">
-            <h3 className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.1em] text-muted-foreground/60">
-              Super Admin
-            </h3>
+          <>
+            <div className="my-3 h-px bg-slate-800" />
             <a
               href="/superadmin"
-              className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground transition-all hover:bg-secondary hover:text-foreground"
+              className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 transition-all hover:bg-white/5 hover:text-white"
             >
-              <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-background shadow-soft">
-                <Shield className="h-3.5 w-3.5 text-slate-500" />
-              </div>
-              <span>Painel Super Admin</span>
+              <Shield className="h-4 w-4 text-amber-400" />
+              <span>Super Admin</span>
             </a>
-          </div>
+          </>
         )}
       </SidebarContent>
 
-      <SidebarFooter className="border-t border-border/50 p-4">
+      <SidebarFooter className="border-t border-slate-800 bg-slate-900 p-3">
         <Button
           variant="ghost"
           onClick={handleLogout}
-          className="group w-full justify-start gap-3 rounded-xl px-3 py-6 text-muted-foreground transition-all hover:bg-destructive/5 hover:text-destructive"
+          className="w-full justify-start gap-3 rounded-lg px-3 text-sm font-medium text-slate-300 hover:bg-red-500/10 hover:text-red-400"
         >
-          <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-background shadow-soft transition-transform group-hover:scale-110">
-            <LogOut className="h-3.5 w-3.5" />
-          </div>
-          <span className="font-medium">Sair da conta</span>
+          <LogOut className="h-4 w-4" />
+          Sair da conta
         </Button>
       </SidebarFooter>
     </Sidebar>
