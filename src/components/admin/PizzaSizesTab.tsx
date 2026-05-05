@@ -95,6 +95,8 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
   const [editingCatName, setEditingCatName] = useState("");
   const [editingSizeId, setEditingSizeId] = useState<string | null>(null);
   const [editingSizeName, setEditingSizeName] = useState("");
+  const [viewMode, setViewMode] = useState<"list" | "prices">("list");
+  const [selectedSizeId, setSelectedSizeId] = useState<string | null>(null);
 
   const fetchAll = async () => {
     setLoading(true);
