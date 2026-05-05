@@ -818,25 +818,44 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
                                 />
                               </label>
                             </div>
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center gap-2">
-                                <span className="font-medium text-sm">{product.name}</span>
+                            <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center gap-4">
+                              <div className="flex-1">
+                                <div className="flex items-center gap-2">
+                                  <span className="font-medium text-sm">{product.name}</span>
+                                </div>
+                                {viewMode === "list" && (
+                                  <Input
+                                    placeholder="Ingredientes (ex: molho, mussarela, calabresa)"
+                                    defaultValue={product.description || ""}
+                                    className="mt-1 h-7 text-xs border-dashed"
+                                    onBlur={async (e) => {
+                                      const val = e.target.value.trim();
+                                      if (val !== (product.description || "")) {
+                                        await supabase
+                                          .from("store_products")
+                                          .update({ description: val || null })
+                                          .eq("id", product.id);
+                                        setAllProducts((prev) => prev.map((p) => p.id === product.id ? { ...p, description: val || null } : p));
+                                      }
+                                    }}
+                                  />
+                                )}
                               </div>
-                              <Input
-                                placeholder="Ingredientes (ex: molho, mussarela, calabresa)"
-                                defaultValue={product.description || ""}
-                                className="mt-1 h-7 text-xs border-dashed"
-                                onBlur={async (e) => {
-                                  const val = e.target.value.trim();
-                                  if (val !== (product.description || "")) {
-                                    await supabase
-                                      .from("store_products")
-                                      .update({ description: val || null })
-                                      .eq("id", product.id);
-                                    setAllProducts((prev) => prev.map((p) => p.id === product.id ? { ...p, description: val || null } : p));
-                                  }
-                                }}
-                              />
+
+                              {viewMode === "prices" && selectedSizeId && (
+                                <div className="flex items-center gap-2 shrink-0 bg-muted/30 p-1.5 rounded-md border border-dashed border-primary/20">
+                                  <span className="text-xs font-bold text-primary">R$</span>
+                                  <Input
+                                    type="number"
+                                    step="0.01"
+                                    min="0"
+                                    className="h-8 w-24 text-center font-bold"
+                                    value={getPrice(product.id, selectedSizeId)}
+                                    onChange={(e) => handlePriceChange(product.id, selectedSizeId, e.target.value)}
+                                    placeholder="0.00"
+                                  />
+                                </div>
+                              )}
                             </div>
                             <div className="flex items-center gap-2 ml-2 shrink-0">
                               <Switch
