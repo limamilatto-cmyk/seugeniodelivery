@@ -147,6 +147,9 @@ export default function PedidosPage() {
       customerPhone: newOrder.customer_phone || undefined,
       items: (newOrder.items as any[]).map((i: any) => {
         let itemName = i.name;
+        if (i.description) {
+          itemName += `\n(${i.description})`;
+        }
         const addonsText = (i.addons || [])
           .map((a: any) => `  + ${a.name}${a.qty > 1 ? ` x${a.qty}` : ""}`)
           .join("\n");
@@ -250,6 +253,9 @@ export default function PedidosPage() {
       customerPhone: order.customer_phone || undefined,
       items: (order.items as any[]).map((i: any) => {
         let itemName = i.name;
+        if (i.description) {
+          itemName += `\n(${i.description})`;
+        }
         const addonsText = (i.addons || [])
           .map((a: any) => `  + ${a.name}${a.qty > 1 ? ` x${a.qty}` : ""}`)
           .join("\n");
@@ -300,6 +306,9 @@ export default function PedidosPage() {
     const itemsList = (order.items as any[])
       .map((i: any) => {
         let line = `${i.qty}× ${i.name}`;
+        if (i.description) {
+          line += `\n   _${i.description}_`;
+        }
         if (i.addons && i.addons.length > 0) {
           line += "\n" + i.addons.map((a: any) => `   + ${a.name}${a.qty > 1 ? ` x${a.qty}` : ""}`).join("\n");
         }
