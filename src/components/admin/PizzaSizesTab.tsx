@@ -97,6 +97,7 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
   const [editingSizeName, setEditingSizeName] = useState("");
   const [viewMode, setViewMode] = useState<"list" | "prices">("list");
   const [selectedSizeId, setSelectedSizeId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState("tamanhos");
 
   const fetchAll = async () => {
     setLoading(true);
@@ -286,8 +287,6 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
       setAllCategories((prev) => prev.filter((c) => c.id !== catId));
     }
   };
-
-  const [activeTab, setActiveTab] = useState("tamanhos");
 
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
