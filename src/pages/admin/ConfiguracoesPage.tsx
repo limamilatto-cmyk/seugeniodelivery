@@ -721,9 +721,9 @@ export default function ConfiguracoesPage() {
                       onClick={() => applyPreset(preset)}
                       className={`flex flex-col items-center gap-2 rounded-xl border-2 p-4 transition-all ${
                         isActive
-                          ? "border-primary bg-primary/5 shadow-sm"
-                          : "border-border hover:border-muted-foreground/30"
-                      }`}
+                           ? "border-primary bg-primary/5 shadow-sm"
+                           : "border-border hover:border-muted-foreground/30"
+                       }`}
                     >
                       <span className="text-2xl">{preset.label.split(" ")[0]}</span>
                       <div className="text-center">
