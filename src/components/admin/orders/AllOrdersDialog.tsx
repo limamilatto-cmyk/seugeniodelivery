@@ -8,7 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { CalendarIcon, Search, ChevronLeft, X, Phone, ArrowLeft } from "lucide-react";
+import { CalendarIcon, Search, ChevronLeft, X, Phone, ArrowLeft, Printer, Edit, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ORDER_STATUS_LABELS } from "@/types/delivery";
 
@@ -76,6 +76,7 @@ export function AllOrdersDialog({ open, onClose, orders, motoboys = [], onSelect
   const [dateTo, setDateTo] = useState<Date | undefined>(undefined);
   const [search, setSearch] = useState("");
   const [customerFilter, setCustomerFilter] = useState<{ phone: string; name: string } | null>(null);
+  const [detailOrder, setDetailOrder] = useState<OrderRow | null>(null);
 
   const motoboyMap = useMemo(() => Object.fromEntries(motoboys.map((m) => [m.id, m.name])), [motoboys]);
 
@@ -271,7 +272,19 @@ export function AllOrdersDialog({ open, onClose, orders, motoboys = [], onSelect
                       onClick={() => onSelectOrder?.(o.id)}
                     >
                       <td className="px-4 py-2.5 font-mono text-xs">
-                        {format(parseISO(o.created_at), "HH:mm dd/MM/yyyy")}
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setDetailOrder(o);
+                            }}
+                            className="rounded-full p-1.5 hover:bg-primary/10 text-primary transition-colors"
+                            title="Ver detalhes do pedido"
+                          >
+                            <Search className="h-3.5 w-3.5" />
+                          </button>
+                          <span>{format(parseISO(o.created_at), "HH:mm dd/MM/yyyy")}</span>
+                        </div>
                       </td>
                       <td className="px-4 py-2.5 font-medium">
                         {o.customer_name || "—"}
@@ -328,6 +341,93 @@ export function AllOrdersDialog({ open, onClose, orders, motoboys = [], onSelect
           </table>
         </div>
       </DialogContent>
+      {detailOrder && (
+        <Dialog open={!!detailOrder} onOpenChange={(v) => !v && setDetailOrder(null)}>
+          <DialogContent className="max-w-3xl max-h-[90vh] overflow-auto p-0 gap-0">
+            <DialogHeader className="px-6 py-4 border-b bg-muted/30">
+              <DialogTitle className="font-display text-2xl">
+                Detalhes do pedido # {detailOrder.order_number}
+              </DialogTitle>
+            </DialogHeader>
+            <div className="p-6 space-y-5">
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" className="bg-slate-800 hover:bg-slate-900 text-white">
+                  <Edit className="mr-1.5 h-3.5 w-3.5" /> Editar
+                </Button>
+                <Button size="sm" variant="secondary">
+                  <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" /> Concluir Pedido
+                </Button>
+                <Button size="sm" variant="outline" className="ml-auto">
+                  <Printer className="mr-1.5 h-3.5 w-3.5" /> Imprimir
+                </Button>
+              </div>
+
+              <section className="rounded-lg border bg-card">
+                <div className="border-b bg-muted/40 px-4 py-2.5 font-semibold text-sm">Dados do Cliente</div>
+                <div className="p-4 space-y-1.5 text-sm">
+                  <p><span className="font-semibold">Nome:</span> {detailOrder.customer_name || "—"}</p>
+                  <p><span className="font-semibold">Telefone:</span> {detailOrder.customer_phone || "—"}</p>
+                  {detailOrder.customer_address && (
+                    <p><span className="font-semibold">Endereço:</span> {detailOrder.customer_address}</p>
+                  )}
+                </div>
+              </section>
+
+              <section className="rounded-lg border bg-card">
+                <div className="border-b bg-muted/40 px-4 py-2.5 font-semibold text-sm">Dados de Pagamento</div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4">
+                  <div className="rounded-md bg-slate-900 text-white px-4 py-3">
+                    <p className="text-[10px] uppercase tracking-wider opacity-70">Pedido</p>
+                    <p className="font-bold text-lg">R$ {Number(detailOrder.total - (detailOrder.delivery_fee || 0)).toFixed(2).replace(".", ",")}</p>
+                  </div>
+                  <div className="rounded-md bg-slate-900 text-white px-4 py-3">
+                    <p className="text-[10px] uppercase tracking-wider opacity-70">Total</p>
+                    <p className="font-bold text-lg">R$ {Number(detailOrder.total).toFixed(2).replace(".", ",")}</p>
+                  </div>
+                </div>
+                <div className="px-4 pb-4 text-sm">
+                  <span className="font-semibold">Forma de pagamento:</span>{" "}
+                  {detailOrder.payment_method ? PAYMENT_LABELS[detailOrder.payment_method] || detailOrder.payment_method : "—"}
+                </div>
+              </section>
+
+              <section className="rounded-lg border bg-card">
+                <div className="border-b bg-muted/40 px-4 py-2.5 font-semibold text-sm">Detalhes do Pedido</div>
+                <div className="divide-y">
+                  {(detailOrder.items || []).map((it: any, i: number) => (
+                    <div key={i} className="flex items-center gap-4 px-4 py-3 text-sm">
+                      <span className="font-bold text-base w-12">{it.quantity || 1}x</span>
+                      <span className="flex-1">{it.name} {it.price ? `(R$ ${Number(it.price).toFixed(2).replace(".", ",")})` : ""}</span>
+                      <span className="font-semibold">R$ {Number((it.price || 0) * (it.quantity || 1)).toFixed(2).replace(".", ",")}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="border-t px-4 py-3 flex justify-between text-sm">
+                  <span>Subtotal:</span>
+                  <span className="font-bold">R$ {Number(detailOrder.total - (detailOrder.delivery_fee || 0)).toFixed(2).replace(".", ",")}</span>
+                </div>
+                {detailOrder.delivery_fee > 0 && (
+                  <div className="px-4 py-2 flex justify-between text-sm border-t">
+                    <span>Taxa de entrega:</span>
+                    <span className="font-bold">R$ {Number(detailOrder.delivery_fee).toFixed(2).replace(".", ",")}</span>
+                  </div>
+                )}
+                <div className="px-4 py-3 flex justify-between border-t bg-muted/30">
+                  <span className="font-semibold">Total:</span>
+                  <span className="font-bold text-lg">R$ {Number(detailOrder.total).toFixed(2).replace(".", ",")}</span>
+                </div>
+              </section>
+
+              {detailOrder.notes && (
+                <section className="rounded-lg border bg-card">
+                  <div className="border-b bg-muted/40 px-4 py-2.5 font-semibold text-sm">Observações</div>
+                  <div className="p-4 text-sm">{detailOrder.notes}</div>
+                </section>
+              )}
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </Dialog>
   );
 }
