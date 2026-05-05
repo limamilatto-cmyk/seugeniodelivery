@@ -8,9 +8,13 @@ import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { CalendarIcon, Search, ChevronLeft, X, Phone, ArrowLeft, Printer, Edit, CheckCircle2 } from "lucide-react";
+import { CalendarIcon, Search, ChevronLeft, X, Phone, ArrowLeft, Printer, Edit, CheckCircle2, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ORDER_STATUS_LABELS } from "@/types/delivery";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import { useThermalPrinter, type OrderToPrint } from "@/hooks/useThermalPrinter";
+import { OrderEditDialog } from "@/components/admin/orders/OrderEditDialog";
 
 interface OrderRow {
   id: string;
@@ -38,8 +42,9 @@ interface AllOrdersDialogProps {
   open: boolean;
   onClose: () => void;
   orders: OrderRow[];
-  motoboys?: Motoboy[];
+  motoboys: Motoboy[];
   onSelectOrder?: (orderId: string) => void;
+  storeName?: string;
 }
 
 const ORIGIN_LABELS: Record<string, string> = {
@@ -70,13 +75,17 @@ function extractAddressNeighborhood(address: string | null): string {
   return parts.length > 1 ? parts[1] : parts[0];
 }
 
-export function AllOrdersDialog({ open, onClose, orders, motoboys = [], onSelectOrder }: AllOrdersDialogProps) {
+export function AllOrdersDialog({ open, onClose, orders, motoboys = [], onSelectOrder, storeName }: AllOrdersDialogProps) {
+  const { toast } = useToast();
+  const printer = useThermalPrinter();
   const [showOnlyDeleted, setShowOnlyDeleted] = useState(false);
   const [dateFrom, setDateFrom] = useState<Date | undefined>(undefined);
   const [dateTo, setDateTo] = useState<Date | undefined>(undefined);
   const [search, setSearch] = useState("");
   const [customerFilter, setCustomerFilter] = useState<{ phone: string; name: string } | null>(null);
   const [detailOrder, setDetailOrder] = useState<OrderRow | null>(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [isUpdating, setIsUpdating] = useState(false);
 
   const motoboyMap = useMemo(() => Object.fromEntries(motoboys.map((m) => [m.id, m.name])), [motoboys]);
 
@@ -133,6 +142,82 @@ export function AllOrdersDialog({ open, onClose, orders, motoboys = [], onSelect
     setSearch("");
     setShowOnlyDeleted(false);
     setCustomerFilter(null);
+  };
+
+  const handlePrint = async (order: OrderRow) => {
+    if (!printer.connected) {
+      await printer.connect();
+      await new Promise((r) => setTimeout(r, 500));
+    }
+
+    if (!printer.connected) {
+      toast({
+        title: "Impressora não conectada",
+        description: "Conecte uma impressora térmica primeiro.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const orderToPrint: OrderToPrint = {
+      orderNumber: order.order_number,
+      customerName: order.customer_name,
+      customerPhone: order.customer_phone || undefined,
+      items: (order.items as any[]).map((i: any) => {
+        let itemName = i.name;
+        const addonsText = (i.addons || [])
+          .map((a: any) => `  + ${a.name}${a.qty > 1 ? ` x${a.qty}` : ""}`)
+          .join("\n");
+        if (addonsText) itemName += "\n" + addonsText;
+        return { name: itemName, qty: i.quantity || i.qty || 1, price: i.price };
+      }),
+      subtotal: Number(order.total - (order.delivery_fee || 0)),
+      deliveryFee: Number(order.delivery_fee || 0),
+      discount: 0,
+      total: Number(order.total),
+      paymentMethod: order.payment_method || undefined,
+      notes: order.notes || undefined,
+      origin: order.origin,
+      storeName: storeName || "Loja",
+    };
+
+    const success = await printer.printOrder(orderToPrint);
+    if (success) {
+      toast({ title: "Impresso!", description: `Pedido #${order.order_number} enviado para a impressora.` });
+    }
+  };
+
+  const handleUpdateStatus = async (order: OrderRow, status: string) => {
+    setIsUpdating(true);
+    const { error } = await supabase
+      .from("store_orders")
+      .update({ status })
+      .eq("id", order.id);
+
+    if (error) {
+      toast({ title: "Erro ao atualizar pedido", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Pedido atualizado!" });
+      setDetailOrder({ ...order, status });
+    }
+    setIsUpdating(false);
+  };
+
+  const handleSaveEdit = async (orderId: string, data: any) => {
+    const { error } = await supabase
+      .from("store_orders")
+      .update(data)
+      .eq("id", orderId);
+
+    if (error) {
+      toast({ title: "Erro ao editar pedido", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Pedido atualizado!" });
+      if (detailOrder?.id === orderId) {
+        setDetailOrder({ ...detailOrder, ...data });
+      }
+    }
+    setIsEditing(false);
   };
 
   return (
@@ -351,13 +436,30 @@ export function AllOrdersDialog({ open, onClose, orders, motoboys = [], onSelect
             </DialogHeader>
             <div className="p-6 space-y-5">
               <div className="flex flex-wrap gap-2">
-                <Button size="sm" className="bg-slate-800 hover:bg-slate-900 text-white">
+                <Button 
+                  size="sm" 
+                  className="bg-slate-800 hover:bg-slate-900 text-white"
+                  onClick={() => setIsEditing(true)}
+                >
                   <Edit className="mr-1.5 h-3.5 w-3.5" /> Editar
                 </Button>
-                <Button size="sm" variant="secondary">
-                  <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" /> Concluir Pedido
-                </Button>
-                <Button size="sm" variant="outline" className="ml-auto">
+                {detailOrder.status !== 'entregue' && detailOrder.status !== 'cancelado' && (
+                  <Button 
+                    size="sm" 
+                    variant="secondary"
+                    disabled={isUpdating}
+                    onClick={() => handleUpdateStatus(detailOrder, 'entregue')}
+                  >
+                    {isUpdating ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />}
+                    Concluir Pedido
+                  </Button>
+                )}
+                <Button 
+                  size="sm" 
+                  variant="outline" 
+                  className="ml-auto"
+                  onClick={() => handlePrint(detailOrder)}
+                >
                   <Printer className="mr-1.5 h-3.5 w-3.5" /> Imprimir
                 </Button>
               </div>
@@ -427,6 +529,14 @@ export function AllOrdersDialog({ open, onClose, orders, motoboys = [], onSelect
             </div>
           </DialogContent>
         </Dialog>
+      )}
+      {detailOrder && isEditing && (
+        <OrderEditDialog
+          open={isEditing}
+          onOpenChange={setIsEditing}
+          order={detailOrder as any}
+          onSave={handleSaveEdit}
+        />
       )}
     </Dialog>
   );
