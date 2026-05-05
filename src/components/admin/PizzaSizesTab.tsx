@@ -790,17 +790,20 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
                               )}
                             </div>
                             <div className="flex items-center gap-2 ml-2 shrink-0">
-                              <Switch
-                                checked={true}
-                                onCheckedChange={async (checked) => {
-                                  await supabase
-                                    .from("store_products")
-                                    .update({ is_active: checked })
-                                    .eq("id", product.id);
-                                  setAllProducts((prev) => prev.map((p) => p.id === product.id ? { ...p, is_active: checked } : p));
-                                }}
-                                className="scale-75"
-                              />
+                                <Switch
+                                  checked={product.is_active}
+                                  onCheckedChange={async (checked) => {
+                                    const { error } = await supabase
+                                      .from("store_products")
+                                      .update({ is_active: checked })
+                                      .eq("id", product.id);
+                                    if (!error) {
+                                      setAllProducts((prev) => prev.map((p) => p.id === product.id ? { ...p, is_active: checked } : p));
+                                      setPizzaProducts((prev) => prev.map((p) => p.id === product.id ? { ...p, is_active: checked } : p));
+                                    }
+                                  }}
+                                  className="scale-75"
+                                />
                               <Button
                                 variant="ghost"
                                 size="sm"
