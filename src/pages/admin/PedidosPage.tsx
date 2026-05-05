@@ -592,13 +592,6 @@ export default function PedidosPage() {
               <History className="h-4 w-4" />
               <span className="font-bold">Todos pedidos</span>
             </TabsTrigger>
-            <TabsTrigger value="customers" className="gap-1.5">
-              <Users className="h-4 w-4" />
-              Clientes
-              <span className="rounded-full bg-muted px-1.5 text-xs font-bold text-muted-foreground">
-                {new Set(orders.filter((o) => o.customer_phone).map((o) => o.customer_phone?.replace(/\D/g, ""))).size}
-              </span>
-            </TabsTrigger>
           </TabsList>
 
           <div className="flex items-center gap-3">
