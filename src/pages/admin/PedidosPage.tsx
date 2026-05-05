@@ -565,7 +565,17 @@ export default function PedidosPage() {
       )}
 
       {/* Tabs: Ativos / Histórico */}
-      <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as "active" | "history" | "customers")} className="w-full">
+      <Tabs
+        value={viewMode === "history" ? "active" : viewMode}
+        onValueChange={(v) => {
+          if (v === "history") {
+            setAllOrdersOpen(true);
+            return;
+          }
+          setViewMode(v as "active" | "history" | "customers");
+        }}
+        className="w-full"
+      >
         <div className="flex items-center justify-between flex-wrap gap-3">
           <TabsList>
             <TabsTrigger value="active" className="gap-1.5">
