@@ -269,6 +269,9 @@ interface AdminSidebarProps {
 }
 
 export function AdminSidebar({ storeName }: AdminSidebarProps) {
+  const [logoError, setLogoError] = useState(false);
+  const [footerLogoError, setFooterLogoError] = useState(false);
+
   const { isAdmin } = useIsAdmin();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -300,7 +303,19 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
             <Tooltip>
               <TooltipTrigger asChild>
                 <NavLink to="/admin" className="flex flex-1 items-center justify-center px-2">
-                  <img src={logoSeuGenioFull} alt="Seu Gênio" className="h-9 w-auto object-contain" />
+                  {!logoError ? (
+                    <img 
+                      src={logoSeuGenioFull} 
+                      alt="Seu Gênio" 
+                      className="h-9 w-auto object-contain" 
+                      onError={() => setLogoError(true)}
+                    />
+                  ) : (
+                    <div className="flex items-center gap-1.5">
+                      <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.5)]" />
+                      <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">Seu Gênio</p>
+                    </div>
+                  )}
                 </NavLink>
               </TooltipTrigger>
               <TooltipContent side="bottom" className="bg-slate-800 border-slate-700 text-white">
@@ -397,7 +412,18 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
 
       <SidebarFooter className="border-t border-slate-800 bg-slate-900 p-4">
         <div className="flex items-center gap-3">
-          <img src={logoSeuGenio} alt="Logo" className="h-8 w-8 shrink-0 rounded-lg bg-white p-1 ring-1 ring-slate-700" />
+          {!footerLogoError ? (
+            <img 
+              src={logoSeuGenio} 
+              alt="Logo" 
+              className="h-8 w-8 shrink-0 rounded-lg bg-white p-1 ring-1 ring-slate-700" 
+              onError={() => setFooterLogoError(true)}
+            />
+          ) : (
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-800 ring-1 ring-slate-700">
+              <span className="text-[10px] font-bold text-primary">SG</span>
+            </div>
+          )}
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-bold text-white uppercase tracking-wider">{storeName || "DeliveryApp"}</p>
             <p className="text-[10px] text-slate-500 font-medium">Gestão Seu Gênio</p>
