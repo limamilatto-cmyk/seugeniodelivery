@@ -23,6 +23,7 @@ import { OrderDetailPanel } from "@/components/admin/orders/OrderDetailPanel";
 import { CustomerListPanel } from "@/components/admin/orders/CustomerListPanel";
 import { OrderEditDialog } from "@/components/admin/orders/OrderEditDialog";
 import { OrderAddItemsDialog } from "@/components/admin/orders/OrderAddItemsDialog";
+import { AllOrdersDialog } from "@/components/admin/orders/AllOrdersDialog";
 
 interface StoreMotoboy {
   id: string;
@@ -79,6 +80,7 @@ export default function PedidosPage() {
   const [viewMode, setViewMode] = useState<"active" | "history" | "customers">("active");
   const [editingOrder, setEditingOrder] = useState<StoreOrder | null>(null);
   const [addingItemsOrder, setAddingItemsOrder] = useState<StoreOrder | null>(null);
+  const [allOrdersOpen, setAllOrdersOpen] = useState(false);
   const [dateFrom, setDateFrom] = useState<Date | undefined>(undefined);
   const [dateTo, setDateTo] = useState<Date | undefined>(undefined);
   const [currentPage, setCurrentPage] = useState(1);
@@ -575,9 +577,9 @@ export default function PedidosPage() {
             </TabsTrigger>
             <TabsTrigger value="history" className="gap-1.5">
               <History className="h-4 w-4" />
-              Histórico
+              Todos pedidos
               <span className="rounded-full bg-muted px-1.5 text-xs font-bold text-muted-foreground">
-                {orders.filter((o) => o.status === "entregue" || o.status === "cancelado").length}
+                {orders.length}
               </span>
             </TabsTrigger>
             <TabsTrigger value="customers" className="gap-1.5">
