@@ -256,9 +256,31 @@ export default function ProdutosPage() {
         </div>
       </div>
 
-      {/* Accordion list */}
-      <Card className="border-slate-200 shadow-sm overflow-hidden rounded-xl">
-        <Accordion type="multiple" defaultValue={["pizza_settings"]} className="divide-y divide-slate-100">
+      <div className="space-y-8">
+        {/* Seção de Pizzas */}
+        <div className="space-y-4">
+          <div className="flex items-center gap-2 px-1">
+            <Pizza className="h-5 w-5 text-emerald-600" />
+            <h2 className="font-semibold text-lg text-slate-800">Gerenciamento de Pizzas</h2>
+          </div>
+          <Card className="border-slate-200 shadow-sm overflow-hidden rounded-xl bg-white">
+            <div className="p-4 bg-slate-50/50 border-b border-slate-100">
+              <p className="text-sm text-slate-500">Configure tamanhos, sabores, bordas e massas das suas pizzas em um só lugar.</p>
+            </div>
+            <div className="p-4">
+              <PizzaSizesTab storeId={store.id} />
+            </div>
+          </Card>
+        </div>
+
+        {/* Seção de Outros Produtos */}
+        <div className="space-y-4">
+          <div className="flex items-center gap-2 px-1">
+            <ShoppingBag className="h-5 w-5 text-primary" />
+            <h2 className="font-semibold text-lg text-slate-800">Cardápio Geral</h2>
+          </div>
+          <Card className="border-slate-200 shadow-sm overflow-hidden rounded-xl bg-white">
+            <Accordion type="multiple" defaultValue={["promo"]} className="divide-y divide-slate-100">
           {/* Promoção */}
           <AccordionItem value="promo" className="border-l-4 border-l-primary border-b-0">
             <AccordionTrigger className="px-4 py-3 hover:no-underline hover:bg-slate-50/50">
@@ -274,21 +296,8 @@ export default function ProdutosPage() {
               ) : (
                 <div>{groups.promo.map(renderProductRow)}</div>
               )}
-            </AccordionContent>
-          </AccordionItem>
-
-          {/* Configurações de Pizza (com sub-abas) */}
-          <AccordionItem value="pizza_settings" className="border-l-4 border-l-emerald-500 border-b-0">
-            <AccordionTrigger className="px-4 py-3 hover:no-underline hover:bg-slate-50/50">
-              <div className="flex items-center gap-2 text-left">
-                <Pizza className="h-4 w-4 text-emerald-600" />
-                <span className="font-semibold text-slate-800 uppercase text-xs tracking-wider">Configurações de Pizza</span>
-              </div>
-            </AccordionTrigger>
-            <AccordionContent className="pb-4 px-4">
-              <PizzaSizesTab storeId={store.id} />
-            </AccordionContent>
-          </AccordionItem>
+              </AccordionContent>
+            </AccordionItem>
 
           {/* Outras categorias */}
           {groups.nonPizzaCats.map((cat) => {
@@ -328,10 +337,12 @@ export default function ProdutosPage() {
               Nenhuma categoria criada ainda. Use o campo acima para adicionar a primeira.
             </div>
           )}
-        </Accordion>
-      </Card>
+          </Accordion>
+        </Card>
+      </div>
+    </div>
 
-      <ProductFormDialog
+    <ProductFormDialog
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         editing={editing}
