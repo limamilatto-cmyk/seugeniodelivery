@@ -95,6 +95,8 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
   const [editingCatName, setEditingCatName] = useState("");
   const [editingSizeId, setEditingSizeId] = useState<string | null>(null);
   const [editingSizeName, setEditingSizeName] = useState("");
+  const [viewMode, setViewMode] = useState<"list" | "prices">("list");
+  const [selectedSizeId, setSelectedSizeId] = useState<string | null>(null);
 
   const fetchAll = async () => {
     setLoading(true);
@@ -164,6 +166,10 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
     setCategoryAddons(addonsData as CategoryAddon[]);
     setSizeCatFlavors((scfData || []) as SizeCategoryFlavors[]);
     setLoading(false);
+
+    if (sizesData && sizesData.length > 0) {
+      setSelectedSizeId((prev) => prev || (sizesData[0] as PizzaSize).id);
+    }
   };
 
   useEffect(() => {
@@ -631,8 +637,43 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
               Sabores de Pizza
             </h3>
 
+            <div className="flex bg-muted p-1 rounded-md mb-4 w-fit">
+              <button 
+                onClick={() => setViewMode("list")}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${viewMode === "list" ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+              >
+                Lista
+              </button>
+              <button 
+                onClick={() => setViewMode("prices")}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${viewMode === "prices" ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+              >
+                Valores
+              </button>
+            </div>
+
+            {viewMode === "prices" && (
+              <div className="flex flex-wrap gap-2 mb-4 p-3 bg-primary/5 rounded-lg border border-primary/10">
+                <p className="w-full text-[10px] font-bold text-primary uppercase mb-1">Selecione o Tamanho:</p>
+                {sizes.map((size) => (
+                  <button
+                    key={size.id}
+                    onClick={() => setSelectedSizeId(size.id)}
+                    className={`px-3 py-1.5 text-xs font-semibold rounded-full border transition-all ${
+                      selectedSizeId === size.id 
+                        ? "bg-primary text-white border-primary shadow-md scale-105" 
+                        : "bg-white text-muted-foreground border-border hover:border-primary/50"
+                    }`}
+                  >
+                    {size.name}
+                  </button>
+                ))}
+              </div>
+            )}
+
             {/* Add new flavor */}
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 mb-6">
+            {viewMode === "list" && (
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 mb-6">
               <Select value={newPizzaCategoryId} onValueChange={setNewPizzaCategoryId}>
                 <SelectTrigger className="w-48">
                   <SelectValue placeholder="Tipo de pizza" />
@@ -694,7 +735,8 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
               >
                 <Plus className="h-4 w-4 mr-1" /> Adicionar
               </Button>
-            </div>
+              </div>
+            )}
 
             {/* List grouped by category */}
             {pizzaCategories.map((cat) => {
@@ -776,25 +818,44 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
                                 />
                               </label>
                             </div>
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center gap-2">
-                                <span className="font-medium text-sm">{product.name}</span>
+                            <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center gap-4">
+                              <div className="flex-1">
+                                <div className="flex items-center gap-2">
+                                  <span className="font-medium text-sm">{product.name}</span>
+                                </div>
+                                {viewMode === "list" && (
+                                  <Input
+                                    placeholder="Ingredientes (ex: molho, mussarela, calabresa)"
+                                    defaultValue={product.description || ""}
+                                    className="mt-1 h-7 text-xs border-dashed"
+                                    onBlur={async (e) => {
+                                      const val = e.target.value.trim();
+                                      if (val !== (product.description || "")) {
+                                        await supabase
+                                          .from("store_products")
+                                          .update({ description: val || null })
+                                          .eq("id", product.id);
+                                        setAllProducts((prev) => prev.map((p) => p.id === product.id ? { ...p, description: val || null } : p));
+                                      }
+                                    }}
+                                  />
+                                )}
                               </div>
-                              <Input
-                                placeholder="Ingredientes (ex: molho, mussarela, calabresa)"
-                                defaultValue={product.description || ""}
-                                className="mt-1 h-7 text-xs border-dashed"
-                                onBlur={async (e) => {
-                                  const val = e.target.value.trim();
-                                  if (val !== (product.description || "")) {
-                                    await supabase
-                                      .from("store_products")
-                                      .update({ description: val || null })
-                                      .eq("id", product.id);
-                                    setAllProducts((prev) => prev.map((p) => p.id === product.id ? { ...p, description: val || null } : p));
-                                  }
-                                }}
-                              />
+
+                              {viewMode === "prices" && selectedSizeId && (
+                                <div className="flex items-center gap-2 shrink-0 bg-muted/30 p-1.5 rounded-md border border-dashed border-primary/20">
+                                  <span className="text-xs font-bold text-primary">R$</span>
+                                  <Input
+                                    type="number"
+                                    step="0.01"
+                                    min="0"
+                                    className="h-8 w-24 text-center font-bold"
+                                    value={getPrice(product.id, selectedSizeId)}
+                                    onChange={(e) => handlePriceChange(product.id, selectedSizeId, e.target.value)}
+                                    placeholder="0.00"
+                                  />
+                                </div>
+                              )}
                             </div>
                             <div className="flex items-center gap-2 ml-2 shrink-0">
                               <Switch
