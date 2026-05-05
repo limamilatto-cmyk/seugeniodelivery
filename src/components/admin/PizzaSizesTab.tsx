@@ -287,8 +287,10 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
     }
   };
 
+  const [activeTab, setActiveTab] = useState("tamanhos");
+
   return (
-    <Tabs defaultValue="tamanhos" className="w-full">
+    <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
       <TabsList className="bg-transparent p-0 h-auto gap-1 border-b border-slate-200 rounded-none w-full justify-start">
         <TabsTrigger value="tamanhos" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none px-4 py-2 text-sm">Tamanhos</TabsTrigger>
         <TabsTrigger value="sabores" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none px-4 py-2 text-sm">Sabores</TabsTrigger>
