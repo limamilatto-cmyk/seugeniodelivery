@@ -642,6 +642,36 @@ export type Database = {
           },
         ]
       }
+      store_lunch_product_options: {
+        Row: {
+          option_id: string
+          product_id: string
+        }
+        Insert: {
+          option_id: string
+          product_id: string
+        }
+        Update: {
+          option_id?: string
+          product_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_lunch_product_options_option_id_fkey"
+            columns: ["option_id"]
+            isOneToOne: false
+            referencedRelation: "store_lunch_options"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_lunch_product_options_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "store_lunch_products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       store_lunch_products: {
         Row: {
           created_at: string

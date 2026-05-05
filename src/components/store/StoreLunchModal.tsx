@@ -12,7 +12,7 @@ interface LunchOption {
 
 interface StoreLunchModalProps {
   storeId: string;
-  product: { id: string; name: string; price: number; emoji?: string };
+  product: { id: string; name: string; price: number; emoji?: string; is_lunch_product?: boolean };
   onClose: () => void;
   onAddToCart: (product: any, addons: any[], qty: number) => void;
 }
@@ -30,10 +30,11 @@ export function StoreLunchModal({ storeId, product, onClose, onAddToCart }: Stor
     salada: string[];
   }>({ acompanhamento: [], carne: [], salada: [] });
   const [loading, setLoading] = useState(true);
+  const [visibleOptionIds, setVisibleOptionIds] = useState<string[] | null>(null);
 
   useEffect(() => {
     const fetchOptions = async () => {
-      const [optRes, setRes] = await Promise.all([
+      const [optRes, setRes, visibilityRes] = await Promise.all([
         supabase
         .from("store_lunch_options")
         .select("*")
@@ -43,7 +44,11 @@ export function StoreLunchModal({ storeId, product, onClose, onAddToCart }: Stor
         supabase
         .from("store_lunch_settings")
         .select("category, max_items")
-        .eq("store_id", storeId)
+        .eq("store_id", storeId),
+        product.is_lunch_product ? supabase
+          .from("store_lunch_product_options")
+          .select("option_id")
+          .eq("product_id", product.id) : Promise.resolve({ data: null })
       ]);
 
       if (optRes.data) setOptions(optRes.data as LunchOption[]);
@@ -56,6 +61,10 @@ export function StoreLunchModal({ storeId, product, onClose, onAddToCart }: Stor
         setLimits(newLimits);
       }
       
+      if (visibilityRes.data) {
+        setVisibleOptionIds(visibilityRes.data.map((d: any) => d.option_id));
+      }
+
       setLoading(false);
     };
     fetchOptions();
@@ -93,7 +102,12 @@ export function StoreLunchModal({ storeId, product, onClose, onAddToCart }: Stor
   };
 
   const renderSection = (cat: keyof typeof selections, title: string, limit: number) => {
-    const catOptions = options.filter(o => o.category === cat);
+    const catOptions = options.filter(o => {
+      const isInCategory = o.category === cat;
+      const isVisible = visibleOptionIds === null || visibleOptionIds.includes(o.id);
+      return isInCategory && isVisible;
+    });
+
     if (catOptions.length === 0) return null;
 
     return (
