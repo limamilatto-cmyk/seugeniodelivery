@@ -361,15 +361,30 @@ export default function ConfiguracoesPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-3xl font-bold">⚙️ Configurações</h1>
-        <p className="text-muted-foreground">Dados da loja, tema e permissões</p>
+      <div className="flex items-start gap-3 border-b pb-4">
+        <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+          <Settings className="h-6 w-6 text-primary" />
+        </div>
+        <div>
+          <h1 className="font-display text-2xl font-bold">Configurações</h1>
+          <p className="text-sm text-muted-foreground">Configure todos os parâmetros do seu restaurante de forma personalizada e fácil</p>
+        </div>
       </div>
 
-      <Tabs defaultValue="geral">
-        <TabsList>
-          <TabsTrigger value="geral" className="gap-1.5"><Store className="h-4 w-4" />Geral</TabsTrigger>
-           <TabsTrigger value="tema" className="gap-1.5"><Palette className="h-4 w-4" />Tema</TabsTrigger>
+      <Tabs defaultValue="geral" className="w-full">
+        <TabsList className="w-full justify-start bg-transparent border-b rounded-none h-auto p-0 gap-1">
+          <TabsTrigger
+            value="geral"
+            className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none px-4 py-2.5 text-sm"
+          >
+            Informações do Estabelecimento
+          </TabsTrigger>
+          <TabsTrigger
+            value="tema"
+            className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none px-4 py-2.5 text-sm"
+          >
+            Temas
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="geral" className="space-y-6 mt-4">
