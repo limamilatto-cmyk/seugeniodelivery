@@ -95,35 +95,32 @@ interface SidebarSectionProps {
 
 function SidebarSection({ label, items }: SidebarSectionProps) {
   return (
-    <SidebarGroup>
-      <SidebarGroupLabel className="text-sidebar-foreground/50 text-xs uppercase tracking-wider">
+    <div className="px-3 py-2">
+      <h3 className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.1em] text-muted-foreground/60">
         {label}
-      </SidebarGroupLabel>
-      <SidebarGroupContent>
-        <SidebarMenu>
-          {items.map((item) => (
-            <SidebarMenuItem key={item.title}>
-              <SidebarMenuButton asChild>
-                <NavLink
-                  to={item.url}
-                  end={item.url === "/admin"}
-                  className="group flex items-center gap-3 rounded-lg px-3 py-2 text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                  activeClassName="bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary hover:text-sidebar-primary-foreground"
-                >
-                  <item.icon className={`h-4 w-4 shrink-0 ${item.color} transition-transform duration-200 group-hover:scale-125`} />
-                  <span className="flex-1">{item.title}</span>
-                  {item.badge !== undefined && item.badge > 0 && (
-                    <Badge className="ml-auto h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-[10px] font-bold text-destructive-foreground animate-scale-in">
-                      {item.badge > 99 ? "99+" : item.badge}
-                    </Badge>
-                  )}
-                </NavLink>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          ))}
-        </SidebarMenu>
-      </SidebarGroupContent>
-    </SidebarGroup>
+      </h3>
+      <div className="space-y-1">
+        {items.map((item) => (
+          <NavLink
+            key={item.title}
+            to={item.url}
+            end={item.url === "/admin"}
+            className="group flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground transition-all duration-300 hover:bg-secondary hover:text-foreground"
+            activeClassName="bg-primary text-primary-foreground shadow-premium hover:bg-primary hover:text-primary-foreground"
+          >
+            <div className={`flex h-6 w-6 items-center justify-center rounded-lg bg-background shadow-soft transition-transform duration-300 group-hover:scale-110 group-active:scale-95 group-[.active]:bg-primary-foreground/10 group-[.active]:shadow-none`}>
+              <item.icon className={`h-3.5 w-3.5 ${item.color} group-[.active]:text-white`} />
+            </div>
+            <span className="flex-1">{item.title}</span>
+            {item.badge !== undefined && item.badge > 0 && (
+              <Badge className="ml-auto h-5 min-w-5 items-center justify-center rounded-full bg-destructive/90 px-1.5 text-[10px] font-bold text-destructive-foreground shadow-sm ring-2 ring-background">
+                {item.badge > 99 ? "99+" : item.badge}
+              </Badge>
+            )}
+          </NavLink>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -154,18 +151,24 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
   };
 
   return (
-    <Sidebar className="border-r border-sidebar-border">
-      <SidebarHeader className="p-4">
-        <NavLink to="/admin" className="flex items-center gap-2">
-          <img src={logoSeuGenio} alt="Seu Genio" className="h-9 w-9 rounded-lg object-contain" />
-          <div>
-            <h1 className="font-display text-lg font-bold text-sidebar-foreground">{storeName || "DeliveryApp"}</h1>
-            <p className="text-xs text-sidebar-foreground/50">Painel Admin</p>
+    <Sidebar className="border-r border-border/50 bg-background/50 backdrop-blur-xl">
+      <SidebarHeader className="border-b border-border/50 p-6">
+        <NavLink to="/admin" className="flex items-center gap-3">
+          <div className="relative">
+            <div className="absolute -inset-1 rounded-xl bg-gradient-to-tr from-primary/20 to-primary/0 blur-sm" />
+            <img src={logoSeuGenio} alt="Seu Genio" className="relative h-10 w-10 rounded-xl bg-white p-1.5 shadow-soft ring-1 ring-border/50" />
+          </div>
+          <div className="overflow-hidden">
+            <h1 className="truncate font-display text-base font-bold tracking-tight text-foreground">{storeName || "DeliveryApp"}</h1>
+            <div className="flex items-center gap-1.5">
+              <span className="h-1 w-1 rounded-full bg-emerald-500" />
+              <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground/70">Admin Panel</p>
+            </div>
           </div>
         </NavLink>
       </SidebarHeader>
 
-      <SidebarContent className="px-2">
+      <SidebarContent className="scrollbar-hide py-4">
         <SidebarSection label="Principal" items={mainItemsWithBadge} />
         <SidebarSection label="Gestão" items={managementItems} />
         <SidebarSection label="Entrega" items={deliveryItems} />
@@ -173,41 +176,34 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
         <SidebarSection label="Sistema" items={systemItems} />
 
         {isAdmin && (
-          <SidebarGroup>
-            <SidebarGroupLabel className="text-sidebar-foreground/50 text-xs uppercase tracking-wider">
+          <div className="mt-4 px-3 py-2">
+            <h3 className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.1em] text-muted-foreground/60">
               Super Admin
-            </SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                <SidebarMenuItem>
-                  <SidebarMenuButton asChild>
-                    <a
-                      href="/superadmin"
-                      className="flex items-center gap-3 rounded-lg px-3 py-2 text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                    >
-                      <Shield className="h-4 w-4 shrink-0" />
-                      <span>Painel Super Admin</span>
-                    </a>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
+            </h3>
+            <a
+              href="/superadmin"
+              className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground transition-all hover:bg-secondary hover:text-foreground"
+            >
+              <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-background shadow-soft">
+                <Shield className="h-3.5 w-3.5 text-slate-500" />
+              </div>
+              <span>Painel Super Admin</span>
+            </a>
+          </div>
         )}
       </SidebarContent>
 
-      <SidebarFooter className="p-2">
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              onClick={handleLogout}
-              className="flex items-center gap-3 rounded-lg px-3 py-2 text-sidebar-foreground/70 transition-colors hover:bg-destructive/10 hover:text-destructive"
-            >
-              <LogOut className="h-4 w-4 shrink-0" />
-              <span>Sair</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
+      <SidebarFooter className="border-t border-border/50 p-4">
+        <Button
+          variant="ghost"
+          onClick={handleLogout}
+          className="group w-full justify-start gap-3 rounded-xl px-3 py-6 text-muted-foreground transition-all hover:bg-destructive/5 hover:text-destructive"
+        >
+          <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-background shadow-soft transition-transform group-hover:scale-110">
+            <LogOut className="h-3.5 w-3.5" />
+          </div>
+          <span className="font-medium">Sair da conta</span>
+        </Button>
       </SidebarFooter>
     </Sidebar>
   );
