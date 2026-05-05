@@ -243,6 +243,11 @@ export function OrderDetailPanel({
                     </div>
                     <span className="text-sm font-medium">R$ {(item.price * item.qty).toFixed(2)}</span>
                   </div>
+                  {item.description && (
+                    <p className="text-xs text-muted-foreground italic bg-muted/30 p-1 rounded">
+                      {item.description}
+                    </p>
+                  )}
                   <div className="flex items-center gap-2">
                     {onUpdateItemQty && isEditable ?
                   <div className="flex items-center gap-1.5">

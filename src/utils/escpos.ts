@@ -141,10 +141,21 @@ export function buildOrderReceipt(order: ReceiptOrder): Uint8Array {
   parts.push(buildBoldOn(), buildText("ITENS:\n"), buildBoldOff());
 
   for (const item of order.items) {
-    const name = `${item.qty}x ${item.name}`;
+    const itemLines = item.name.split("\n");
     const price = `R$${(item.price * item.qty).toFixed(2)}`;
-    const nameCol = COLS - price.length - 1;
-    parts.push(buildText(padRight(name, nameCol) + " " + price + "\n"));
+    
+    // First line with qty and price
+    const firstLineName = `${item.qty}x ${itemLines[0]}`;
+    const firstLineNameCol = COLS - price.length - 1;
+    parts.push(buildText(padRight(firstLineName, firstLineNameCol) + " " + price + "\n"));
+    
+    // Subsequent lines for description/addons
+    for (let i = 1; i < itemLines.length; i++) {
+      const line = itemLines[i].trim();
+      if (line) {
+        parts.push(buildText("   " + line.substring(0, COLS - 3) + "\n"));
+      }
+    }
   }
 
   parts.push(buildDashedLine(COLS));
