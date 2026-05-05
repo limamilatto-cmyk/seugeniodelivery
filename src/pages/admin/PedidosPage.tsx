@@ -852,6 +852,20 @@ export default function PedidosPage() {
           }}
         />
       )}
+
+      <AllOrdersDialog
+        open={allOrdersOpen}
+        onClose={() => setAllOrdersOpen(false)}
+        orders={orders}
+        motoboys={motoboys}
+        onSelectOrder={(id) => {
+          const found = orders.find((o) => o.id === id);
+          if (found) {
+            setSelectedOrder(found);
+            setAllOrdersOpen(false);
+          }
+        }}
+      />
     </div>
   );
 }
