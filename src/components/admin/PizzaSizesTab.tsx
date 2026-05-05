@@ -166,6 +166,10 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
     setCategoryAddons(addonsData as CategoryAddon[]);
     setSizeCatFlavors((scfData || []) as SizeCategoryFlavors[]);
     setLoading(false);
+
+    if (sizesData && sizesData.length > 0) {
+      setSelectedSizeId((prev) => prev || (sizesData[0] as PizzaSize).id);
+    }
   };
 
   useEffect(() => {
