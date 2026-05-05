@@ -23,6 +23,7 @@ import { OrderDetailPanel } from "@/components/admin/orders/OrderDetailPanel";
 import { CustomerListPanel } from "@/components/admin/orders/CustomerListPanel";
 import { OrderEditDialog } from "@/components/admin/orders/OrderEditDialog";
 import { OrderAddItemsDialog } from "@/components/admin/orders/OrderAddItemsDialog";
+import { AllOrdersDialog } from "@/components/admin/orders/AllOrdersDialog";
 
 interface StoreMotoboy {
   id: string;
@@ -79,6 +80,7 @@ export default function PedidosPage() {
   const [viewMode, setViewMode] = useState<"active" | "history" | "customers">("active");
   const [editingOrder, setEditingOrder] = useState<StoreOrder | null>(null);
   const [addingItemsOrder, setAddingItemsOrder] = useState<StoreOrder | null>(null);
+  const [allOrdersOpen, setAllOrdersOpen] = useState(false);
   const [dateFrom, setDateFrom] = useState<Date | undefined>(undefined);
   const [dateTo, setDateTo] = useState<Date | undefined>(undefined);
   const [currentPage, setCurrentPage] = useState(1);
@@ -563,7 +565,17 @@ export default function PedidosPage() {
       )}
 
       {/* Tabs: Ativos / Histórico */}
-      <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as "active" | "history" | "customers")} className="w-full">
+      <Tabs
+        value={viewMode === "history" ? "active" : viewMode}
+        onValueChange={(v) => {
+          if (v === "history") {
+            setAllOrdersOpen(true);
+            return;
+          }
+          setViewMode(v as "active" | "history" | "customers");
+        }}
+        className="w-full"
+      >
         <div className="flex items-center justify-between flex-wrap gap-3">
           <TabsList>
             <TabsTrigger value="active" className="gap-1.5">
@@ -575,9 +587,9 @@ export default function PedidosPage() {
             </TabsTrigger>
             <TabsTrigger value="history" className="gap-1.5">
               <History className="h-4 w-4" />
-              Histórico
+              Todos pedidos
               <span className="rounded-full bg-muted px-1.5 text-xs font-bold text-muted-foreground">
-                {orders.filter((o) => o.status === "entregue" || o.status === "cancelado").length}
+                {orders.length}
               </span>
             </TabsTrigger>
             <TabsTrigger value="customers" className="gap-1.5">
@@ -840,6 +852,20 @@ export default function PedidosPage() {
           }}
         />
       )}
+
+      <AllOrdersDialog
+        open={allOrdersOpen}
+        onClose={() => setAllOrdersOpen(false)}
+        orders={orders}
+        motoboys={motoboys}
+        onSelectOrder={(id) => {
+          const found = orders.find((o) => o.id === id);
+          if (found) {
+            setSelectedOrder(found);
+            setAllOrdersOpen(false);
+          }
+        }}
+      />
     </div>
   );
 }
