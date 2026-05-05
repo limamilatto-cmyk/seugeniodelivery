@@ -289,16 +289,10 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
     <Sidebar className="border-r-0 bg-slate-900 [&>div]:bg-slate-900">
       <SidebarHeader className="border-b border-slate-800 px-4 py-4">
         <div className="flex items-center justify-between gap-2">
-          <NavLink to="/admin" className="flex min-w-0 items-center gap-2.5">
-            <img src={logoSeuGenio} alt="Seu Genio" className="h-9 w-9 shrink-0 rounded-lg bg-white p-1 ring-1 ring-slate-700" />
-            <div className="min-w-0">
-              <h1 className="truncate font-display text-sm font-bold tracking-tight text-white">{storeName || "DeliveryApp"}</h1>
-              <div className="flex items-center gap-1">
-                <span className="h-1 w-1 rounded-full bg-emerald-400" />
-                <p className="text-[9px] font-medium uppercase tracking-wider text-slate-400">Admin</p>
-              </div>
-            </div>
-          </NavLink>
+          <div className="flex items-center gap-1 px-2">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.5)]" />
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">Painel Administrativo</p>
+          </div>
           <button
             onClick={() => setSidebarPinned(!sidebarPinned)}
             title={sidebarPinned ? "Recolher barra lateral" : "Manter barra lateral fixa"}
