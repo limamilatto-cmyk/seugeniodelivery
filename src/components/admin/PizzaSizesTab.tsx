@@ -637,8 +637,43 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
               Sabores de Pizza
             </h3>
 
+            <div className="flex bg-muted p-1 rounded-md mb-4 w-fit">
+              <button 
+                onClick={() => setViewMode("list")}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${viewMode === "list" ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+              >
+                Lista
+              </button>
+              <button 
+                onClick={() => setViewMode("prices")}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${viewMode === "prices" ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+              >
+                Valores
+              </button>
+            </div>
+
+            {viewMode === "prices" && (
+              <div className="flex flex-wrap gap-2 mb-4 p-3 bg-primary/5 rounded-lg border border-primary/10">
+                <p className="w-full text-[10px] font-bold text-primary uppercase mb-1">Selecione o Tamanho:</p>
+                {sizes.map((size) => (
+                  <button
+                    key={size.id}
+                    onClick={() => setSelectedSizeId(size.id)}
+                    className={`px-3 py-1.5 text-xs font-semibold rounded-full border transition-all ${
+                      selectedSizeId === size.id 
+                        ? "bg-primary text-white border-primary shadow-md scale-105" 
+                        : "bg-white text-muted-foreground border-border hover:border-primary/50"
+                    }`}
+                  >
+                    {size.name}
+                  </button>
+                ))}
+              </div>
+            )}
+
             {/* Add new flavor */}
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 mb-6">
+            {viewMode === "list" && (
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 mb-6">
               <Select value={newPizzaCategoryId} onValueChange={setNewPizzaCategoryId}>
                 <SelectTrigger className="w-48">
                   <SelectValue placeholder="Tipo de pizza" />
