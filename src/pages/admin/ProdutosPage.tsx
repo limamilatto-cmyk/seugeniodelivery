@@ -277,20 +277,18 @@ export default function ProdutosPage() {
             </AccordionContent>
           </AccordionItem>
 
-          {/* Pizzas (com sub-abas) */}
-          {hasPizza && (
-            <AccordionItem value="pizzas" className="border-l-4 border-l-emerald-500 border-b-0">
-              <AccordionTrigger className="px-4 py-3 hover:no-underline hover:bg-slate-50/50">
-                <div className="flex items-center gap-2 text-left">
-                  <Pizza className="h-4 w-4 text-emerald-600" />
-                  <span className="font-semibold text-slate-800">Pizzas</span>
-                </div>
-              </AccordionTrigger>
-              <AccordionContent className="pb-4 px-4">
-                <PizzaSizesTab storeId={store.id} />
-              </AccordionContent>
-            </AccordionItem>
-          )}
+          {/* Configurações de Pizza (com sub-abas) */}
+          <AccordionItem value="pizza_settings" className="border-l-4 border-l-emerald-500 border-b-0">
+            <AccordionTrigger className="px-4 py-3 hover:no-underline hover:bg-slate-50/50">
+              <div className="flex items-center gap-2 text-left">
+                <Pizza className="h-4 w-4 text-emerald-600" />
+                <span className="font-semibold text-slate-800 uppercase text-xs tracking-wider">Configurações de Pizza</span>
+              </div>
+            </AccordionTrigger>
+            <AccordionContent className="pb-4 px-4">
+              <PizzaSizesTab storeId={store.id} />
+            </AccordionContent>
+          </AccordionItem>
 
           {/* Outras categorias */}
           {groups.nonPizzaCats.map((cat) => {
