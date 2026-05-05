@@ -244,9 +244,13 @@ export function AllOrdersDialog({ open, onClose, orders, motoboys = [], onSelect
       customerPhone: order.customer_phone || undefined,
       items: (order.items as any[]).map((i: any) => {
         let itemName = i.name;
-        const addonsText = (i.addons || [])
-          .map((a: any) => `  + ${a.name}${a.qty > 1 ? ` x${a.qty}` : ""}`)
-          .join("\n");
+        const addons = (i.addons || []).map((a: any) => `  + ${a.name}${a.qty > 1 ? ` x${a.qty}` : ""}`);
+        
+        if (i.is_lunch && i.description) {
+          addons.push(`  * Itens: ${i.description}`);
+        }
+        
+        const addonsText = addons.join("\n");
         if (addonsText) itemName += "\n" + addonsText;
         return { name: itemName, qty: i.quantity || i.qty || 1, price: i.price };
       }),
