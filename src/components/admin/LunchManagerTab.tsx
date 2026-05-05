@@ -3,10 +3,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Trash2, GripVertical, Utensils, Check, Pencil, Copy } from "lucide-react";
+import { Plus, Trash2, GripVertical, Utensils, Check, Pencil, Copy, ListFilter } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Settings2 } from "lucide-react";
+import { LunchProductOptionsDialog } from "./LunchProductOptionsDialog";
 
 interface LunchOption {
   id: string;
@@ -43,6 +44,7 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
   const [newProductPrice, setNewProductPrice] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
+  const [configProduct, setConfigProduct] = useState<LunchProduct | null>(null);
 
   const fetchOptions = async () => {
     setLoading(true);
@@ -320,7 +322,10 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
                 <span className="font-bold text-slate-700">{prod.name}</span>
                 <span className="text-sm font-bold text-emerald-600">R$ {Number(prod.price).toFixed(2)}</span>
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1">
+                <Button variant="ghost" size="sm" onClick={() => setConfigProduct(prod)} className="h-8 w-8 p-0 text-slate-400 hover:text-emerald-600" title="Configurar Itens Visíveis">
+                  <ListFilter className="h-3.5 w-3.5" />
+                </Button>
                 <Button variant="ghost" size="sm" onClick={() => handleDuplicateProduct(prod)} className="h-8 w-8 p-0 text-slate-400 hover:text-emerald-600" title="Duplicar">
                   <Copy className="h-3.5 w-3.5" />
                 </Button>
@@ -338,6 +343,14 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
           )}
         </div>
       </div>
+
+      {configProduct && (
+        <LunchProductOptionsDialog 
+          product={configProduct} 
+          allOptions={options} 
+          onClose={() => setConfigProduct(null)} 
+        />
+      )}
 
       <div className="h-px bg-slate-200 my-8" />
 
