@@ -139,6 +139,17 @@ export function useThermalPrinter() {
       return;
     }
 
+    // Check if we are inside an iframe
+    if (window.self !== window.top) {
+      setState((prev) => ({ 
+        ...prev, 
+        connecting: false, 
+        error: "O acesso à impressora USB é bloqueado dentro do editor por segurança. Clique no botão 'Publicar' ou 'Abrir em nova aba' para testar a impressora." 
+      }));
+      toast.error("Por favor, abra o site em uma nova aba para usar a impressora.");
+      return;
+    }
+
     setState((prev) => ({ ...prev, connecting: true, error: null }));
 
     try {
