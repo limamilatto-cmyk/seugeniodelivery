@@ -376,9 +376,81 @@ export default function ConfiguracoesPage() {
         </Button>
       </div>
 
-      <Tabs defaultValue="geral" className="w-full space-y-4">
+      <Tabs defaultValue="horarios" className="w-full space-y-4">
         <div className="bg-muted/30 p-1 rounded-lg border">
           <TabsList className="w-full justify-start bg-transparent h-auto p-0 gap-1">
+        <TabsContent value="horarios" className="space-y-4">
+          <div className="flex items-center justify-between border-b pb-2">
+            <div className="flex gap-4">
+              <button className="text-sm font-bold text-primary border-b-2 border-primary pb-2 px-1">Padrões de horário</button>
+              <button className="text-sm font-medium text-muted-foreground pb-2 px-1">Fechamento programado</button>
+            </div>
+          </div>
+
+          <div className="bg-muted/10 p-4 rounded-xl space-y-4">
+            <div className="flex items-center justify-between">
+              <Button className="bg-[#00a884] hover:bg-[#008f70] text-white gap-2 rounded-lg">
+                <Clock className="h-4 w-4" />
+                Novo horário
+              </Button>
+              <Button variant="ghost" size="icon" className="rounded-full text-muted-foreground h-8 w-8">
+                <HelpCircle className="h-5 w-5" />
+              </Button>
+            </div>
+
+            <div className="rounded-lg border overflow-hidden bg-white">
+              <table className="w-full text-sm text-left">
+                <thead className="bg-[#1c242b] text-white">
+                  <tr>
+                    <th className="px-4 py-3 font-medium">Padrão ativo</th>
+                    <th className="px-4 py-3 font-medium">Indica horário do restaurante</th>
+                    <th className="px-4 py-3 font-medium">Nome</th>
+                    <th className="px-4 py-3 font-medium text-right">Ação</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  <tr className="bg-[#f0fff4]/50">
+                    <td className="px-4 py-3">
+                      <Switch checked={true} />
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="bg-[#00a884] text-white px-3 py-1 rounded text-xs font-bold">Sim</span>
+                    </td>
+                    <td className="px-4 py-3 font-medium">Ho</td>
+                    <td className="px-4 py-3 text-right space-x-2">
+                      <Button variant="outline" size="icon" className="h-8 w-8 rounded-full border-primary text-primary hover:bg-primary hover:text-white transition-colors">
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                      <Button variant="outline" size="icon" className="h-8 w-8 rounded-full border-destructive text-destructive hover:bg-destructive hover:text-white transition-colors">
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </td>
+                  </tr>
+                  {[1, 2, 3, 4, 5, 6, 7].map((i) => (
+                    <tr key={i}>
+                      <td className="px-4 py-3">
+                        <Switch checked={true} />
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="bg-[#a11d1d] text-white px-3 py-1 rounded text-xs font-bold">Não</span>
+                      </td>
+                      <td className="px-4 py-3 text-muted-foreground">Novo Padrão {i > 5 ? "de Horário" : ""}</td>
+                      <td className="px-4 py-3 text-right space-x-2">
+                        <Button variant="outline" size="icon" className="h-8 w-8 rounded-full border-primary text-primary hover:bg-primary hover:text-white transition-colors">
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button variant="outline" size="icon" className="h-8 w-8 rounded-full border-destructive text-destructive hover:bg-destructive hover:text-white transition-colors">
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </TabsContent>
+
             <TabsTrigger
               value="horarios"
               className="rounded-md data-[state=active]:bg-white data-[state=active]:shadow-sm px-4 py-2 text-sm transition-all"
