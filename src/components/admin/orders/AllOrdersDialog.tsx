@@ -313,31 +313,119 @@ export function AllOrdersDialog({ open, onClose, orders, motoboys = [], onSelect
           <div className="flex items-end gap-4 flex-wrap">
             <div className="space-y-1.5">
               <Label className="text-xs text-muted-foreground">Escolha um período:</Label>
-              <div className="flex items-center gap-2">
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button variant="outline" size="sm" className="h-9 justify-start font-normal">
-                      <CalendarIcon className="mr-2 h-4 w-4" />
-                      {dateFrom ? format(dateFrom, "dd/MM/yyyy") : "Início"}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar mode="single" selected={dateFrom} onSelect={setDateFrom} locale={ptBR} />
-                  </PopoverContent>
-                </Popover>
-                <span className="text-muted-foreground">→</span>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button variant="outline" size="sm" className="h-9 justify-start font-normal">
-                      <CalendarIcon className="mr-2 h-4 w-4" />
-                      {dateTo ? format(dateTo, "dd/MM/yyyy") : "Fim"}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar mode="single" selected={dateTo} onSelect={setDateTo} locale={ptBR} />
-                  </PopoverContent>
-                </Popover>
-              </div>
+              <Popover open={periodOpen} onOpenChange={(v) => v ? openPeriodPicker() : setPeriodOpen(false)}>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" size="sm" className="h-9 w-[280px] justify-start font-normal">
+                    <CalendarIcon className="mr-2 h-4 w-4 text-muted-foreground" />
+                    {periodInputLabel}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <div className="flex">
+                    {/* Presets */}
+                    <div className="flex flex-col w-44 border-r bg-muted/30 py-2">
+                      {[
+                        { k: "3h", l: "Últimas 3 horas" },
+                        { k: "6h", l: "Últimas 6 horas" },
+                        { k: "12h", l: "Últimas 12 horas" },
+                        { k: "today", l: "Hoje" },
+                        { k: "yesterday", l: "Ontem" },
+                        { k: "yesterday-today", l: "De ontem para hoje" },
+                        { k: "7d", l: "Últimos 7 dias" },
+                        { k: "30d", l: "Últimos 30 dias" },
+                      ].map((p) => (
+                        <button
+                          key={p.k}
+                          onClick={() => applyPreset(p.k)}
+                          className="text-left px-4 py-2 text-sm text-foreground/80 hover:bg-primary hover:text-primary-foreground transition-colors"
+                        >
+                          {p.l}
+                        </button>
+                      ))}
+                      <button className="mt-2 mx-3 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">
+                        Customizar intervalo
+                      </button>
+                    </div>
+
+                    {/* Calendars + times */}
+                    <div className="p-3">
+                      <div className="flex gap-4">
+                        <div className="flex flex-col items-center">
+                          <Calendar
+                            mode="single"
+                            selected={draftFrom}
+                            onSelect={setDraftFrom}
+                            locale={ptBR}
+                            className="p-0"
+                          />
+                          <div className="flex items-center gap-1 mt-2">
+                            <Select value={draftHFrom} onValueChange={setDraftHFrom}>
+                              <SelectTrigger className="h-7 w-16 text-xs"><SelectValue /></SelectTrigger>
+                              <SelectContent className="max-h-60">
+                                {Array.from({ length: 24 }).map((_, i) => (
+                                  <SelectItem key={i} value={String(i)}>{i}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <span className="text-muted-foreground">:</span>
+                            <Select value={draftMFrom} onValueChange={setDraftMFrom}>
+                              <SelectTrigger className="h-7 w-16 text-xs"><SelectValue /></SelectTrigger>
+                              <SelectContent className="max-h-60">
+                                {Array.from({ length: 60 }).map((_, i) => (
+                                  <SelectItem key={i} value={String(i).padStart(2, "0")}>{String(i).padStart(2, "0")}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-col items-center">
+                          <Calendar
+                            mode="single"
+                            selected={draftTo}
+                            onSelect={setDraftTo}
+                            locale={ptBR}
+                            className="p-0"
+                          />
+                          <div className="flex items-center gap-1 mt-2">
+                            <Select value={draftHTo} onValueChange={setDraftHTo}>
+                              <SelectTrigger className="h-7 w-16 text-xs"><SelectValue /></SelectTrigger>
+                              <SelectContent className="max-h-60">
+                                {Array.from({ length: 24 }).map((_, i) => (
+                                  <SelectItem key={i} value={String(i)}>{i}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <span className="text-muted-foreground">:</span>
+                            <Select value={draftMTo} onValueChange={setDraftMTo}>
+                              <SelectTrigger className="h-7 w-16 text-xs"><SelectValue /></SelectTrigger>
+                              <SelectContent className="max-h-60">
+                                {Array.from({ length: 60 }).map((_, i) => (
+                                  <SelectItem key={i} value={String(i).padStart(2, "0")}>{String(i).padStart(2, "0")}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-end gap-2 border-t pt-3 mt-3">
+                        <span className="mr-auto text-xs text-muted-foreground">{draftRangeLabel}</span>
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          onClick={() => setPeriodOpen(false)}
+                        >
+                          Cancelar
+                        </Button>
+                        <Button size="sm" onClick={applyPeriod} className="bg-slate-900 hover:bg-slate-800 text-white">
+                          Aplicar
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </PopoverContent>
+              </Popover>
             </div>
 
             <div className="space-y-1.5 flex-1 min-w-[240px]">
