@@ -360,8 +360,9 @@ export default function ConfiguracoesPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between border-b pb-4">
+    <div className="space-y-6 -mt-6">
+      <div className="h-2 w-full bg-[#00a884] -mx-8 mb-6" />
+      <div className="flex items-center justify-between border-b pb-4 px-2">
         <div className="flex items-start gap-3">
           <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
             <Settings className="h-6 w-6 text-primary" />
