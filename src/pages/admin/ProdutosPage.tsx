@@ -232,31 +232,6 @@ export default function ProdutosPage() {
         onImported={refetchData}
       />
 
-      {/* Toolbar: New category + search */}
-      <div className="flex items-center gap-3 flex-wrap">
-        <div className="flex items-center gap-2">
-          <Input
-            value={newCategoryName}
-            onChange={(e) => setNewCategoryName(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleAddCategory()}
-            placeholder="Nova categoria"
-            className="h-10 w-44 bg-white"
-          />
-          <Button onClick={handleAddCategory} disabled={!newCategoryName.trim()} className="h-10">
-            <Plus className="h-4 w-4 mr-1" /> Adicionar
-          </Button>
-        </div>
-        <div className="relative flex-1 min-w-[240px] max-w-xl">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-          <Input
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Pesquise pelo produto"
-            className="pl-9 h-10 bg-white"
-          />
-        </div>
-      </div>
-
       <Tabs defaultValue="pizzas" className="w-full">
         <TabsList className="w-full justify-start bg-slate-100/50 p-1 mb-6">
           <TabsTrigger value="pizzas" className="flex items-center gap-2 flex-1 sm:flex-none py-2.5">
@@ -366,16 +341,14 @@ export default function ProdutosPage() {
           </Card>
         </TabsContent>
       </Tabs>
+      <ProductFormDialog
+          open={dialogOpen}
+          onOpenChange={setDialogOpen}
+          editing={editing}
+          categories={categories}
+          storeId={store.id}
+          onSaved={refetchData} />
     </div>
-
-    <ProductFormDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        editing={editing}
-        categories={categories}
-        storeId={store.id}
-        onSaved={refetchData} />
-
-    </div>);
+  );
 
 }
