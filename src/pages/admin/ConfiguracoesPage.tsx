@@ -369,8 +369,7 @@ export default function ConfiguracoesPage() {
       <Tabs defaultValue="geral">
         <TabsList>
           <TabsTrigger value="geral" className="gap-1.5"><Store className="h-4 w-4" />Geral</TabsTrigger>
-          <TabsTrigger value="tema" className="gap-1.5"><Palette className="h-4 w-4" />Tema</TabsTrigger>
-          <TabsTrigger value="impressora" className="gap-1.5"><Printer className="h-4 w-4" />Impressora</TabsTrigger>
+           <TabsTrigger value="tema" className="gap-1.5"><Palette className="h-4 w-4" />Tema</TabsTrigger>
         </TabsList>
 
         <TabsContent value="geral" className="space-y-6 mt-4">
