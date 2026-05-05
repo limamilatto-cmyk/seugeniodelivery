@@ -6,10 +6,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Store, Clock, MapPin, Phone, DollarSign, Bell, Shield, Link2, Copy, Check, ExternalLink, Upload, ImageIcon, Trash2, Loader2, Image as ImageLucide, Palette, LayoutGrid, LayoutList, Rows3, Type, Square, CircleDot, Sparkles, Printer } from "lucide-react";
+ import { Store, Clock, MapPin, Phone, DollarSign, Bell, Shield, Link2, Copy, Check, ExternalLink, Upload, ImageIcon, Trash2, Loader2, Image as ImageLucide, Palette, LayoutGrid, LayoutList, Rows3, Type, Square, CircleDot, Sparkles, Printer, RefreshCw, Unplug } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
+ import { supabase } from "@/integrations/supabase/client";
+ import { useThermalPrinter } from "@/hooks/useThermalPrinter";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
 
 interface StoreForm {
@@ -59,6 +60,7 @@ export default function ConfiguracoesPage() {
   const [menuCustomColor, setMenuCustomColor] = useState<string>((store as any)?.menu_custom_color || "#e53e3e");
   const [uploadingBg, setUploadingBg] = useState(false);
   const bgInputRef = useRef<HTMLInputElement>(null);
+  const printer = useThermalPrinter();
   const [notifConfig, setNotifConfig] = useState({
     newOrder: true,
     orderReady: true,
@@ -1087,6 +1089,56 @@ export default function ConfiguracoesPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
+              <div className="flex flex-col sm:flex-row gap-4 p-4 rounded-xl border bg-muted/30">
+                <div className="flex-1">
+                  <h4 className="font-bold text-sm mb-1">Status da Conexão</h4>
+                  <div className="flex items-center gap-2">
+                    <div className={`h-2.5 w-2.5 rounded-full ${printer.connected ? "bg-success animate-pulse" : "bg-muted-foreground/30"}`} />
+                    <span className="text-sm font-medium">
+                      {printer.connected ? `Conectado: ${printer.printerInfo?.name}` : "Desconectado"}
+                    </span>
+                  </div>
+                  {printer.error && (
+                    <p className="text-xs text-destructive mt-1 font-medium">{printer.error}</p>
+                  )}
+                </div>
+                <div className="flex gap-2">
+                  {!printer.connected ? (
+                    <Button 
+                      onClick={printer.connect} 
+                      disabled={printer.connecting}
+                      className="flex-1 sm:flex-none"
+                    >
+                      {printer.connecting ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      ) : (
+                        <RefreshCw className="mr-2 h-4 w-4" />
+                      )}
+                      {printer.connecting ? "Conectando..." : "Conectar Impressora"}
+                    </Button>
+                  ) : (
+                    <>
+                      <Button 
+                        variant="outline" 
+                        onClick={() => printer.printTest()}
+                        className="flex-1 sm:flex-none"
+                      >
+                        <Printer className="mr-2 h-4 w-4" />
+                        Imprimir Teste
+                      </Button>
+                      <Button 
+                        variant="ghost" 
+                        onClick={printer.disconnect}
+                        className="flex-1 sm:flex-none text-destructive hover:text-destructive hover:bg-destructive/10"
+                      >
+                        <Unplug className="mr-2 h-4 w-4" />
+                        Desconectar
+                      </Button>
+                    </>
+                  )}
+                </div>
+              </div>
+
               <div className="grid gap-2">
                 <Label>Tipo de Impressora</Label>
                 <Select
