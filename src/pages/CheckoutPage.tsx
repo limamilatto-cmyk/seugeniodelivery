@@ -42,6 +42,7 @@ interface CheckoutCartItem {
   addonsTotal?: number;
   secondFlavor?: { id: string; name: string; price: number; emoji: string | null };
   category?: string;
+  description?: string;
 }
 
 const PAYMENT_OPTIONS = [
@@ -148,7 +149,10 @@ export default function CheckoutPage() {
     msg += `📦 *Itens:*\n`;
     cartFromState.forEach((item) => {
       const itemName = item.secondFlavor ? `½ ${item.name} + ½ ${item.secondFlavor.name}` : item.name;
-      msg += `• ${item.emoji} ${item.qty}x ${itemName} — R$ ${(item.price * item.qty).toFixed(2)}\n`;
+      msg += `• ${item.emoji || "🍽️"} ${item.qty}x ${itemName} — R$ ${(item.price * item.qty).toFixed(2)}\n`;
+      if (item.description) {
+        msg += `   _${item.description}_\n`;
+      }
       if (item.addons && item.addons.length > 0) {
         item.addons.forEach((addon) => {
           msg += `   ﹂+ ${addon.name}${addon.qty > 1 ? ` x${addon.qty}` : ""}${addon.price > 0 ? ` R$ ${(addon.price * addon.qty).toFixed(2)}` : " Grátis"}\n`;
@@ -225,6 +229,7 @@ export default function CheckoutPage() {
       addons: ci.addons || [],
       secondFlavor: ci.secondFlavor || null,
       category: ci.category || null,
+      description: ci.description || null,
     }));
 
     const orderId = crypto.randomUUID();
