@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Trash2, GripVertical, Utensils, Check, Pencil } from "lucide-react";
+import { Plus, Trash2, GripVertical, Utensils, Check, Pencil, Copy } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Settings2 } from "lucide-react";
@@ -126,6 +126,27 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
     
     if (!error) {
       setProducts(prev => prev.map(p => p.id === product.id ? { ...p, is_active: !p.is_active } : p));
+    }
+  };
+
+  const handleDuplicateProduct = async (product: LunchProduct) => {
+    const { data, error } = await supabase
+      .from("store_lunch_products")
+      .insert({
+        store_id: storeId,
+        name: `${product.name} (Cópia)`,
+        price: product.price,
+        sort_order: products.length,
+        is_active: product.is_active
+      })
+      .select()
+      .single();
+
+    if (error) {
+      toast({ title: "Erro ao duplicar", description: error.message, variant: "destructive" });
+    } else {
+      setProducts(prev => [...prev, data as LunchProduct]);
+      toast({ title: "Prato duplicado!" });
     }
   };
 
@@ -292,7 +313,10 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
                 <span className="font-bold text-slate-700">{prod.name}</span>
                 <span className="text-sm font-bold text-emerald-600">R$ {Number(prod.price).toFixed(2)}</span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
+                <Button variant="ghost" size="sm" onClick={() => handleDuplicateProduct(prod)} className="h-8 w-8 p-0 text-slate-400 hover:text-emerald-600" title="Duplicar">
+                  <Copy className="h-3.5 w-3.5" />
+                </Button>
                 <Switch checked={prod.is_active} onCheckedChange={() => handleToggleProductActive(prod)} className="scale-75" />
                 <Button variant="ghost" size="sm" onClick={() => handleDeleteProduct(prod.id)} className="h-8 w-8 p-0 text-slate-400 hover:text-red-500">
                   <Trash2 className="h-3.5 w-3.5" />
