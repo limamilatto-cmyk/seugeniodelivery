@@ -287,8 +287,10 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
     }
   };
 
+  const [activeTab, setActiveTab] = useState("tamanhos");
+
   return (
-    <Tabs defaultValue="tamanhos" className="w-full">
+    <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
       <TabsList className="bg-transparent p-0 h-auto gap-1 border-b border-slate-200 rounded-none w-full justify-start">
         <TabsTrigger value="tamanhos" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none px-4 py-2 text-sm">Tamanhos</TabsTrigger>
         <TabsTrigger value="sabores" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none px-4 py-2 text-sm">Sabores</TabsTrigger>
@@ -472,9 +474,18 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
                   >
                     <Pencil className="h-3 w-3" />
                   </button>
-                  <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">
-                    {prices.filter((p) => p.size_id === size.id && p.price > 0).length}/{pizzaProducts.length}
-                  </span>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="h-6 px-2 text-[10px] bg-primary/10 border-primary/20 hover:bg-primary/20 text-primary font-bold"
+                    onClick={() => {
+                      setSelectedSizeId(size.id);
+                      setViewMode("prices");
+                      setActiveTab("sabores");
+                    }}
+                  >
+                    {prices.filter((p) => p.size_id === size.id && p.price > 0).length}/{pizzaProducts.length} sabores
+                  </Button>
               </div>
               {/* Per-category flavor selectors */}
               {pizzaCategories.map((cat) => {
