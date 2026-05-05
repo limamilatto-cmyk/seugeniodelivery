@@ -386,15 +386,14 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
         )}
       </SidebarContent>
 
-      <SidebarFooter className="border-t border-slate-800 bg-slate-900 p-3">
-        <Button
-          variant="ghost"
-          onClick={handleLogout}
-          className="w-full justify-start gap-3 rounded-lg px-3 text-sm font-medium text-slate-300 hover:bg-red-500/10 hover:text-red-400"
-        >
-          <LogOut className="h-4 w-4" />
-          Sair da conta
-        </Button>
+      <SidebarFooter className="border-t border-slate-800 bg-slate-900 p-4">
+        <div className="flex items-center gap-3">
+          <img src={logoSeuGenio} alt="Logo" className="h-8 w-8 shrink-0 rounded-lg bg-white p-1 ring-1 ring-slate-700" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-bold text-white uppercase tracking-wider">{storeName || "DeliveryApp"}</p>
+            <p className="text-[10px] text-slate-500 font-medium">Gestão Seu Gênio</p>
+          </div>
+        </div>
       </SidebarFooter>
     </Sidebar>
   );
