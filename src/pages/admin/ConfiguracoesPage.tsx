@@ -484,38 +484,46 @@ export default function ConfiguracoesPage() {
           </div>
         </TabsContent>
 
-            <TabsTrigger
-              value="horarios"
-              className="rounded-md data-[state=active]:bg-white data-[state=active]:shadow-sm px-4 py-2 text-sm transition-all"
-            >
-              Horários
-            </TabsTrigger>
-            <TabsTrigger
-              value="geral"
-              className="rounded-md data-[state=active]:bg-white data-[state=active]:shadow-sm px-4 py-2 text-sm transition-all"
-            >
-              Informações do Estabelecimento
-            </TabsTrigger>
-            <TabsTrigger
-              value="pedidos"
-              className="rounded-md data-[state=active]:bg-white data-[state=active]:shadow-sm px-4 py-2 text-sm transition-all"
-            >
-              Pedidos
-            </TabsTrigger>
-            <TabsTrigger
-              value="agendamentos"
-              className="rounded-md data-[state=active]:bg-white data-[state=active]:shadow-sm px-4 py-2 text-sm transition-all"
-            >
-              Agendamentos
-            </TabsTrigger>
-            <TabsTrigger
-              value="tema"
-              className="rounded-md data-[state=active]:bg-white data-[state=active]:shadow-sm px-4 py-2 text-sm transition-all"
-            >
-              Temas
-            </TabsTrigger>
-          </TabsList>
-        </div>
+        <TabsContent value="pedidos" className="space-y-6 mt-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-display flex items-center gap-2"><Bell className="h-5 w-5" />Configurações de Pedidos</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center justify-between p-4 rounded-xl border bg-muted/5">
+                <div className="space-y-0.5">
+                  <Label className="text-base font-medium">Aceitar pedidos automaticamente</Label>
+                  <p className="text-sm text-muted-foreground">Aprova pedidos assim que chegarem sem intervenção manual</p>
+                </div>
+                <Switch />
+              </div>
+              <div className="flex items-center justify-between p-4 rounded-xl border bg-muted/5">
+                <div className="space-y-0.5">
+                  <Label className="text-base font-medium">Aviso sonoro de novos pedidos</Label>
+                  <p className="text-sm text-muted-foreground">Tocar som quando um novo pedido for recebido no painel</p>
+                </div>
+                <Switch checked={true} />
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="agendamentos" className="space-y-6 mt-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-display flex items-center gap-2"><Clock className="h-5 w-5" />Agendamentos de Pedidos</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center justify-between p-4 rounded-xl border bg-muted/5">
+                <div className="space-y-0.5">
+                  <Label className="text-base font-medium">Habilitar agendamento</Label>
+                  <p className="text-sm text-muted-foreground">Permitir que clientes agendem pedidos para datas futuras</p>
+                </div>
+                <Switch />
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
 
         <TabsContent value="geral" className="space-y-6 mt-4">
 
