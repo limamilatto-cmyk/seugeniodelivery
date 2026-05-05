@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Plus, Search, Pizza, ShoppingBag, LayoutGrid, List as ListIcon, Star, Pencil, Trash2 } from "lucide-react";
+import { Plus, Search, Pizza, ShoppingBag, LayoutGrid, List as ListIcon, Star, Pencil, Trash2, FileUp } from "lucide-react";
+import { ProductImportDialog } from "@/components/admin/ProductImportDialog";
 import { cn } from "@/lib/utils";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -40,6 +41,7 @@ export default function ProdutosPage() {
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
+  const [importDialogOpen, setImportDialogOpen] = useState(false);
 
   // Filters
   const [searchQuery, setSearchQuery] = useState("");
@@ -187,12 +189,24 @@ export default function ProdutosPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <h1 className="font-display text-3xl font-bold">Produtos</h1>
-        <Button onClick={openNew}>
-          <Plus className="mr-2 h-4 w-4" /> Novo Produto
-        </Button>
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <h1 className="font-display text-3xl font-bold text-slate-800">Produtos</h1>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="bg-white border-slate-200 text-slate-600 hover:bg-slate-50 shadow-sm">
+            <FileUp className="mr-2 h-4 w-4" /> Importar CSV
+          </Button>
+          <Button onClick={openNew} className="shadow-lg shadow-primary/20 hover:scale-[1.02] transition-transform">
+            <Plus className="mr-2 h-4 w-4" /> Novo Produto
+          </Button>
+        </div>
       </div>
+      <ProductImportDialog
+        open={importDialogOpen}
+        onOpenChange={setImportDialogOpen}
+        storeId={store.id}
+        categories={categories}
+        onImported={refetchData}
+      />
 
       {/* Stats */}
       <ProductStats {...stats} />
