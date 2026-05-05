@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { format, parseISO, isWithinInterval, startOfDay, endOfDay } from "date-fns";
+import { format, parseISO, isWithinInterval, startOfDay, endOfDay, setHours, setMinutes } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -81,6 +81,8 @@ export function AllOrdersDialog({ open, onClose, orders, motoboys = [], onSelect
   const [showOnlyDeleted, setShowOnlyDeleted] = useState(false);
   const [dateFrom, setDateFrom] = useState<Date | undefined>(undefined);
   const [dateTo, setDateTo] = useState<Date | undefined>(undefined);
+  const [timeFrom, setTimeFrom] = useState("00:00");
+  const [timeTo, setTimeTo] = useState("23:59");
   const [search, setSearch] = useState("");
   const [customerFilter, setCustomerFilter] = useState<{ phone: string; name: string } | null>(null);
   const [detailOrder, setDetailOrder] = useState<OrderRow | null>(null);
@@ -100,8 +102,19 @@ export function AllOrdersDialog({ open, onClose, orders, motoboys = [], onSelect
       // date range
       if (dateFrom || dateTo) {
         const created = parseISO(o.created_at);
-        const start = dateFrom ? startOfDay(dateFrom) : new Date(0);
-        const end = dateTo ? endOfDay(dateTo) : new Date(8640000000000000);
+        
+        let start = dateFrom ? startOfDay(dateFrom) : new Date(0);
+        if (dateFrom && timeFrom) {
+          const [h, m] = timeFrom.split(":").map(Number);
+          start = setMinutes(setHours(start, h), m);
+        }
+
+        let end = dateTo ? endOfDay(dateTo) : new Date(8640000000000000);
+        if (dateTo && timeTo) {
+          const [h, m] = timeTo.split(":").map(Number);
+          end = setMinutes(setHours(end, h), m);
+        }
+
         if (!isWithinInterval(created, { start, end })) return false;
       }
       // text search
@@ -139,6 +152,8 @@ export function AllOrdersDialog({ open, onClose, orders, motoboys = [], onSelect
   const clearFilters = () => {
     setDateFrom(undefined);
     setDateTo(undefined);
+    setTimeFrom("00:00");
+    setTimeTo("23:59");
     setSearch("");
     setShowOnlyDeleted(false);
     setCustomerFilter(null);
