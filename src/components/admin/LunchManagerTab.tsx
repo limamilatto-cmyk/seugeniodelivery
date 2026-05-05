@@ -15,6 +15,13 @@ interface LunchOption {
   is_active: boolean;
 }
 
+interface LunchProduct {
+  id: string;
+  name: string;
+  price: number;
+  is_active: boolean;
+}
+
 interface LunchSetting {
   category: "acompanhamento" | "carne" | "salada";
   max_items: number;
@@ -27,21 +34,29 @@ interface LunchManagerTabProps {
 export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
   const { toast } = useToast();
   const [options, setOptions] = useState<LunchOption[]>([]);
+  const [products, setProducts] = useState<LunchProduct[]>([]);
   const [settings, setSettings] = useState<LunchSetting[]>([]);
   const [loading, setLoading] = useState(true);
   const [newName, setNewName] = useState("");
   const [newCategory, setNewCategory] = useState<"acompanhamento" | "carne" | "salada">("acompanhamento");
+  const [newProductName, setNewProductName] = useState("");
+  const [newProductPrice, setNewProductPrice] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
 
   const fetchOptions = async () => {
     setLoading(true);
-    const [optRes, setRes] = await Promise.all([
+    const [optRes, prodRes, setRes] = await Promise.all([
       supabase
       .from("store_lunch_options")
       .select("*")
       .eq("store_id", storeId)
       .order("category")
+      .order("sort_order"),
+      supabase
+      .from("store_lunch_products")
+      .select("*")
+      .eq("store_id", storeId)
       .order("sort_order"),
       supabase
       .from("store_lunch_settings")
@@ -55,6 +70,12 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
       setOptions(optRes.data as LunchOption[]);
     }
 
+    if (prodRes.error) {
+      toast({ title: "Erro ao carregar pratos", description: prodRes.error.message, variant: "destructive" });
+    } else {
+      setProducts(prodRes.data as LunchProduct[]);
+    }
+
     if (!setRes.error) {
       setSettings(setRes.data as LunchSetting[]);
     }
@@ -65,6 +86,48 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
   useEffect(() => {
     fetchOptions();
   }, [storeId]);
+
+  const handleAddProduct = async () => {
+    if (!newProductName.trim() || !newProductPrice) return;
+    const { data, error } = await supabase
+      .from("store_lunch_products")
+      .insert({
+        store_id: storeId,
+        name: newProductName.trim(),
+        price: parseFloat(newProductPrice.replace(",", ".")),
+        sort_order: products.length
+      })
+      .select()
+      .single();
+
+    if (error) {
+      toast({ title: "Erro ao adicionar prato", description: error.message, variant: "destructive" });
+    } else {
+      setNewProductName("");
+      setNewProductPrice("");
+      setProducts(prev => [...prev, data as LunchProduct]);
+      toast({ title: "Prato adicionado!" });
+    }
+  };
+
+  const handleDeleteProduct = async (id: string) => {
+    const { error } = await supabase.from("store_lunch_products").delete().eq("id", id);
+    if (!error) {
+      setProducts(prev => prev.filter(p => p.id !== id));
+      toast({ title: "Prato excluído!" });
+    }
+  };
+
+  const handleToggleProductActive = async (product: LunchProduct) => {
+    const { error } = await supabase
+      .from("store_lunch_products")
+      .update({ is_active: !product.is_active })
+      .eq("id", product.id);
+    
+    if (!error) {
+      setProducts(prev => prev.map(p => p.id === product.id ? { ...p, is_active: !p.is_active } : p));
+    }
+  };
 
   const handleAddOption = async () => {
     if (!newName.trim()) return;
@@ -193,6 +256,66 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
 
   return (
     <div className="space-y-6">
+      {/* Products Section (Sizes/Prices) */}
+      <div className="space-y-4">
+        <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+          <Utensils className="h-5 w-5 text-emerald-600" />
+          Tamanhos e Preços do Almoço
+        </h2>
+        <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row items-end gap-3">
+          <div className="flex-1 w-full space-y-1.5">
+            <label className="text-xs font-bold text-slate-500 uppercase">Novo Prato (Ex: Marmitex P, Comercial...)</label>
+            <div className="flex gap-2">
+              <Input 
+                value={newProductName}
+                onChange={(e) => setNewProductName(e.target.value)}
+                placeholder="Nome do tamanho/prato"
+                className="flex-1 h-10 bg-white"
+              />
+              <Input 
+                value={newProductPrice}
+                onChange={(e) => setNewProductPrice(e.target.value)}
+                placeholder="R$ 0,00"
+                className="w-32 h-10 bg-white"
+              />
+            </div>
+          </div>
+          <Button onClick={handleAddProduct} disabled={!newProductName.trim() || !newProductPrice} className="bg-slate-800 hover:bg-slate-900 h-10">
+            <Plus className="h-4 w-4 mr-1" /> Adicionar Prato
+          </Button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {products.map(prod => (
+            <div key={prod.id} className={`flex items-center justify-between p-4 rounded-xl border bg-white shadow-sm transition-all ${!prod.is_active && 'opacity-60 bg-slate-50'}`}>
+              <div className="flex flex-col">
+                <span className="font-bold text-slate-700">{prod.name}</span>
+                <span className="text-sm font-bold text-emerald-600">R$ {Number(prod.price).toFixed(2)}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Switch checked={prod.is_active} onCheckedChange={() => handleToggleProductActive(prod)} className="scale-75" />
+                <Button variant="ghost" size="sm" onClick={() => handleDeleteProduct(prod.id)} className="h-8 w-8 p-0 text-slate-400 hover:text-red-500">
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            </div>
+          ))}
+          {products.length === 0 && (
+            <div className="col-span-full py-8 text-center border-2 border-dashed border-slate-200 rounded-xl text-slate-400 text-sm italic">
+              Nenhum prato/tamanho cadastrado ainda.
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="h-px bg-slate-200 my-8" />
+
+      <div className="space-y-4">
+        <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+          <Settings2 className="h-5 w-5 text-emerald-600" />
+          Opções de Acompanhamento (Cardápio Compartilhado)
+        </h2>
+        <div className="bg-emerald-50 border border-emerald-100 rounded-xl p-4 flex flex-col sm:flex-row items-end gap-3">
       <div className="bg-emerald-50 border border-emerald-100 rounded-xl p-4 flex flex-col sm:flex-row items-end gap-3">
         <div className="flex-1 w-full space-y-1.5">
           <label className="text-xs font-bold text-emerald-700 uppercase">Novo item de Almoço</label>
