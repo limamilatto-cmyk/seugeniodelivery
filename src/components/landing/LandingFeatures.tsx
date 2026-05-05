@@ -9,8 +9,11 @@ import {
   QrCode,
   Check,
   ArrowRight,
+  Zap,
+  ShieldCheck,
+  Clock
 } from "lucide-react";
-import { ScrollReveal, StaggerContainer, StaggerItem } from "./ScrollReveal";
+import { motion } from "framer-motion";
 import pixPayment from "@/assets/pix-payment.jpg";
 import imgCardapio from "@/assets/features/cardapio-digital.jpg";
 import imgPdv from "@/assets/features/pdv.jpg";
@@ -18,16 +21,10 @@ import imgQrcode from "@/assets/features/qrcode-mesa.jpg";
 import imgEntregas from "@/assets/features/gestao-entregas.jpg";
 
 const controlFeatures = [
-  { icon: Smartphone, label: "Cardápio digital", image: imgCardapio },
-  { icon: ShoppingBag, label: "Frente de caixa (PDV)", image: imgPdv },
-  { icon: QrCode, label: "QR Code de mesas", image: imgQrcode },
-  { icon: Truck, label: "Gestão de entregas", image: imgEntregas },
-];
-
-const pixFeatures = [
-  "Pagamento confirmado em tempo real",
-  "Sem necessidade de conferência manual",
-  "Total segurança nas transações",
+  { icon: Smartphone, label: "Cardápio digital", image: imgCardapio, color: "bg-blue-500" },
+  { icon: ShoppingBag, label: "Frente de caixa (PDV)", image: imgPdv, color: "bg-orange-500" },
+  { icon: QrCode, label: "QR Code de mesas", image: imgQrcode, color: "bg-amber-500" },
+  { icon: Truck, label: "Gestão de entregas", image: imgEntregas, color: "bg-emerald-500" },
 ];
 
 const highlights = [
@@ -35,138 +32,191 @@ const highlights = [
     icon: ShoppingBag,
     title: "Cardápio Digital",
     desc: "Seu próprio site de vendas, sem taxas abusivas e com controle total do seu negócio.",
+    accent: "text-blue-500"
   },
   {
     icon: BarChart3,
     title: "Relatórios Completos",
     desc: "Dashboards com métricas de vendas, despesas, lucros e gráficos detalhados.",
+    accent: "text-emerald-500"
   },
   {
     icon: CreditCard,
     title: "Pagamentos Integrados",
     desc: "Aceite PIX, cartões de crédito/débito e dinheiro com controle automático.",
+    accent: "text-indigo-500"
   },
   {
     icon: Truck,
     title: "Gestão de Entregas",
     desc: "Acompanhe motoboys, rotas e status de entrega em tempo real.",
+    accent: "text-orange-500"
   },
 ];
 
 export function LandingFeatures() {
   return (
-    <section id="funcionalidades" className="bg-muted/30 py-20 sm:py-28">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-28">
+    <section id="funcionalidades" className="relative bg-white py-24 sm:py-32">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-32">
+        
         {/* --- Controle total dos pedidos --- */}
-        <div>
-          <ScrollReveal>
-            <div className="mx-auto max-w-2xl text-center">
-              <span className="inline-block rounded-full bg-primary/10 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-primary">
-                Atendimento Automatizado
-              </span>
-              <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
-                Controle total dos{" "}
-                <span className="text-primary">pedidos</span>
-              </h2>
-              <p className="mt-4 text-lg text-muted-foreground">
-                O Seu Genio conecta todas as formas de atendimento em um único sistema, garantindo uma operação contínua e organizada.
-              </p>
-            </div>
-          </ScrollReveal>
+        <div className="space-y-16">
+          <div className="mx-auto max-w-3xl text-center">
+            <motion.span
+              initial={{ opacity: 0, y: 10 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              className="inline-flex items-center gap-2 rounded-full bg-primary/5 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-primary ring-1 ring-primary/10"
+            >
+              <Zap className="h-3.5 w-3.5 fill-primary" />
+              Performance e Agilidade
+            </motion.span>
+            <motion.h2
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: 0.1 }}
+              className="mt-6 font-display text-4xl font-bold tracking-tight text-foreground sm:text-5xl"
+            >
+              O ecossistema definitivo para <br />
+              <span className="bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">dominar o mercado</span>
+            </motion.h2>
+          </div>
 
-          <StaggerContainer className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {controlFeatures.map((f) => (
-              <StaggerItem key={f.label}>
-                <div className="group relative overflow-hidden rounded-2xl border border-border/50 bg-card transition-all hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5">
-                  <div className="aspect-[16/9] overflow-hidden">
-                    <img
-                      src={f.image}
-                      alt={f.label}
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-110"
-                      loading="lazy"
-                    />
-                  </div>
-                  <div className="flex items-center gap-3 p-4">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                      <f.icon className="h-4 w-4" />
-                    </div>
-                    <span className="font-display text-sm font-semibold text-foreground">{f.label}</span>
-                  </div>
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {controlFeatures.map((f, i) => (
+              <motion.div
+                key={f.label}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.1 }}
+                whileHover={{ y: -8 }}
+                className="group relative overflow-hidden rounded-[2rem] bg-secondary/30 p-2 ring-1 ring-black/5 transition-all hover:bg-white hover:shadow-premium"
+              >
+                <div className="aspect-[4/3] overflow-hidden rounded-[1.5rem]">
+                  <img
+                    src={f.image}
+                    alt={f.label}
+                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+                  />
                 </div>
-              </StaggerItem>
+                <div className="flex items-center gap-4 p-4">
+                  <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${f.color} text-white shadow-lg`}>
+                    <f.icon className="h-5 w-5" />
+                  </div>
+                  <span className="font-display text-sm font-bold tracking-tight text-foreground">{f.label}</span>
+                </div>
+              </motion.div>
             ))}
-          </StaggerContainer>
+          </div>
         </div>
 
-        {/* --- Pix Automatizado --- */}
-        <div className="grid items-center gap-12 lg:grid-cols-2">
-          <ScrollReveal variant="slide-left">
-            <div className="space-y-6">
-              <span className="inline-block rounded-full bg-primary/10 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-primary">
-                Pix Automatizado
-              </span>
+        {/* --- Pix Automatizado (Side-by-side) --- */}
+        <div className="relative overflow-hidden rounded-[3rem] bg-primary/[0.02] p-8 lg:p-16 ring-1 ring-primary/5">
+          <div className="grid items-center gap-16 lg:grid-cols-2">
+            <motion.div
+              initial={{ opacity: 0, x: -30 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
+              className="space-y-8"
+            >
+              <div className="flex items-center gap-3">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary shadow-lg shadow-primary/20">
+                  <QrCode className="h-6 w-6 text-white" />
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Exclusividade</p>
+                  <h3 className="font-display text-2xl font-bold">PIX Automatizado</h3>
+                </div>
+              </div>
+              
               <h2 className="font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-                Ganhe agilidade e{" "}
-                <span className="text-primary">segurança</span>
+                Chega de conferência manual e <span className="text-primary">golpes do comprovante</span>
               </h2>
-              <ul className="space-y-4">
-                {pixFeatures.map((item) => (
-                  <li key={item} className="flex items-start gap-3">
-                    <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/15">
-                      <Check className="h-3.5 w-3.5 text-primary" />
-                    </div>
-                    <span className="text-sm text-foreground">{item}</span>
-                  </li>
-                ))}
-              </ul>
-              <Button variant="outline" className="rounded-full" asChild>
-                <Link to="/auth">
-                  Conhecer mais
-                  <ArrowRight className="ml-2 h-4 w-4" />
-                </Link>
-              </Button>
-            </div>
-          </ScrollReveal>
 
-          <ScrollReveal variant="scale-in" delay={0.2}>
-            <div className="flex justify-center">
+              <div className="space-y-4">
+                {[
+                  { icon: ShieldCheck, text: "Segurança total contra fraudes de pagamento", desc: "Nosso sistema valida o recebimento direto no banco." },
+                  { icon: Clock, text: "Liberação instantânea do pedido", desc: "Assim que o cliente paga, a cozinha já recebe o alerta." }
+                ].map((item, i) => (
+                  <div key={i} className="flex gap-4">
+                    <div className="mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                      <Check className="h-3.5 w-3.5" />
+                    </div>
+                    <div>
+                      <p className="font-bold text-foreground">{item.text}</p>
+                      <p className="text-sm text-muted-foreground">{item.desc}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <Button size="lg" className="h-12 rounded-xl font-bold shadow-premium" asChild>
+                <Link to="/auth?tab=signup">Testar agora gratuitamente</Link>
+              </Button>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9 }}
+              whileInView={{ opacity: 1, scale: 1 }}
+              viewport={{ once: true }}
+              className="relative"
+            >
+              <div className="absolute -inset-10 -z-10 rounded-full bg-primary/5 blur-3xl" />
               <img
                 src={pixPayment}
-                alt="Pagamento PIX com QR Code no smartphone"
-                className="w-full max-w-md rounded-2xl shadow-2xl"
-                loading="lazy"
+                alt="Pagamento PIX"
+                className="relative mx-auto max-w-md rounded-[2.5rem] shadow-premium ring-8 ring-white"
               />
-            </div>
-          </ScrollReveal>
+              {/* Interactive Floating Badge */}
+              <motion.div
+                animate={{ y: [0, -10, 0] }}
+                transition={{ duration: 3, repeat: Infinity }}
+                className="absolute -bottom-6 -right-6 rounded-2xl bg-white p-4 shadow-premium ring-1 ring-black/5"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-full bg-emerald-500 flex items-center justify-center text-white font-bold">✓</div>
+                  <div>
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase">Recebido</p>
+                    <p className="text-sm font-bold text-emerald-600">Pagamento Confirmado</p>
+                  </div>
+                </div>
+              </motion.div>
+            </motion.div>
+          </div>
         </div>
 
-        {/* --- Highlights grid --- */}
-        <div>
-          <ScrollReveal>
-            <div className="mx-auto max-w-2xl text-center">
-              <span className="inline-block rounded-full bg-accent/10 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-accent">
-                Funcionalidades
-              </span>
-              <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-                Integração fluida com suas{" "}
-                <span className="text-accent">ferramentas</span>
-              </h2>
-            </div>
-          </ScrollReveal>
+        {/* --- Highlights Grid (Services) --- */}
+        <div className="space-y-16">
+          <div className="mx-auto max-w-3xl text-center">
+            <h2 className="font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+              Tudo o que seu negócio precisa <br />
+              <span className="text-muted-foreground">em um único ecossistema</span>
+            </h2>
+          </div>
 
-          <StaggerContainer className="mt-12 grid gap-6 sm:grid-cols-2">
-            {highlights.map((h) => (
-              <StaggerItem key={h.title}>
-                <div className="group rounded-2xl border border-border/50 bg-card p-6 transition-all hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5">
-                  <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
-                    <h.icon className="h-6 w-6" />
-                  </div>
-                  <h3 className="font-display text-lg font-semibold text-foreground">{h.title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{h.desc}</p>
+          <div className="grid gap-8 sm:grid-cols-2">
+            {highlights.map((h, i) => (
+              <motion.div
+                key={h.title}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.1 }}
+                className="group relative rounded-[2.5rem] bg-white p-8 ring-1 ring-black/5 transition-all hover:shadow-premium"
+              >
+                <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-secondary transition-all group-hover:scale-110 group-hover:bg-primary group-hover:text-white">
+                  <h.icon className="h-7 w-7 transition-colors" />
                 </div>
-              </StaggerItem>
+                <h3 className="font-display text-xl font-bold text-foreground">{h.title}</h3>
+                <p className="mt-3 text-base leading-relaxed text-muted-foreground">{h.desc}</p>
+                <div className="mt-6 flex items-center gap-2 font-bold text-primary opacity-0 transition-all group-hover:opacity-100">
+                  Saiba mais <ArrowRight className="h-4 w-4" />
+                </div>
+              </motion.div>
             ))}
-          </StaggerContainer>
+          </div>
         </div>
       </div>
     </section>
