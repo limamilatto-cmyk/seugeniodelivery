@@ -1197,7 +1197,6 @@ export default function ConfiguracoesPage() {
             </CardContent>
           </Card>
         </TabsContent>
-        </TabsContent>
       </Tabs>
     </div>
   );
