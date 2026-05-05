@@ -361,31 +361,56 @@ export default function ConfiguracoesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start gap-3 border-b pb-4">
-        <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-          <Settings className="h-6 w-6 text-primary" />
+      <div className="flex items-center justify-between border-b pb-4">
+        <div className="flex items-start gap-3">
+          <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+            <Settings className="h-6 w-6 text-primary" />
+          </div>
+          <div>
+            <h1 className="font-display text-2xl font-bold">Configurações</h1>
+            <p className="text-sm text-muted-foreground">Configure todos os parâmetros do seu restaurante de forma personalizada e fácil</p>
+          </div>
         </div>
-        <div>
-          <h1 className="font-display text-2xl font-bold">Configurações</h1>
-          <p className="text-sm text-muted-foreground">Configure todos os parâmetros do seu restaurante de forma personalizada e fácil</p>
-        </div>
+        <Button variant="outline" size="icon" className="rounded-full h-10 w-10 border-primary text-primary">
+          <span className="text-xl">?</span>
+        </Button>
       </div>
 
-      <Tabs defaultValue="geral" className="w-full">
-        <TabsList className="w-full justify-start bg-transparent border-b rounded-none h-auto p-0 gap-1">
-          <TabsTrigger
-            value="geral"
-            className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none px-4 py-2.5 text-sm"
-          >
-            Informações do Estabelecimento
-          </TabsTrigger>
-          <TabsTrigger
-            value="tema"
-            className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none px-4 py-2.5 text-sm"
-          >
-            Temas
-          </TabsTrigger>
-        </TabsList>
+      <Tabs defaultValue="geral" className="w-full space-y-4">
+        <div className="bg-muted/30 p-1 rounded-lg border">
+          <TabsList className="w-full justify-start bg-transparent h-auto p-0 gap-1">
+            <TabsTrigger
+              value="horarios"
+              className="rounded-md data-[state=active]:bg-white data-[state=active]:shadow-sm px-4 py-2 text-sm transition-all"
+            >
+              Horários
+            </TabsTrigger>
+            <TabsTrigger
+              value="geral"
+              className="rounded-md data-[state=active]:bg-white data-[state=active]:shadow-sm px-4 py-2 text-sm transition-all"
+            >
+              Informações do Estabelecimento
+            </TabsTrigger>
+            <TabsTrigger
+              value="pedidos"
+              className="rounded-md data-[state=active]:bg-white data-[state=active]:shadow-sm px-4 py-2 text-sm transition-all"
+            >
+              Pedidos
+            </TabsTrigger>
+            <TabsTrigger
+              value="agendamentos"
+              className="rounded-md data-[state=active]:bg-white data-[state=active]:shadow-sm px-4 py-2 text-sm transition-all"
+            >
+              Agendamentos
+            </TabsTrigger>
+            <TabsTrigger
+              value="tema"
+              className="rounded-md data-[state=active]:bg-white data-[state=active]:shadow-sm px-4 py-2 text-sm transition-all"
+            >
+              Temas
+            </TabsTrigger>
+          </TabsList>
+        </div>
 
         <TabsContent value="geral" className="space-y-6 mt-4">
 
