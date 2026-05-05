@@ -363,10 +363,10 @@ export function AllOrdersDialog({ open, onClose, orders, motoboys = [], onSelect
                               e.stopPropagation();
                               setDetailOrder(o);
                             }}
-                            className="rounded-full p-1.5 hover:bg-primary/10 text-primary transition-colors"
+                            className="rounded-full p-2 bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm transition-all hover:scale-110 active:scale-95"
                             title="Ver detalhes do pedido"
                           >
-                            <Search className="h-3.5 w-3.5" />
+                            <Search className="h-4 w-4 stroke-[3px]" />
                           </button>
                           <span>{format(parseISO(o.created_at), "HH:mm dd/MM/yyyy")}</span>
                         </div>
