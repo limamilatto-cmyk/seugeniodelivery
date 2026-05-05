@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { format, parseISO, isWithinInterval, startOfDay, endOfDay, setHours, setMinutes } from "date-fns";
+import { format, parseISO, isWithinInterval, startOfDay, endOfDay, setHours, setMinutes, subDays, subHours, startOfYesterday, endOfYesterday } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -8,6 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CalendarIcon, Search, ChevronLeft, X, Phone, ArrowLeft, Printer, Edit, CheckCircle2, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ORDER_STATUS_LABELS } from "@/types/delivery";
@@ -83,6 +84,14 @@ export function AllOrdersDialog({ open, onClose, orders, motoboys = [], onSelect
   const [dateTo, setDateTo] = useState<Date | undefined>(undefined);
   const [timeFrom, setTimeFrom] = useState("00:00");
   const [timeTo, setTimeTo] = useState("23:59");
+  const [periodOpen, setPeriodOpen] = useState(false);
+  // Draft (inside popover) — only commit on Apply
+  const [draftFrom, setDraftFrom] = useState<Date | undefined>(undefined);
+  const [draftTo, setDraftTo] = useState<Date | undefined>(undefined);
+  const [draftHFrom, setDraftHFrom] = useState("0");
+  const [draftMFrom, setDraftMFrom] = useState("00");
+  const [draftHTo, setDraftHTo] = useState("23");
+  const [draftMTo, setDraftMTo] = useState("59");
   const [search, setSearch] = useState("");
   const [customerFilter, setCustomerFilter] = useState<{ phone: string; name: string } | null>(null);
   const [detailOrder, setDetailOrder] = useState<OrderRow | null>(null);
@@ -158,6 +167,61 @@ export function AllOrdersDialog({ open, onClose, orders, motoboys = [], onSelect
     setShowOnlyDeleted(false);
     setCustomerFilter(null);
   };
+
+  const periodInputLabel = useMemo(() => {
+    if (dateFrom && dateTo) return `${format(dateFrom, "dd/MM/yyyy")} -> ${format(dateTo, "dd/MM/yyyy")}`;
+    if (dateFrom) return `desde ${format(dateFrom, "dd/MM/yyyy")}`;
+    return "Selecionar período";
+  }, [dateFrom, dateTo]);
+
+  const openPeriodPicker = () => {
+    setDraftFrom(dateFrom);
+    setDraftTo(dateTo);
+    const [hf, mf] = timeFrom.split(":");
+    const [ht, mt] = timeTo.split(":");
+    setDraftHFrom(String(parseInt(hf || "0", 10)));
+    setDraftMFrom((mf || "00").padStart(2, "0"));
+    setDraftHTo(String(parseInt(ht || "23", 10)));
+    setDraftMTo((mt || "59").padStart(2, "0"));
+    setPeriodOpen(true);
+  };
+
+  const applyPreset = (key: string) => {
+    const now = new Date();
+    let from: Date | undefined;
+    let to: Date | undefined = now;
+    let hf = 0, mf = 0, ht = 23, mt = 59;
+    switch (key) {
+      case "3h": from = subHours(now, 3); to = now; hf = from.getHours(); mf = from.getMinutes(); ht = now.getHours(); mt = now.getMinutes(); break;
+      case "6h": from = subHours(now, 6); to = now; hf = from.getHours(); mf = from.getMinutes(); ht = now.getHours(); mt = now.getMinutes(); break;
+      case "12h": from = subHours(now, 12); to = now; hf = from.getHours(); mf = from.getMinutes(); ht = now.getHours(); mt = now.getMinutes(); break;
+      case "today": from = startOfDay(now); to = now; break;
+      case "yesterday": from = startOfYesterday(); to = endOfYesterday(); break;
+      case "yesterday-today": from = startOfYesterday(); to = now; break;
+      case "7d": from = subDays(startOfDay(now), 6); to = now; break;
+      case "30d": from = subDays(startOfDay(now), 29); to = now; break;
+    }
+    setDraftFrom(from);
+    setDraftTo(to);
+    setDraftHFrom(String(hf));
+    setDraftMFrom(String(mf).padStart(2, "0"));
+    setDraftHTo(String(ht));
+    setDraftMTo(String(mt).padStart(2, "0"));
+  };
+
+  const applyPeriod = () => {
+    setDateFrom(draftFrom);
+    setDateTo(draftTo);
+    setTimeFrom(`${draftHFrom.padStart(2, "0")}:${draftMFrom.padStart(2, "0")}`);
+    setTimeTo(`${draftHTo.padStart(2, "0")}:${draftMTo.padStart(2, "0")}`);
+    setPeriodOpen(false);
+  };
+
+  const draftRangeLabel = useMemo(() => {
+    if (draftFrom && draftTo) return `${format(draftFrom, "dd/MM/yyyy")} -> ${format(draftTo, "dd/MM/yyyy")}`;
+    if (draftFrom) return `desde ${format(draftFrom, "dd/MM/yyyy")}`;
+    return "Nenhum período selecionado";
+  }, [draftFrom, draftTo]);
 
   const handlePrint = async (order: OrderRow) => {
     if (!printer.connected) {
@@ -249,31 +313,119 @@ export function AllOrdersDialog({ open, onClose, orders, motoboys = [], onSelect
           <div className="flex items-end gap-4 flex-wrap">
             <div className="space-y-1.5">
               <Label className="text-xs text-muted-foreground">Escolha um período:</Label>
-              <div className="flex items-center gap-2">
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button variant="outline" size="sm" className="h-9 justify-start font-normal">
-                      <CalendarIcon className="mr-2 h-4 w-4" />
-                      {dateFrom ? format(dateFrom, "dd/MM/yyyy") : "Início"}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar mode="single" selected={dateFrom} onSelect={setDateFrom} locale={ptBR} />
-                  </PopoverContent>
-                </Popover>
-                <span className="text-muted-foreground">→</span>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button variant="outline" size="sm" className="h-9 justify-start font-normal">
-                      <CalendarIcon className="mr-2 h-4 w-4" />
-                      {dateTo ? format(dateTo, "dd/MM/yyyy") : "Fim"}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar mode="single" selected={dateTo} onSelect={setDateTo} locale={ptBR} />
-                  </PopoverContent>
-                </Popover>
-              </div>
+              <Popover open={periodOpen} onOpenChange={(v) => v ? openPeriodPicker() : setPeriodOpen(false)}>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" size="sm" className="h-9 w-[280px] justify-start font-normal">
+                    <CalendarIcon className="mr-2 h-4 w-4 text-muted-foreground" />
+                    {periodInputLabel}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <div className="flex">
+                    {/* Presets */}
+                    <div className="flex flex-col w-44 border-r bg-muted/30 py-2">
+                      {[
+                        { k: "3h", l: "Últimas 3 horas" },
+                        { k: "6h", l: "Últimas 6 horas" },
+                        { k: "12h", l: "Últimas 12 horas" },
+                        { k: "today", l: "Hoje" },
+                        { k: "yesterday", l: "Ontem" },
+                        { k: "yesterday-today", l: "De ontem para hoje" },
+                        { k: "7d", l: "Últimos 7 dias" },
+                        { k: "30d", l: "Últimos 30 dias" },
+                      ].map((p) => (
+                        <button
+                          key={p.k}
+                          onClick={() => applyPreset(p.k)}
+                          className="text-left px-4 py-2 text-sm text-foreground/80 hover:bg-primary hover:text-primary-foreground transition-colors"
+                        >
+                          {p.l}
+                        </button>
+                      ))}
+                      <button className="mt-2 mx-3 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">
+                        Customizar intervalo
+                      </button>
+                    </div>
+
+                    {/* Calendars + times */}
+                    <div className="p-3">
+                      <div className="flex gap-4">
+                        <div className="flex flex-col items-center">
+                          <Calendar
+                            mode="single"
+                            selected={draftFrom}
+                            onSelect={setDraftFrom}
+                            locale={ptBR}
+                            className="p-0"
+                          />
+                          <div className="flex items-center gap-1 mt-2">
+                            <Select value={draftHFrom} onValueChange={setDraftHFrom}>
+                              <SelectTrigger className="h-7 w-16 text-xs"><SelectValue /></SelectTrigger>
+                              <SelectContent className="max-h-60">
+                                {Array.from({ length: 24 }).map((_, i) => (
+                                  <SelectItem key={i} value={String(i)}>{i}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <span className="text-muted-foreground">:</span>
+                            <Select value={draftMFrom} onValueChange={setDraftMFrom}>
+                              <SelectTrigger className="h-7 w-16 text-xs"><SelectValue /></SelectTrigger>
+                              <SelectContent className="max-h-60">
+                                {Array.from({ length: 60 }).map((_, i) => (
+                                  <SelectItem key={i} value={String(i).padStart(2, "0")}>{String(i).padStart(2, "0")}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-col items-center">
+                          <Calendar
+                            mode="single"
+                            selected={draftTo}
+                            onSelect={setDraftTo}
+                            locale={ptBR}
+                            className="p-0"
+                          />
+                          <div className="flex items-center gap-1 mt-2">
+                            <Select value={draftHTo} onValueChange={setDraftHTo}>
+                              <SelectTrigger className="h-7 w-16 text-xs"><SelectValue /></SelectTrigger>
+                              <SelectContent className="max-h-60">
+                                {Array.from({ length: 24 }).map((_, i) => (
+                                  <SelectItem key={i} value={String(i)}>{i}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <span className="text-muted-foreground">:</span>
+                            <Select value={draftMTo} onValueChange={setDraftMTo}>
+                              <SelectTrigger className="h-7 w-16 text-xs"><SelectValue /></SelectTrigger>
+                              <SelectContent className="max-h-60">
+                                {Array.from({ length: 60 }).map((_, i) => (
+                                  <SelectItem key={i} value={String(i).padStart(2, "0")}>{String(i).padStart(2, "0")}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-end gap-2 border-t pt-3 mt-3">
+                        <span className="mr-auto text-xs text-muted-foreground">{draftRangeLabel}</span>
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          onClick={() => setPeriodOpen(false)}
+                        >
+                          Cancelar
+                        </Button>
+                        <Button size="sm" onClick={applyPeriod} className="bg-slate-900 hover:bg-slate-800 text-white">
+                          Aplicar
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </PopoverContent>
+              </Popover>
             </div>
 
             <div className="space-y-1.5 flex-1 min-w-[240px]">
