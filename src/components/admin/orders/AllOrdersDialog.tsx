@@ -1,0 +1,333 @@
+import { useState, useMemo } from "react";
+import { format, parseISO, isWithinInterval, startOfDay, endOfDay } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { CalendarIcon, Search, ChevronLeft, X, Phone, ArrowLeft } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { ORDER_STATUS_LABELS } from "@/types/delivery";
+
+interface OrderRow {
+  id: string;
+  order_number: number;
+  customer_name: string;
+  customer_phone: string | null;
+  customer_address: string | null;
+  items: any[];
+  status: string;
+  origin: string;
+  payment_method: string | null;
+  total: number;
+  delivery_fee: number;
+  notes: string | null;
+  created_at: string;
+  motoboy_id?: string | null;
+}
+
+interface Motoboy {
+  id: string;
+  name: string;
+}
+
+interface AllOrdersDialogProps {
+  open: boolean;
+  onClose: () => void;
+  orders: OrderRow[];
+  motoboys?: Motoboy[];
+  onSelectOrder?: (orderId: string) => void;
+}
+
+const ORIGIN_LABELS: Record<string, string> = {
+  loja: "Loja",
+  mesa: "Mesa",
+  pdv: "PDV",
+  telefone: "Telefone",
+  whatsapp: "WhatsApp",
+  delivery: "Pedir delivery",
+};
+
+const PAYMENT_LABELS: Record<string, string> = {
+  dinheiro: "Dinheiro",
+  pix: "PIX",
+  credito: "Cartão",
+  debito: "Cartão",
+  cartao: "Cartão",
+};
+
+function normalizePhone(phone: string | null): string {
+  return (phone || "").replace(/\D/g, "");
+}
+
+function extractAddressNeighborhood(address: string | null): string {
+  if (!address) return "—";
+  // Try to extract neighborhood after comma
+  const parts = address.split(",").map((p) => p.trim());
+  return parts.length > 1 ? parts[1] : parts[0];
+}
+
+export function AllOrdersDialog({ open, onClose, orders, motoboys = [], onSelectOrder }: AllOrdersDialogProps) {
+  const [showOnlyDeleted, setShowOnlyDeleted] = useState(false);
+  const [dateFrom, setDateFrom] = useState<Date | undefined>(undefined);
+  const [dateTo, setDateTo] = useState<Date | undefined>(undefined);
+  const [search, setSearch] = useState("");
+  const [customerFilter, setCustomerFilter] = useState<{ phone: string; name: string } | null>(null);
+
+  const motoboyMap = useMemo(() => Object.fromEntries(motoboys.map((m) => [m.id, m.name])), [motoboys]);
+
+  const filtered = useMemo(() => {
+    return orders.filter((o) => {
+      if (showOnlyDeleted) {
+        if (o.status !== "cancelado") return false;
+      }
+      if (customerFilter) {
+        return normalizePhone(o.customer_phone) === customerFilter.phone;
+      }
+      // date range
+      if (dateFrom || dateTo) {
+        const created = parseISO(o.created_at);
+        const start = dateFrom ? startOfDay(dateFrom) : new Date(0);
+        const end = dateTo ? endOfDay(dateTo) : new Date(8640000000000000);
+        if (!isWithinInterval(created, { start, end })) return false;
+      }
+      // text search
+      if (search.trim()) {
+        const q = search.toLowerCase();
+        const hay = [
+          o.customer_name,
+          o.customer_phone,
+          o.customer_address,
+          String(o.order_number),
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }).sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+  }, [orders, showOnlyDeleted, dateFrom, dateTo, search, customerFilter]);
+
+  const totalRevenue = useMemo(
+    () => filtered.filter((o) => o.status !== "cancelado").reduce((sum, o) => sum + Number(o.total || 0), 0),
+    [filtered]
+  );
+
+  const periodLabel = useMemo(() => {
+    if (dateFrom && dateTo) {
+      return `${format(dateFrom, "dd/MM/yyyy")} → ${format(dateTo, "dd/MM/yyyy")}`;
+    }
+    if (dateFrom) return `desde ${format(dateFrom, "dd/MM/yyyy")}`;
+    if (dateTo) return `até ${format(dateTo, "dd/MM/yyyy")}`;
+    return "Todos os períodos";
+  }, [dateFrom, dateTo]);
+
+  const clearFilters = () => {
+    setDateFrom(undefined);
+    setDateTo(undefined);
+    setSearch("");
+    setShowOnlyDeleted(false);
+    setCustomerFilter(null);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="max-w-[95vw] h-[92vh] p-0 gap-0 flex flex-col">
+        <DialogHeader className="px-6 py-4 border-b">
+          <DialogTitle className="font-display text-2xl flex items-center justify-between">
+            <span>Lista de pedidos</span>
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="px-6 py-4 border-b bg-muted/20 space-y-4">
+          {/* Filters Row */}
+          <div className="flex items-end gap-4 flex-wrap">
+            <div className="space-y-1.5">
+              <Label className="text-xs text-muted-foreground">Escolha um período:</Label>
+              <div className="flex items-center gap-2">
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" size="sm" className="h-9 justify-start font-normal">
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {dateFrom ? format(dateFrom, "dd/MM/yyyy") : "Início"}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar mode="single" selected={dateFrom} onSelect={setDateFrom} locale={ptBR} />
+                  </PopoverContent>
+                </Popover>
+                <span className="text-muted-foreground">→</span>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" size="sm" className="h-9 justify-start font-normal">
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {dateTo ? format(dateTo, "dd/MM/yyyy") : "Fim"}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar mode="single" selected={dateTo} onSelect={setDateTo} locale={ptBR} />
+                  </PopoverContent>
+                </Popover>
+              </div>
+            </div>
+
+            <div className="space-y-1.5 flex-1 min-w-[240px]">
+              <Label className="text-xs text-muted-foreground">Buscar (cliente, telefone ou nº):</Label>
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  placeholder="Nome, telefone ou número do pedido..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="pl-10 h-9"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 pb-1">
+              <Switch checked={showOnlyDeleted} onCheckedChange={setShowOnlyDeleted} />
+              <Label className="text-sm cursor-pointer" onClick={() => setShowOnlyDeleted(!showOnlyDeleted)}>
+                Mostrar somente pedidos cancelados
+              </Label>
+            </div>
+
+            {(dateFrom || dateTo || search || showOnlyDeleted || customerFilter) && (
+              <Button variant="ghost" size="sm" onClick={clearFilters} className="text-destructive">
+                <X className="mr-1 h-3.5 w-3.5" /> Limpar filtros
+              </Button>
+            )}
+          </div>
+
+          {/* KPIs */}
+          <div className="flex items-center gap-3 flex-wrap">
+            {customerFilter && (
+              <button
+                onClick={() => setCustomerFilter(null)}
+                className="rounded-lg bg-blue-600 px-4 py-2.5 text-white shadow-md flex items-center gap-2 hover:bg-blue-700 transition-colors"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <div className="text-left">
+                  <p className="text-[10px] uppercase tracking-wider opacity-80">Histórico do cliente</p>
+                  <p className="font-bold text-sm">{customerFilter.name}</p>
+                </div>
+              </button>
+            )}
+            <div className="rounded-lg bg-emerald-600 px-4 py-2.5 text-white shadow-md">
+              <p className="text-[10px] uppercase tracking-wider opacity-80">Faturamento no período</p>
+              <p className="font-bold text-lg">R$ {totalRevenue.toFixed(2).replace(".", ",")}</p>
+            </div>
+            <div className="rounded-lg bg-emerald-700 px-4 py-2.5 text-white shadow-md">
+              <p className="text-[10px] uppercase tracking-wider opacity-80">Pedidos no período</p>
+              <p className="font-bold text-lg">{filtered.length}</p>
+            </div>
+            <div className="rounded-lg bg-slate-700 px-4 py-2.5 text-white shadow-md">
+              <p className="text-[10px] uppercase tracking-wider opacity-80">Período</p>
+              <p className="font-bold text-sm">{periodLabel}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Table */}
+        <div className="flex-1 overflow-auto">
+          <table className="w-full text-sm">
+            <thead className="sticky top-0 z-10 bg-muted/80 backdrop-blur border-b">
+              <tr className="text-left">
+                <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Data</th>
+                <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Cliente / Mesa</th>
+                <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Bairro</th>
+                <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Pagamento</th>
+                <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Origem</th>
+                <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Telefone</th>
+                <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Motoboy</th>
+                <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wider text-muted-foreground">Status</th>
+                <th className="px-4 py-3 font-semibold text-xs uppercase tracking-wider text-muted-foreground text-right">Total</th>
+                <th className="px-4 py-3" />
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={10} className="px-4 py-12 text-center text-muted-foreground">
+                    Nenhum pedido encontrado para esses filtros.
+                  </td>
+                </tr>
+              ) : (
+                filtered.map((o, idx) => {
+                  const phone = normalizePhone(o.customer_phone);
+                  const sameCustomerCount = phone
+                    ? orders.filter((x) => normalizePhone(x.customer_phone) === phone).length
+                    : 0;
+                  return (
+                    <tr
+                      key={o.id}
+                      className={cn(
+                        "border-b transition-colors cursor-pointer hover:bg-primary/5",
+                        idx % 2 === 0 ? "bg-background" : "bg-muted/20"
+                      )}
+                      onClick={() => onSelectOrder?.(o.id)}
+                    >
+                      <td className="px-4 py-2.5 font-mono text-xs">
+                        {format(parseISO(o.created_at), "HH:mm dd/MM/yyyy")}
+                      </td>
+                      <td className="px-4 py-2.5 font-medium">
+                        {o.customer_name || "—"}
+                        <span className="ml-1.5 text-xs text-muted-foreground">#{o.order_number}</span>
+                      </td>
+                      <td className="px-4 py-2.5 text-muted-foreground">
+                        {extractAddressNeighborhood(o.customer_address)}
+                      </td>
+                      <td className="px-4 py-2.5 text-muted-foreground">
+                        {o.payment_method ? PAYMENT_LABELS[o.payment_method] || o.payment_method : "—"}
+                      </td>
+                      <td className="px-4 py-2.5 text-muted-foreground">
+                        {ORIGIN_LABELS[o.origin] || o.origin}
+                      </td>
+                      <td className="px-4 py-2.5 font-mono text-xs">
+                        {o.customer_phone || "—"}
+                      </td>
+                      <td className="px-4 py-2.5 text-muted-foreground">
+                        {o.motoboy_id ? motoboyMap[o.motoboy_id] || "—" : "—"}
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <span className={cn(
+                          "inline-block rounded-full px-2 py-0.5 text-[10px] font-bold uppercase",
+                          o.status === "cancelado" ? "bg-destructive/10 text-destructive" :
+                          o.status === "entregue" ? "bg-emerald-100 text-emerald-700" :
+                          "bg-blue-100 text-blue-700"
+                        )}>
+                          {ORDER_STATUS_LABELS[o.status as keyof typeof ORDER_STATUS_LABELS] || o.status}
+                        </span>
+                      </td>
+                      <td className="px-4 py-2.5 text-right font-bold">
+                        R$ {Number(o.total).toFixed(2).replace(".", ",")}
+                      </td>
+                      <td className="px-2 py-2.5">
+                        {phone && sameCustomerCount > 1 && !customerFilter && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setCustomerFilter({ phone, name: o.customer_name });
+                            }}
+                            className="flex items-center gap-1 rounded-full bg-primary/10 px-2 py-1 text-[10px] font-bold text-primary hover:bg-primary/20 transition-colors"
+                            title="Ver todos os pedidos deste cliente"
+                          >
+                            <Phone className="h-3 w-3" />
+                            {sameCustomerCount}× pedidos
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
