@@ -11,6 +11,7 @@ import { StoreProductCard } from "@/components/store/StoreProductCard";
 import { StoreCartOverlay } from "@/components/store/StoreCartOverlay";
 import { StoreProductModal } from "@/components/store/StoreProductModal";
 import { StorePizzaBySize } from "@/components/store/StorePizzaBySize";
+import { StoreLunchModal } from "@/components/store/StoreLunchModal";
 import pizzaSalgadaImg from "@/assets/pizza-salgada.jpg";
 import pizzaDoceImg from "@/assets/pizza-doce.jpg";
 
@@ -103,6 +104,7 @@ export default function StorePage() {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<ProductData | null>(null);
+  const [selectedLunchProduct, setSelectedLunchProduct] = useState<ProductData | null>(null);
   const [callingWaiter, setCallingWaiter] = useState(false);
   const [waiterCalled, setWaiterCalled] = useState(false);
   const [waiterComing, setWaiterComing] = useState(false);
@@ -404,8 +406,26 @@ export default function StorePage() {
           </div>}
       </div>
 
-      {/* Product detail modal */}
-      {selectedProduct && <StoreProductModal product={selectedProduct} isPizzaCategory={selectedProduct.allow_half} sameCategoryProducts={selectedProduct.allow_half ? products.filter(p => p.allow_half) : undefined} storeId={storeData?.id} onClose={() => setSelectedProduct(null)} onAddToCart={addToCart} />}
+      {/* Product detail modals */}
+      {selectedProduct && !selectedProduct.category_name?.toLowerCase().includes("almoço") && (
+        <StoreProductModal 
+          product={selectedProduct} 
+          isPizzaCategory={selectedProduct.allow_half} 
+          sameCategoryProducts={selectedProduct.allow_half ? products.filter(p => p.allow_half) : undefined} 
+          storeId={storeData?.id} 
+          onClose={() => setSelectedProduct(null)} 
+          onAddToCart={addToCart} 
+        />
+      )}
+
+      {selectedProduct && selectedProduct.category_name?.toLowerCase().includes("almoço") && (
+        <StoreLunchModal
+          storeId={storeData?.id || ""}
+          product={{ id: selectedProduct.id, name: selectedProduct.name, price: selectedProduct.price, emoji: selectedProduct.emoji || "🍱" }}
+          onClose={() => setSelectedProduct(null)}
+          onAddToCart={addToCart}
+        />
+      )}
 
       {/* Cart overlay */}
       {showCart && <StoreCartOverlay cart={cart} cartTotal={cartTotal} onUpdateQty={updateQty} onClose={() => setShowCart(false)} onCheckout={goToCheckout} />}
