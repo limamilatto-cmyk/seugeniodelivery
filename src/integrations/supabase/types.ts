@@ -548,6 +548,59 @@ export type Database = {
           },
         ]
       }
+      store_ingredients: {
+        Row: {
+          cost_per_unit: number | null
+          created_at: string
+          emoji: string | null
+          id: string
+          is_active: boolean
+          min_stock: number | null
+          name: string
+          sort_order: number
+          stock_quantity: number
+          store_id: string
+          unit: string
+          updated_at: string
+        }
+        Insert: {
+          cost_per_unit?: number | null
+          created_at?: string
+          emoji?: string | null
+          id?: string
+          is_active?: boolean
+          min_stock?: number | null
+          name: string
+          sort_order?: number
+          stock_quantity?: number
+          store_id: string
+          unit?: string
+          updated_at?: string
+        }
+        Update: {
+          cost_per_unit?: number | null
+          created_at?: string
+          emoji?: string | null
+          id?: string
+          is_active?: boolean
+          min_stock?: number | null
+          name?: string
+          sort_order?: number
+          stock_quantity?: number
+          store_id?: string
+          unit?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_ingredients_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       store_motoboys: {
         Row: {
           created_at: string
@@ -1059,7 +1112,10 @@ export type Database = {
           pix_key: string | null
           pix_qrcode_url: string | null
           printer_baud_rate: number | null
+          printer_copies: number
+          printer_footer: string
           printer_name: string | null
+          printer_paper_width: number
           slug: string
           table_call_payment: boolean
           table_call_waiter: boolean
@@ -1092,7 +1148,10 @@ export type Database = {
           pix_key?: string | null
           pix_qrcode_url?: string | null
           printer_baud_rate?: number | null
+          printer_copies?: number
+          printer_footer?: string
           printer_name?: string | null
+          printer_paper_width?: number
           slug: string
           table_call_payment?: boolean
           table_call_waiter?: boolean
@@ -1125,7 +1184,10 @@ export type Database = {
           pix_key?: string | null
           pix_qrcode_url?: string | null
           printer_baud_rate?: number | null
+          printer_copies?: number
+          printer_footer?: string
           printer_name?: string | null
+          printer_paper_width?: number
           slug?: string
           table_call_payment?: boolean
           table_call_waiter?: boolean
