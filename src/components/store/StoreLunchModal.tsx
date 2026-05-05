@@ -19,6 +19,11 @@ interface StoreLunchModalProps {
 
 export function StoreLunchModal({ storeId, product, onClose, onAddToCart }: StoreLunchModalProps) {
   const [options, setOptions] = useState<LunchOption[]>([]);
+  const [limits, setLimits] = useState<Record<string, number>>({
+    carne: 1,
+    acompanhamento: 3,
+    salada: 2
+  });
   const [selections, setSelections] = useState<{
     acompanhamento: string[];
     carne: string[];
@@ -28,13 +33,29 @@ export function StoreLunchModal({ storeId, product, onClose, onAddToCart }: Stor
 
   useEffect(() => {
     const fetchOptions = async () => {
-      const { data } = await supabase
+      const [optRes, setRes] = await Promise.all([
+        supabase
         .from("store_lunch_options")
         .select("*")
         .eq("store_id", storeId)
         .eq("is_active", true)
-        .order("sort_order");
-      if (data) setOptions(data as LunchOption[]);
+        .order("sort_order"),
+        supabase
+        .from("store_lunch_settings")
+        .select("category, max_items")
+        .eq("store_id", storeId)
+      ]);
+
+      if (optRes.data) setOptions(optRes.data as LunchOption[]);
+      
+      if (setRes.data) {
+        const newLimits = { ...limits };
+        setRes.data.forEach((s: any) => {
+          newLimits[s.category] = s.max_items;
+        });
+        setLimits(newLimits);
+      }
+      
       setLoading(false);
     };
     fetchOptions();
@@ -43,7 +64,7 @@ export function StoreLunchModal({ storeId, product, onClose, onAddToCart }: Stor
   const toggleOption = (cat: keyof typeof selections, name: string) => {
     setSelections(prev => {
       const current = prev[cat];
-      const limit = cat === "carne" ? 1 : (cat === "acompanhamento" ? 3 : 2);
+      const limit = limits[cat];
       
       if (current.includes(name)) {
         return { ...prev, [cat]: current.filter(n => n !== name) };
@@ -125,9 +146,9 @@ export function StoreLunchModal({ storeId, product, onClose, onAddToCart }: Stor
             <div className="py-12 text-center text-slate-400">Carregando cardápio...</div>
           ) : (
             <>
-              {renderSection("carne", "Escolha a Carne", 1)}
-              {renderSection("acompanhamento", "Acompanhamentos", 3)}
-              {renderSection("salada", "Saladas", 2)}
+              {renderSection("carne", "Escolha a Carne", limits.carne)}
+              {renderSection("acompanhamento", "Acompanhamentos", limits.acompanhamento)}
+              {renderSection("salada", "Saladas", limits.salada)}
             </>
           )}
         </div>

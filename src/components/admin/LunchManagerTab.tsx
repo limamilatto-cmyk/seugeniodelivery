@@ -6,12 +6,18 @@ import { Switch } from "@/components/ui/switch";
 import { Plus, Trash2, GripVertical, Utensils, Check, Pencil } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { Settings2 } from "lucide-react";
 
 interface LunchOption {
   id: string;
   name: string;
   category: "acompanhamento" | "carne" | "salada";
   is_active: boolean;
+}
+
+interface LunchSetting {
+  category: "acompanhamento" | "carne" | "salada";
+  max_items: number;
 }
 
 interface LunchManagerTabProps {
@@ -21,6 +27,7 @@ interface LunchManagerTabProps {
 export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
   const { toast } = useToast();
   const [options, setOptions] = useState<LunchOption[]>([]);
+  const [settings, setSettings] = useState<LunchSetting[]>([]);
   const [loading, setLoading] = useState(true);
   const [newName, setNewName] = useState("");
   const [newCategory, setNewCategory] = useState<"acompanhamento" | "carne" | "salada">("acompanhamento");
@@ -29,18 +36,29 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
 
   const fetchOptions = async () => {
     setLoading(true);
-    const { data, error } = await supabase
+    const [optRes, setRes] = await Promise.all([
+      supabase
       .from("store_lunch_options")
       .select("*")
       .eq("store_id", storeId)
       .order("category")
-      .order("sort_order");
+      .order("sort_order"),
+      supabase
+      .from("store_lunch_settings")
+      .select("*")
+      .eq("store_id", storeId)
+    ]);
     
-    if (error) {
-      toast({ title: "Erro ao carregar", description: error.message, variant: "destructive" });
+    if (optRes.error) {
+      toast({ title: "Erro ao carregar", description: optRes.error.message, variant: "destructive" });
     } else {
-      setOptions(data as LunchOption[]);
+      setOptions(optRes.data as LunchOption[]);
     }
+
+    if (!setRes.error) {
+      setSettings(setRes.data as LunchSetting[]);
+    }
+
     setLoading(false);
   };
 
@@ -89,14 +107,44 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
     }
   };
 
+  const handleUpdateLimit = async (category: string, limit: number) => {
+    const { error } = await supabase
+      .from("store_lunch_settings")
+      .upsert({ store_id: storeId, category, max_items: limit }, { onConflict: "store_id,category" });
+    
+    if (!error) {
+      setSettings(prev => {
+        const existing = prev.find(s => s.category === category);
+        if (existing) return prev.map(s => s.category === category ? { ...s, max_items: limit } : s);
+        return [...prev, { category: category as any, max_items: limit }];
+      });
+      toast({ title: "Limite atualizado!" });
+    }
+  };
+
   const renderCategory = (cat: "acompanhamento" | "carne" | "salada", title: string) => {
     const catOptions = options.filter(o => o.category === cat);
+    const limit = settings.find(s => s.category === cat)?.max_items || (cat === 'carne' ? 1 : cat === 'acompanhamento' ? 3 : 2);
+
     return (
       <div className="space-y-3">
-        <h3 className="font-bold text-sm uppercase tracking-wider text-slate-500 flex items-center gap-2 px-1">
-          {title}
-          <span className="text-[10px] bg-slate-100 px-1.5 py-0.5 rounded-full">{catOptions.length}</span>
-        </h3>
+        <div className="flex items-center justify-between px-1">
+          <h3 className="font-bold text-sm uppercase tracking-wider text-slate-500 flex items-center gap-2">
+            {title}
+            <span className="text-[10px] bg-slate-100 px-1.5 py-0.5 rounded-full">{catOptions.length}</span>
+          </h3>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[10px] text-slate-400 font-bold uppercase">Limite:</span>
+            <Input 
+              type="number" 
+              className="h-6 w-12 text-[11px] px-1 text-center" 
+              value={limit}
+              min={1}
+              max={20}
+              onChange={(e) => handleUpdateLimit(cat, parseInt(e.target.value) || 1)}
+            />
+          </div>
+        </div>
         <div className="grid gap-2">
           {catOptions.length === 0 ? (
             <p className="text-xs text-slate-400 italic px-1">Nenhuma opção cadastrada.</p>
