@@ -1,91 +1,126 @@
-import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { ArrowRight } from "lucide-react";
-import { ScrollReveal } from "./ScrollReveal";
+import { ArrowRight, Play, CheckCircle2, Star } from "lucide-react";
+import { motion } from "framer-motion";
 import heroDevices from "@/assets/landing-hero-real.jpg";
-
-function TypewriterHeading() {
-  const parts = [
-  { text: "Gestão simples, ", className: "text-foreground" },
-  { text: "fácil e rápida", className: "bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent" },
-  { text: " para seu negócio", className: "text-foreground" }];
-
-  const fullText = parts.map((p) => p.text).join("");
-  const [charCount, setCharCount] = useState(0);
-  const [showCursor, setShowCursor] = useState(true);
-
-  useEffect(() => {
-    if (charCount < fullText.length) {
-      const timeout = setTimeout(() => setCharCount((c) => c + 1), 50);
-      return () => clearTimeout(timeout);
-    } else {
-      const timeout = setTimeout(() => setShowCursor(false), 600);
-      return () => clearTimeout(timeout);
-    }
-  }, [charCount, fullText.length]);
-
-  let rendered = 0;
-  return (
-    <h1 className="font-display text-4xl font-extrabold leading-[1.1] tracking-tight sm:text-5xl lg:text-6xl">
-      {parts.map((part, i) => {
-        const start = rendered;
-        rendered += part.text.length;
-        const visible = Math.max(0, Math.min(part.text.length, charCount - start));
-        if (visible === 0) return null;
-        return (
-          <span key={i} className={part.className}>
-            {part.text.slice(0, visible)}
-          </span>);
-
-      })}
-      {showCursor && <span className="animate-pulse text-primary">|</span>}
-    </h1>);
-
-}
 
 export function LandingHero() {
   return (
-    <section className="relative overflow-hidden bg-gradient-to-b from-background to-muted/30">
-      <div className="mx-auto max-w-7xl px-4 pb-16 pt-16 sm:px-6 sm:pb-24 sm:pt-24 lg:px-8">
-        <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
-          {/* Text */}
-          <div className="space-y-8">
+    <section className="relative overflow-hidden bg-background pt-24 lg:pt-32">
+      {/* Abstract Background Elements */}
+      <div className="absolute left-1/2 top-0 -z-10 h-[1000px] w-[1000px] -translate-x-1/2 -translate-y-1/2 [background:radial-gradient(circle_400px_at_50%_50%,#f0f9ff,transparent)]" />
+      <div className="absolute right-0 top-0 -z-10 h-[600px] w-[600px] translate-x-1/4 translate-y-[-20%] [background:radial-gradient(circle_300px_at_50%_50%,#f0fdf4,transparent)]" />
 
-            <ScrollReveal delay={0.1}>
-              <TypewriterHeading />
-            </ScrollReveal>
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="grid items-center gap-16 lg:grid-cols-2 lg:gap-24">
+          {/* Content */}
+          <motion.div
+            initial={{ opacity: 0, x: -30 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.8, ease: "easeOut" }}
+            className="flex flex-col items-center text-center lg:items-start lg:text-left"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.2 }}
+              className="mb-6 flex items-center gap-2 rounded-full bg-primary/5 px-4 py-1.5 ring-1 ring-inset ring-primary/10"
+            >
+              <span className="flex h-2 w-2 rounded-full bg-primary animate-pulse" />
+              <span className="text-xs font-bold uppercase tracking-wider text-primary">Sistema PDV Nº1 em Performance</span>
+            </motion.div>
 
-            <ScrollReveal delay={0.2}>
-              <p className="max-w-lg text-lg leading-relaxed text-muted-foreground">
-                Melhore a gestão do seu negócio e faça mais vendas com o Seu Genio!
-              </p>
-            </ScrollReveal>
+            <h1 className="font-display text-5xl font-bold leading-[1.1] tracking-tight text-foreground sm:text-6xl lg:text-7xl">
+              Venda mais com o <br />
+              <span className="relative inline-block">
+                <span className="relative z-10 bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">Gestor Inteligente</span>
+                <svg className="absolute -bottom-2 left-0 -z-10 w-full" viewBox="0 0 358 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <motion.path
+                    initial={{ pathLength: 0 }}
+                    animate={{ pathLength: 1 }}
+                    transition={{ delay: 1, duration: 1.5 }}
+                    d="M3 9C118.5 2.5 239.5 2.5 355 9"
+                    stroke="#16a34a"
+                    strokeWidth="5"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </span>
+            </h1>
 
-            <ScrollReveal delay={0.3}>
-              <Button size="lg" className="h-14 rounded-full px-10 text-base font-semibold shadow-lg shadow-primary/25" asChild>
-                <Link to="/auth">
-                  Contratar agora
-                  <ArrowRight className="ml-2 h-5 w-5" />
+            <p className="mt-8 max-w-xl text-lg leading-relaxed text-muted-foreground sm:text-xl">
+              A plataforma completa para gerenciar pedidos, mesas, estoque e entregas. Tudo em um só lugar, com a velocidade que seu negócio precisa.
+            </p>
+
+            <div className="mt-10 flex flex-col items-center gap-4 sm:flex-row lg:justify-start">
+              <Button size="lg" className="h-14 rounded-2xl px-8 text-base font-bold shadow-premium transition-all hover:scale-105 active:scale-95" asChild>
+                <Link to="/auth?tab=signup" className="flex items-center gap-2">
+                  Começar Gratuitamente
+                  <ArrowRight className="h-5 w-5" />
                 </Link>
               </Button>
-            </ScrollReveal>
-          </div>
-
-          {/* Hero image */}
-          <ScrollReveal variant="slide-right" delay={0.2} duration={0.8}>
-            <div className="relative">
-              <div className="absolute -inset-8 rounded-3xl bg-gradient-to-tr from-primary/8 via-transparent to-accent/8 blur-3xl" />
-              <img
-                src={heroDevices}
-                alt="Dashboard de gerenciamento de restaurante em múltiplos dispositivos"
-                className="relative w-full drop-shadow-2xl"
-                loading="eager" />
-
+              <Button variant="outline" size="lg" className="h-14 rounded-2xl border-2 px-8 text-base font-bold transition-all hover:bg-secondary">
+                <Play className="mr-2 h-4 w-4 fill-primary text-primary" />
+                Ver Demonstração
+              </Button>
             </div>
-          </ScrollReveal>
+
+            <div className="mt-10 flex flex-wrap justify-center gap-6 lg:justify-start">
+              {[
+                { icon: CheckCircle2, text: "Sem taxas de instalação" },
+                { icon: Star, text: "Suporte 24/7 Premium" }
+              ].map((item, i) => (
+                <div key={i} className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+                  <item.icon className="h-5 w-5 text-primary" />
+                  {item.text}
+                </div>
+              ))}
+            </div>
+          </motion.div>
+
+          {/* Visual */}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9, y: 40 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
+            className="relative lg:ml-auto"
+          >
+            <div className="relative">
+              {/* Glow effects */}
+              <div className="absolute -inset-10 -z-10 rounded-[3rem] bg-primary/10 blur-[80px]" />
+              <div className="absolute -right-20 -top-20 -z-10 h-64 w-64 rounded-full bg-blue-400/10 blur-[100px]" />
+              
+              {/* Main Image Container */}
+              <div className="relative overflow-hidden rounded-[2.5rem] bg-white p-4 shadow-premium ring-1 ring-black/5 transition-transform hover:scale-[1.02]">
+                <img
+                  src={heroDevices}
+                  alt="Dashboard Seu Genio"
+                  className="rounded-[1.5rem] shadow-2xl"
+                  loading="eager"
+                />
+                
+                {/* Floating elements */}
+                <motion.div
+                  animate={{ y: [0, -10, 0] }}
+                  transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+                  className="absolute -right-8 top-1/4 hidden flex-col gap-3 rounded-2xl bg-white p-4 shadow-premium ring-1 ring-black/5 sm:flex"
+                >
+                  <div className="h-2 w-12 rounded-full bg-secondary" />
+                  <div className="flex items-center gap-3">
+                    <div className="h-8 w-8 rounded-full bg-emerald-100 p-1.5 text-emerald-600">
+                      <CheckCircle2 className="h-full w-full" />
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Novo Pedido</p>
+                      <p className="text-sm font-bold">R$ 154,90</p>
+                    </div>
+                  </div>
+                </motion.div>
+              </div>
+            </div>
+          </motion.div>
         </div>
       </div>
-    </section>);
-
+    </section>
+  );
 }
