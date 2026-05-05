@@ -169,10 +169,10 @@ export function AllOrdersDialog({ open, onClose, orders, motoboys = [], onSelect
   };
 
   const periodInputLabel = useMemo(() => {
-    if (dateFrom && dateTo) return `${format(dateFrom, "dd/MM/yyyy")} -> ${format(dateTo, "dd/MM/yyyy")}`;
-    if (dateFrom) return `desde ${format(dateFrom, "dd/MM/yyyy")}`;
-    return "Selecionar período";
-  }, [dateFrom, dateTo]);
+    const from = dateFrom ? format(dateFrom, "dd/MM/yyyy") : "--/--/----";
+    const to = dateTo ? format(dateTo, "dd/MM/yyyy") : "--/--/----";
+    return `${from} ${timeFrom} -> ${to} ${timeTo}`;
+  }, [dateFrom, dateTo, timeFrom, timeTo]);
 
   const openPeriodPicker = () => {
     setDraftFrom(dateFrom);
