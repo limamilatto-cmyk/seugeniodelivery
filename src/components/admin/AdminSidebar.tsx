@@ -29,7 +29,6 @@ import {
   ChevronRight,
   Pin,
   PinOff,
-  StarOff,
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { Button } from "@/components/ui/button";
@@ -129,24 +128,24 @@ const TOP_ITEMS: NavItem[] = [
   ITEM_BY_URL["/admin/mesas"],
 ];
 
-const FAV_KEY = "admin_sidebar_favorites";
+const FAV_KEY = "admin_sidebar_pinned_items";
 const PIN_KEY = "admin_sidebar_pinned";
 
 function useFavorites() {
-  const [favorites, setFavorites] = useState<string[]>(() => {
+  const [pinnedItems, setPinnedItems] = useState<string[]>(() => {
     try {
-      return JSON.parse(localStorage.getItem(FAV_KEY) || '["/admin/pedidos"]');
+      return JSON.parse(localStorage.getItem(FAV_KEY) || '["/admin/pedidos", "/admin/produtos"]');
     } catch {
-      return ["/admin/pedidos"];
+      return ["/admin/pedidos", "/admin/produtos"];
     }
   });
   useEffect(() => {
-    localStorage.setItem(FAV_KEY, JSON.stringify(favorites));
-  }, [favorites]);
+    localStorage.setItem(FAV_KEY, JSON.stringify(pinnedItems));
+  }, [pinnedItems]);
   const toggle = (url: string) => {
-    setFavorites((prev) => (prev.includes(url) ? prev.filter((u) => u !== url) : [...prev, url]));
+    setPinnedItems((prev) => (prev.includes(url) ? prev.filter((u) => u !== url) : [...prev, url]));
   };
-  return { favorites, toggle, isFav: (url: string) => favorites.includes(url) };
+  return { pinnedItems, toggle, isPinned: (url: string) => pinnedItems.includes(url) };
 }
 
 function getBadge(url: string, newOrders: number, pendingCalls: number) {
@@ -157,13 +156,13 @@ function getBadge(url: string, newOrders: number, pendingCalls: number) {
 
 interface RowProps {
   item: NavItem;
-  isFav: boolean;
-  onToggleFav: (url: string) => void;
+  isPinned: boolean;
+  onTogglePin: (url: string) => void;
   badge?: number;
   compact?: boolean;
 }
 
-function NavRow({ item, isFav, onToggleFav, badge, compact }: RowProps) {
+function NavRow({ item, isPinned, onTogglePin, badge, compact }: RowProps) {
   return (
     <div className="group/row relative flex items-center">
       <NavLink
@@ -187,15 +186,15 @@ function NavRow({ item, isFav, onToggleFav, badge, compact }: RowProps) {
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();
-          onToggleFav(item.url);
+          onTogglePin(item.url);
         }}
         className={cn(
-          "absolute right-2 flex h-6 w-6 items-center justify-center rounded-md text-slate-500 opacity-0 transition-all hover:bg-white/10 hover:text-yellow-400 group-hover/row:opacity-100",
-          isFav && "opacity-100 text-yellow-400"
+          "absolute right-2 flex h-6 w-6 items-center justify-center rounded-md text-slate-500 opacity-0 transition-all hover:bg-white/10 hover:text-primary group-hover/row:opacity-100",
+          isPinned && "opacity-100 text-primary"
         )}
-        title={isFav ? "Remover dos favoritos" : "Adicionar aos favoritos"}
+        title={isPinned ? "Desafixar item" : "Fixar item no topo"}
       >
-        <Star className={cn("h-3.5 w-3.5", isFav && "fill-yellow-400")} />
+        <Pin className={cn("h-3.5 w-3.5", isPinned && "fill-primary")} />
       </button>
     </div>
   );
@@ -203,14 +202,14 @@ function NavRow({ item, isFav, onToggleFav, badge, compact }: RowProps) {
 
 interface GroupRowProps {
   group: NavGroup;
-  pinned: boolean;
-  isFav: (url: string) => boolean;
-  toggleFav: (url: string) => void;
+  sidebarPinned: boolean;
+  isPinned: (url: string) => boolean;
+  togglePin: (url: string) => void;
   newOrders: number;
   pendingCalls: number;
 }
 
-function GroupRow({ group, pinned, isFav, toggleFav, newOrders, pendingCalls }: GroupRowProps) {
+function GroupRow({ group, sidebarPinned, isPinned, togglePin, newOrders, pendingCalls }: GroupRowProps) {
   const { pathname } = useLocation();
   const containsActive = group.items.some((i) => pathname === i.url);
   const [open, setOpen] = useState(false);
@@ -245,8 +244,8 @@ function GroupRow({ group, pinned, isFav, toggleFav, newOrders, pendingCalls }: 
             <NavRow
               key={item.url}
               item={item}
-              isFav={isFav(item.url)}
-              onToggleFav={toggleFav}
+              isPinned={isPinned(item.url)}
+              onTogglePin={togglePin}
               badge={getBadge(item.url, newOrders, pendingCalls)}
               compact
             />
@@ -267,12 +266,12 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
   const { toast } = useToast();
   const newOrdersCount = useNewOrdersCount();
   const pendingCalls = usePendingTableCalls();
-  const { favorites, toggle, isFav } = useFavorites();
-  const [pinned, setPinned] = useState<boolean>(() => localStorage.getItem(PIN_KEY) !== "false");
+  const { pinnedItems, toggle, isPinned } = useFavorites();
+  const [sidebarPinned, setSidebarPinned] = useState<boolean>(() => localStorage.getItem(PIN_KEY) !== "false");
 
   useEffect(() => {
-    localStorage.setItem(PIN_KEY, String(pinned));
-  }, [pinned]);
+    localStorage.setItem(PIN_KEY, String(sidebarPinned));
+  }, [sidebarPinned]);
 
   const handleLogout = async () => {
     const { error } = await supabase.auth.signOut();
@@ -283,7 +282,7 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
     }
   };
 
-  const favoriteItems = favorites.map((url) => ITEM_BY_URL[url]).filter(Boolean) as NavItem[];
+  const pinnedNavItems = pinnedItems.map((url) => ITEM_BY_URL[url]).filter(Boolean) as NavItem[];
 
   return (
     <Sidebar className="border-r-0 bg-slate-900 [&>div]:bg-slate-900">
@@ -300,38 +299,38 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
             </div>
           </NavLink>
           <button
-            onClick={() => setPinned(!pinned)}
-            title={pinned ? "Desafixar barra" : "Fixar barra"}
+            onClick={() => setSidebarPinned(!sidebarPinned)}
+            title={sidebarPinned ? "Recolher barra lateral" : "Manter barra lateral fixa"}
             className={cn(
               "flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-800 hover:text-white",
-              pinned && "bg-slate-800 text-amber-400"
+              sidebarPinned && "bg-slate-800 text-primary"
             )}
           >
-            {pinned ? <Pin className="h-3.5 w-3.5 fill-amber-400" /> : <PinOff className="h-3.5 w-3.5" />}
+            {sidebarPinned ? <Pin className="h-3.5 w-3.5 fill-primary" /> : <PinOff className="h-3.5 w-3.5" />}
           </button>
         </div>
       </SidebarHeader>
 
       <SidebarContent className="scrollbar-hide bg-slate-900 px-3 py-4">
-        {/* Favoritos */}
+        {/* Favoritos / Pinados */}
         <div className="mb-2">
           <div className="mb-2 flex items-center gap-1.5 px-3">
-            <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+            <Pin className="h-3 w-3 fill-primary text-primary" />
             <h3 className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Favoritos</h3>
           </div>
           <div className="space-y-0.5">
-            {favoriteItems.length === 0 ? (
+            {pinnedNavItems.length === 0 ? (
               <div className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs italic text-slate-500">
-                <StarOff className="h-3 w-3" />
-                Adicione com a estrela
+                <PinOff className="h-3 w-3" />
+                Fixe itens importantes aqui
               </div>
             ) : (
-              favoriteItems.map((item) => (
+              pinnedNavItems.map((item) => (
                 <NavRow
                   key={"fav-" + item.url}
                   item={item}
-                  isFav
-                  onToggleFav={toggle}
+                  isPinned
+                  onTogglePin={toggle}
                   badge={getBadge(item.url, newOrdersCount, pendingCalls)}
                   compact
                 />
@@ -348,8 +347,8 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
             <NavRow
               key={item.url}
               item={item}
-              isFav={isFav(item.url)}
-              onToggleFav={toggle}
+              isPinned={isPinned(item.url)}
+              onTogglePin={toggle}
               badge={getBadge(item.url, newOrdersCount, pendingCalls)}
             />
           ))}
@@ -363,9 +362,9 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
             <GroupRow
               key={group.title}
               group={group}
-              pinned={pinned}
-              isFav={isFav}
-              toggleFav={toggle}
+              sidebarPinned={sidebarPinned}
+              isPinned={isPinned}
+              togglePin={toggle}
               newOrders={newOrdersCount}
               pendingCalls={pendingCalls}
             />
