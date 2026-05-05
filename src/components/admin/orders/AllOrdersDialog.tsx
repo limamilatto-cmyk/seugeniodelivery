@@ -272,7 +272,19 @@ export function AllOrdersDialog({ open, onClose, orders, motoboys = [], onSelect
                       onClick={() => onSelectOrder?.(o.id)}
                     >
                       <td className="px-4 py-2.5 font-mono text-xs">
-                        {format(parseISO(o.created_at), "HH:mm dd/MM/yyyy")}
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setDetailOrder(o);
+                            }}
+                            className="rounded-full p-1.5 hover:bg-primary/10 text-primary transition-colors"
+                            title="Ver detalhes do pedido"
+                          >
+                            <Search className="h-3.5 w-3.5" />
+                          </button>
+                          <span>{format(parseISO(o.created_at), "HH:mm dd/MM/yyyy")}</span>
+                        </div>
                       </td>
                       <td className="px-4 py-2.5 font-medium">
                         {o.customer_name || "—"}
