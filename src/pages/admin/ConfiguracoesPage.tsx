@@ -1078,6 +1078,72 @@ export default function ConfiguracoesPage() {
               {savingTheme ? "Salvando..." : "Salvar Tema"}
             </Button>
           </div>
+
+        <TabsContent value="impressora" className="space-y-6 mt-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-display flex items-center gap-2">
+                <Printer className="h-5 w-5" /> Configurações de Impressão
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="grid gap-2">
+                <Label>Tipo de Impressora</Label>
+                <Select
+                  defaultValue="web-serial"
+                  disabled
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Web Serial (Direto)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="web-serial">Web Serial (Direto - Porta COM)</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">O modo Web Serial permite imprimir diretamente para a porta COM sem abrir o diálogo do sistema.</p>
+              </div>
+              <div className="grid gap-2">
+                <Label>Largura do Papel (mm)</Label>
+                <Select
+                  value={String((store as any)?.printer_paper_width || 58)}
+                  onValueChange={async (v) => {
+                    await supabase.from("stores").update({ printer_paper_width: parseInt(v) } as any).eq("id", store.id);
+                    toast({ title: "Configuração salva" });
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="58">58mm</SelectItem>
+                    <SelectItem value="80">80mm</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid gap-2">
+                <Label>Cópias por pedido</Label>
+                <Input
+                  type="number"
+                  defaultValue={(store as any)?.printer_copies || 1}
+                  onBlur={async (e) => {
+                    await supabase.from("stores").update({ printer_copies: parseInt(e.target.value) } as any).eq("id", store.id);
+                    toast({ title: "Configuração salva" });
+                  }}
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label>Rodapé (ex: Agradecimento)</Label>
+                <Input
+                  defaultValue={(store as any)?.printer_footer || "Obrigado pela preferência!"}
+                  onBlur={async (e) => {
+                    await supabase.from("stores").update({ printer_footer: e.target.value } as any).eq("id", store.id);
+                    toast({ title: "Configuração salva" });
+                  }}
+                />
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
         </TabsContent>
       </Tabs>
     </div>
