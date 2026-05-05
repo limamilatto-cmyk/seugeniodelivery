@@ -14,13 +14,21 @@ export default function IntegracoesPage() {
         <h2 className="font-display text-xl font-bold mb-3">🛒 Marketplaces</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           {[
-            { name: "iFood", emoji: "🍔", color: "bg-red-500/10 text-red-500" },
-            { name: "99Food", emoji: "🛵", color: "bg-yellow-500/10 text-yellow-600" },
+            { 
+              name: "iFood", 
+              logo: "https://logodownload.org/wp-content/uploads/2017/05/ifood-logo-0.png", 
+              color: "bg-red-500/5" 
+            },
+            { 
+              name: "99Food", 
+              logo: "https://logodownload.org/wp-content/uploads/2019/12/99-food-logo.png", 
+              color: "bg-yellow-500/5" 
+            },
           ].map((mp) => (
             <Card key={mp.name} className="border-dashed opacity-75">
               <CardContent className="flex flex-col items-center gap-3 p-6 text-center">
-                <div className={`flex h-14 w-14 items-center justify-center rounded-xl ${mp.color}`}>
-                  <span className="text-2xl">{mp.emoji}</span>
+                <div className={`flex h-16 w-32 items-center justify-center rounded-xl p-2 ${mp.color}`}>
+                  <img src={mp.logo} alt={mp.name} className="h-full w-full object-contain" />
                 </div>
                 <div>
                   <span className="font-display font-bold text-lg">{mp.name}</span>
