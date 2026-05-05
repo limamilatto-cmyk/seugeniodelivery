@@ -52,6 +52,7 @@ interface ProductData {
   category_id: string | null;
   allow_half: boolean;
   minSizePrice?: number;
+  is_lunch_product?: boolean;
 }
 interface SelectedAddon {
   id: string;
@@ -95,6 +96,7 @@ export default function StorePage() {
   const tableId = searchParams.get("table_id");
   const [storeData, setStoreData] = useState<StoreData | null>(null);
   const [products, setProducts] = useState<ProductData[]>([]);
+  const [lunchProducts, setLunchProducts] = useState<ProductData[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [pizzaCategoryNames, setPizzaCategoryNames] = useState<Set<string>>(new Set());
   const [selectedCategory, setSelectedCategory] = useState("Todos");
@@ -200,9 +202,13 @@ export default function StorePage() {
         }
       });
       setPizzaCategoryNames(pizzaNames);
-      const {
-        data: prods
-      } = await supabase.from("store_products").select("*").eq("store_id", store.id).eq("is_active", true).order("sort_order");
+      const [prodsRes, lunchProdsRes] = await Promise.all([
+        supabase.from("store_products").select("*").eq("store_id", store.id).eq("is_active", true).order("sort_order"),
+        supabase.from("store_lunch_products").select("*").eq("store_id", store.id).eq("is_active", true).order("sort_order")
+      ]);
+
+      const prods = prodsRes.data;
+      const lunchProds = lunchProdsRes.data;
 
       // Fetch product prices for size-based pricing
       const { data: productPrices } = await supabase
@@ -233,7 +239,25 @@ export default function StorePage() {
         minSizePrice: minPriceMap.get(p.id),
       }));
       setProducts(mappedProducts);
+
+      const mappedLunchProducts: ProductData[] = (lunchProds || []).map((p: any) => ({
+        id: p.id,
+        name: p.name,
+        description: "Almoço Personalizado",
+        price: Number(p.price),
+        emoji: "🍱",
+        image_url: null,
+        category_name: "Almoço",
+        category_id: "lunch_cat",
+        allow_half: false,
+        is_lunch_product: true,
+      }));
+      setLunchProducts(mappedLunchProducts);
+
       const uniqueCats = Array.from(new Set(mappedProducts.map(p => p.category_name).filter(Boolean))) as string[];
+      if (mappedLunchProducts.length > 0 && !uniqueCats.includes("Almoço")) {
+        uniqueCats.push("Almoço");
+      }
       setCategories(uniqueCats);
       setLoading(false);
     };
@@ -255,8 +279,11 @@ export default function StorePage() {
       </div>;
   }
   const isPizzaCategory = selectedCategory !== "Todos" && pizzaCategoryNames.has(selectedCategory);
-  const filtered = products.filter(p => {
-    const matchCategory = selectedCategory === "Todos" || p.category_name === selectedCategory;
+  const allStoreProducts = [...products, ...lunchProducts];
+  const filtered = allStoreProducts.filter(p => {
+    const matchCategory = selectedCategory === "Todos" || 
+                         (selectedCategory === "Almoço" && (p.category_name === "Almoço" || p.is_lunch_product)) ||
+                         p.category_name === selectedCategory;
     const matchSearch = p.name.toLowerCase().includes(search.toLowerCase());
     // In "Todos", hide individual pizza products (they show via category cards)
     if (selectedCategory === "Todos" && p.allow_half) return false;
@@ -418,7 +445,7 @@ export default function StorePage() {
         />
       )}
 
-      {selectedProduct && selectedProduct.category_name?.toLowerCase().includes("almoço") && (
+      {selectedProduct && (selectedProduct.category_name?.toLowerCase().includes("almoço") || selectedProduct.is_lunch_product) && (
         <StoreLunchModal
           storeId={storeData?.id || ""}
           product={{ id: selectedProduct.id, name: selectedProduct.name, price: selectedProduct.price, emoji: selectedProduct.emoji || "🍱" }}
