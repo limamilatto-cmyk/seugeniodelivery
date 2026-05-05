@@ -1080,6 +1080,7 @@ export default function ConfiguracoesPage() {
               {savingTheme ? "Salvando..." : "Salvar Tema"}
             </Button>
           </div>
+        </TabsContent>
 
         <TabsContent value="impressora" className="space-y-6 mt-4">
           <Card>
