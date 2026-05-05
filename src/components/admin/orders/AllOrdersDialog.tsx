@@ -112,16 +112,22 @@ export function AllOrdersDialog({ open, onClose, orders, motoboys = [], onSelect
       if (dateFrom || dateTo) {
         const created = parseISO(o.created_at);
         
-        let start = dateFrom ? startOfDay(dateFrom) : new Date(0);
-        if (dateFrom && timeFrom) {
-          const [h, m] = timeFrom.split(":").map(Number);
-          start = setMinutes(setHours(start, h), m);
+        let start: Date;
+        if (dateFrom) {
+          const baseStart = startOfDay(dateFrom);
+          const [h, m] = (timeFrom || "00:00").split(":").map(Number);
+          start = setMinutes(setHours(baseStart, h || 0), m || 0);
+        } else {
+          start = new Date(0);
         }
 
-        let end = dateTo ? endOfDay(dateTo) : new Date(8640000000000000);
-        if (dateTo && timeTo) {
-          const [h, m] = timeTo.split(":").map(Number);
-          end = setMinutes(setHours(end, h), m);
+        let end: Date;
+        if (dateTo) {
+          const baseEnd = startOfDay(dateTo); // Use startOfDay then set hours/mins for precision
+          const [h, m] = (timeTo || "23:59").split(":").map(Number);
+          end = setMinutes(setHours(baseEnd, h || 23), m || 59);
+        } else {
+          end = new Date(8640000000000000);
         }
 
         if (!isWithinInterval(created, { start, end })) return false;
