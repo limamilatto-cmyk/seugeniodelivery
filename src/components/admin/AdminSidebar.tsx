@@ -33,6 +33,7 @@ import {
 import { NavLink } from "@/components/NavLink";
 import { Button } from "@/components/ui/button";
 import logoSeuGenio from "@/assets/logo-seu-genio.png";
+import logoSeuGenioFull from "@/assets/logo-seu-genio-full.jpeg";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useNewOrdersCount } from "@/hooks/useNewOrdersCount";
@@ -289,10 +290,9 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
     <Sidebar className="border-r-0 bg-slate-900 [&>div]:bg-slate-900">
       <SidebarHeader className="border-b border-slate-800 px-4 py-4">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1 px-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.5)]" />
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">Painel Administrativo</p>
-          </div>
+          <NavLink to="/admin" className="flex flex-1 items-center justify-center px-2">
+            <img src={logoSeuGenioFull} alt="Seu Gênio" className="h-9 w-auto object-contain" />
+          </NavLink>
           <button
             onClick={() => setSidebarPinned(!sidebarPinned)}
             title={sidebarPinned ? "Recolher barra lateral" : "Manter barra lateral fixa"}
