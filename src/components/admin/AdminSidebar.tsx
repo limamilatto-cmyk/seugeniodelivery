@@ -42,6 +42,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { Sidebar, SidebarContent, SidebarHeader, SidebarFooter } from "@/components/ui/sidebar";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
@@ -290,9 +296,18 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
     <Sidebar className="border-r-0 bg-slate-900 [&>div]:bg-slate-900">
       <SidebarHeader className="border-b border-slate-800 px-4 py-4">
         <div className="flex items-center justify-between gap-2">
-          <NavLink to="/admin" className="flex flex-1 items-center justify-center px-2">
-            <img src={logoSeuGenioFull} alt="Seu Gênio" className="h-9 w-auto object-contain" />
-          </NavLink>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <NavLink to="/admin" className="flex flex-1 items-center justify-center px-2">
+                  <img src={logoSeuGenioFull} alt="Seu Gênio" className="h-9 w-auto object-contain" />
+                </NavLink>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" className="bg-slate-800 border-slate-700 text-white">
+                <p>Seu Gênio</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
           <button
             onClick={() => setSidebarPinned(!sidebarPinned)}
             title={sidebarPinned ? "Recolher barra lateral" : "Manter barra lateral fixa"}
