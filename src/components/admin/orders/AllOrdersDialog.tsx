@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { format, parseISO, isWithinInterval, startOfDay, endOfDay, setHours, setMinutes } from "date-fns";
+import { format, parseISO, isWithinInterval, startOfDay, endOfDay, setHours, setMinutes, subDays, subHours, startOfYesterday, endOfYesterday } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -8,6 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CalendarIcon, Search, ChevronLeft, X, Phone, ArrowLeft, Printer, Edit, CheckCircle2, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ORDER_STATUS_LABELS } from "@/types/delivery";
@@ -83,6 +84,14 @@ export function AllOrdersDialog({ open, onClose, orders, motoboys = [], onSelect
   const [dateTo, setDateTo] = useState<Date | undefined>(undefined);
   const [timeFrom, setTimeFrom] = useState("00:00");
   const [timeTo, setTimeTo] = useState("23:59");
+  const [periodOpen, setPeriodOpen] = useState(false);
+  // Draft (inside popover) — only commit on Apply
+  const [draftFrom, setDraftFrom] = useState<Date | undefined>(undefined);
+  const [draftTo, setDraftTo] = useState<Date | undefined>(undefined);
+  const [draftHFrom, setDraftHFrom] = useState("0");
+  const [draftMFrom, setDraftMFrom] = useState("00");
+  const [draftHTo, setDraftHTo] = useState("23");
+  const [draftMTo, setDraftMTo] = useState("59");
   const [search, setSearch] = useState("");
   const [customerFilter, setCustomerFilter] = useState<{ phone: string; name: string } | null>(null);
   const [detailOrder, setDetailOrder] = useState<OrderRow | null>(null);
@@ -158,6 +167,61 @@ export function AllOrdersDialog({ open, onClose, orders, motoboys = [], onSelect
     setShowOnlyDeleted(false);
     setCustomerFilter(null);
   };
+
+  const periodInputLabel = useMemo(() => {
+    if (dateFrom && dateTo) return `${format(dateFrom, "dd/MM/yyyy")} -> ${format(dateTo, "dd/MM/yyyy")}`;
+    if (dateFrom) return `desde ${format(dateFrom, "dd/MM/yyyy")}`;
+    return "Selecionar período";
+  }, [dateFrom, dateTo]);
+
+  const openPeriodPicker = () => {
+    setDraftFrom(dateFrom);
+    setDraftTo(dateTo);
+    const [hf, mf] = timeFrom.split(":");
+    const [ht, mt] = timeTo.split(":");
+    setDraftHFrom(String(parseInt(hf || "0", 10)));
+    setDraftMFrom((mf || "00").padStart(2, "0"));
+    setDraftHTo(String(parseInt(ht || "23", 10)));
+    setDraftMTo((mt || "59").padStart(2, "0"));
+    setPeriodOpen(true);
+  };
+
+  const applyPreset = (key: string) => {
+    const now = new Date();
+    let from: Date | undefined;
+    let to: Date | undefined = now;
+    let hf = 0, mf = 0, ht = 23, mt = 59;
+    switch (key) {
+      case "3h": from = subHours(now, 3); to = now; hf = from.getHours(); mf = from.getMinutes(); ht = now.getHours(); mt = now.getMinutes(); break;
+      case "6h": from = subHours(now, 6); to = now; hf = from.getHours(); mf = from.getMinutes(); ht = now.getHours(); mt = now.getMinutes(); break;
+      case "12h": from = subHours(now, 12); to = now; hf = from.getHours(); mf = from.getMinutes(); ht = now.getHours(); mt = now.getMinutes(); break;
+      case "today": from = startOfDay(now); to = now; break;
+      case "yesterday": from = startOfYesterday(); to = endOfYesterday(); break;
+      case "yesterday-today": from = startOfYesterday(); to = now; break;
+      case "7d": from = subDays(startOfDay(now), 6); to = now; break;
+      case "30d": from = subDays(startOfDay(now), 29); to = now; break;
+    }
+    setDraftFrom(from);
+    setDraftTo(to);
+    setDraftHFrom(String(hf));
+    setDraftMFrom(String(mf).padStart(2, "0"));
+    setDraftHTo(String(ht));
+    setDraftMTo(String(mt).padStart(2, "0"));
+  };
+
+  const applyPeriod = () => {
+    setDateFrom(draftFrom);
+    setDateTo(draftTo);
+    setTimeFrom(`${draftHFrom.padStart(2, "0")}:${draftMFrom.padStart(2, "0")}`);
+    setTimeTo(`${draftHTo.padStart(2, "0")}:${draftMTo.padStart(2, "0")}`);
+    setPeriodOpen(false);
+  };
+
+  const draftRangeLabel = useMemo(() => {
+    if (draftFrom && draftTo) return `${format(draftFrom, "dd/MM/yyyy")} -> ${format(draftTo, "dd/MM/yyyy")}`;
+    if (draftFrom) return `desde ${format(draftFrom, "dd/MM/yyyy")}`;
+    return "Nenhum período selecionado";
+  }, [draftFrom, draftTo]);
 
   const handlePrint = async (order: OrderRow) => {
     if (!printer.connected) {
