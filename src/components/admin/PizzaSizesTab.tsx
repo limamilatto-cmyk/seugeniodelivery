@@ -735,7 +735,8 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
               >
                 <Plus className="h-4 w-4 mr-1" /> Adicionar
               </Button>
-            </div>
+              </div>
+            )}
 
             {/* List grouped by category */}
             {pizzaCategories.map((cat) => {
