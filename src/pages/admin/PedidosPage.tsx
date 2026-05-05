@@ -856,8 +856,9 @@ export default function PedidosPage() {
       <AllOrdersDialog
         open={allOrdersOpen}
         onClose={() => setAllOrdersOpen(false)}
-        orders={orders}
-        motoboys={motoboys}
+          orders={orders as any}
+          motoboys={motoboys as any}
+          storeName={store?.name}
         onSelectOrder={(id) => {
           const found = orders.find((o) => o.id === id);
           if (found) {
