@@ -349,6 +349,5 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
         </div>
       </div>
     </div>
-    </div>
   );
 }
