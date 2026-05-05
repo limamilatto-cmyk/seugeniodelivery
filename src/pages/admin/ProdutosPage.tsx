@@ -337,10 +337,12 @@ export default function ProdutosPage() {
               Nenhuma categoria criada ainda. Use o campo acima para adicionar a primeira.
             </div>
           )}
-        </Accordion>
-      </Card>
+          </Accordion>
+        </Card>
+      </div>
+    </div>
 
-      <ProductFormDialog
+    <ProductFormDialog
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         editing={editing}
