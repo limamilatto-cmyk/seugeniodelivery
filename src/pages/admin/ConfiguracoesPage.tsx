@@ -6,7 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Store, Clock, MapPin, Phone, DollarSign, Bell, Shield, Link2, Copy, Check, ExternalLink, Upload, ImageIcon, Trash2, Loader2, Image as ImageLucide, Palette, LayoutGrid, LayoutList, Rows3, Type, Square, CircleDot, Sparkles } from "lucide-react";
+import { Store, Clock, MapPin, Phone, DollarSign, Bell, Shield, Link2, Copy, Check, ExternalLink, Upload, ImageIcon, Trash2, Loader2, Image as ImageLucide, Palette, LayoutGrid, LayoutList, Rows3, Type, Square, CircleDot, Sparkles, Printer } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
@@ -367,6 +368,7 @@ export default function ConfiguracoesPage() {
         <TabsList>
           <TabsTrigger value="geral" className="gap-1.5"><Store className="h-4 w-4" />Geral</TabsTrigger>
           <TabsTrigger value="tema" className="gap-1.5"><Palette className="h-4 w-4" />Tema</TabsTrigger>
+          <TabsTrigger value="impressora" className="gap-1.5"><Printer className="h-4 w-4" />Impressora</TabsTrigger>
         </TabsList>
 
         <TabsContent value="geral" className="space-y-6 mt-4">
