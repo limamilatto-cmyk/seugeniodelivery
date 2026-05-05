@@ -211,17 +211,24 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
     const limit = settings.find(s => s.category === cat)?.max_items || (cat === 'carne' ? 1 : cat === 'acompanhamento' ? 3 : 2);
 
     return (
-      <div className="space-y-3">
-        <div className="flex items-center justify-between px-1">
-          <h3 className="font-bold text-sm uppercase tracking-wider text-slate-500 flex items-center gap-2">
-            {title}
-            <span className="text-[10px] bg-slate-100 px-1.5 py-0.5 rounded-full">{catOptions.length}</span>
-          </h3>
-          <div className="flex items-center gap-1.5">
-            <span className="text-[10px] text-slate-400 font-bold uppercase">Limite:</span>
+      <div className="space-y-3 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+        <div className="flex flex-col gap-2 pb-2 border-b border-slate-100">
+          <div className="flex items-center justify-between">
+            <h3 className="font-bold text-xs uppercase tracking-widest text-slate-400 flex items-center gap-2">
+              {title}
+              <span className="bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full text-[10px]">
+                {catOptions.length}
+              </span>
+            </h3>
+          </div>
+          <div className="flex items-center justify-between bg-emerald-50/50 p-2 rounded-lg border border-emerald-100/50">
+            <div className="flex items-center gap-2">
+              <Settings2 className="h-3.5 w-3.5 text-emerald-600" />
+              <span className="text-[11px] text-emerald-700 font-bold uppercase">Qtd. Máxima</span>
+            </div>
             <Input 
               type="number" 
-              className="h-6 w-12 text-[11px] px-1 text-center" 
+              className="h-7 w-14 text-xs px-2 text-center bg-white border-emerald-200 focus-visible:ring-emerald-500 font-bold" 
               value={limit}
               min={1}
               max={20}
