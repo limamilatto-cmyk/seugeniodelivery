@@ -85,6 +85,7 @@ const ALL_ITEMS: NavItem[] = [
   { title: "Relatórios", url: "/admin/relatorios", icon: BarChart3, color: "text-teal-400" },
   { title: "Avaliações", url: "/admin/avaliacoes", icon: Star, color: "text-amber-300" },
   { title: "Integrações", url: "/admin/integracoes", icon: Plug, color: "text-slate-400" },
+  { title: "Impressora", url: "/admin/impressora", icon: Printer, color: "text-blue-400" },
   { title: "Configurações", url: "/admin/configuracoes", icon: Settings, color: "text-gray-400" },
 ];
 
@@ -125,7 +126,7 @@ const GROUPS: NavGroup[] = [
     title: "Sistema",
     icon: Monitor,
     color: "text-slate-400",
-    items: [ITEM_BY_URL["/admin/integracoes"], ITEM_BY_URL["/admin/configuracoes"]],
+    items: [ITEM_BY_URL["/admin/integracoes"], ITEM_BY_URL["/admin/impressora"], ITEM_BY_URL["/admin/configuracoes"]],
   },
 ];
 
