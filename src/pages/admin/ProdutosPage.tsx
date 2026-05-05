@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Plus, Search, Pizza, ShoppingBag, LayoutGrid, List as ListIcon } from "lucide-react";
-  const [viewMode, setViewMode] = useState<"table" | "grid">("table");
+import { Plus, Search, Pizza, ShoppingBag, LayoutGrid, List as ListIcon, Star, Pencil, Trash2 } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -32,6 +32,7 @@ interface Product {
 }
 
 export default function ProdutosPage() {
+  const [viewMode, setViewMode] = useState<"table" | "grid">("table");
   const { store } = useOutletContext<{store: CurrentStore;}>();
   const { toast } = useToast();
   const [products, setProducts] = useState<Product[]>([]);
