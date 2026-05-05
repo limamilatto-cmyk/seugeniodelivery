@@ -1083,106 +1083,214 @@ export default function ConfiguracoesPage() {
         </TabsContent>
 
         <TabsContent value="impressora" className="space-y-6 mt-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="font-display flex items-center gap-2">
-                <Printer className="h-5 w-5" /> Configurações de Impressão
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="flex flex-col sm:flex-row gap-4 p-4 rounded-xl border bg-muted/30">
-                <div className="flex-1">
-                  <h4 className="font-bold text-sm mb-1">Status da Conexão</h4>
-                  <div className="flex items-center gap-2">
-                    <div className={`h-2.5 w-2.5 rounded-full ${printer.connected ? "bg-success animate-pulse" : "bg-muted-foreground/30"}`} />
-                    <span className="text-sm font-medium">
-                      {printer.connected ? `Conectado: ${printer.printerInfo?.name}` : "Desconectado"}
-                    </span>
-                  </div>
-                  {printer.error && (
-                    <p className="text-xs text-destructive mt-1 font-medium">{printer.error}</p>
-                  )}
-                </div>
-                <div className="flex gap-2">
-                  {!printer.connected ? (
-                    <Button 
-                      onClick={printer.connect} 
-                      disabled={printer.connecting}
-                      className="flex-1 sm:flex-none"
-                    >
-                      {printer.connecting ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      ) : (
-                        <RefreshCw className="mr-2 h-4 w-4" />
-                      )}
-                      {printer.connecting ? "Conectando..." : "Conectar Impressora"}
-                    </Button>
-                  ) : (
-                    <>
-                      <Button 
-                        variant="outline" 
-                        onClick={() => printer.printTest()}
-                        className="flex-1 sm:flex-none"
-                      >
-                        <Printer className="mr-2 h-4 w-4" />
-                        Imprimir Teste
-                      </Button>
-                      <Button 
-                        variant="ghost" 
-                        onClick={printer.disconnect}
-                        className="flex-1 sm:flex-none text-destructive hover:text-destructive hover:bg-destructive/10"
-                      >
-                        <Unplug className="mr-2 h-4 w-4" />
-                        Desconectar
-                      </Button>
-                    </>
-                  )}
-                </div>
-              </div>
+          <div className="space-y-2">
+            <h2 className="text-2xl font-display font-bold flex items-center gap-2">
+              <Printer className="h-6 w-6 text-primary" /> Impressão
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Gerencie impressoras, comportamentos e preferências de impressão
+            </p>
+          </div>
 
-              <div className="grid gap-2">
-                <Label>Tipo de Impressora</Label>
-                <Select
-                  defaultValue="web-serial"
-                  disabled
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Web Serial (Direto)" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="web-serial">Web Serial (Direto - Porta COM)</SelectItem>
-                  </SelectContent>
-                </Select>
-                <p className="text-xs text-muted-foreground">O modo Web Serial permite imprimir diretamente para a porta COM sem abrir o diálogo do sistema.</p>
+          {/* Configurações Gerais */}
+          <Card>
+            <CardHeader className="border-b bg-muted/30">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Settings className="h-5 w-5 text-muted-foreground" />
+                  <div>
+                    <CardTitle className="text-base font-display">Configurações Gerais</CardTitle>
+                    <p className="text-xs text-muted-foreground mt-0.5">Infraestrutura de impressão do sistema</p>
+                  </div>
+                </div>
+                <ChevronDown className="h-4 w-4 text-muted-foreground" />
               </div>
-              <div className="grid gap-2">
-                <Label>Largura do Papel (mm)</Label>
-                <Select
-                  value={String((store as any)?.printer_paper_width || 58)}
-                  onValueChange={async (v) => {
-                    await supabase.from("stores").update({ printer_paper_width: parseInt(v) } as any).eq("id", store.id);
-                    toast({ title: "Configuração salva" });
-                  }}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="58">58mm</SelectItem>
-                    <SelectItem value="80">80mm</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="grid gap-2">
-                <Label>Cópias por pedido</Label>
-                <Input
-                  type="number"
-                  defaultValue={(store as any)?.printer_copies || 1}
-                  onBlur={async (e) => {
-                    await supabase.from("stores").update({ printer_copies: parseInt(e.target.value) } as any).eq("id", store.id);
+            </CardHeader>
+            <CardContent className="p-0 divide-y">
+              <div className="flex items-center justify-between p-4">
+                <div className="flex gap-3">
+                  <Monitor className="h-5 w-5 text-muted-foreground mt-0.5" />
+                  <div>
+                    <p className="font-semibold text-sm">Utiliza múltiplos computadores</p>
+                    <p className="text-xs text-muted-foreground">Permite que mais de um computador envie impressões para uma única impressora vinculada.</p>
+                  </div>
+                </div>
+                <Switch
+                  checked={(store as any)?.printer_multi_computer || false}
+                  onCheckedChange={async (v) => {
+                    await supabase.from("stores").update({ printer_multi_computer: v } as any).eq("id", store.id);
                     toast({ title: "Configuração salva" });
                   }}
                 />
+              </div>
+              <div className="flex items-center justify-between p-4">
+                <div className="flex gap-3">
+                  <CheckCircle2 className="h-5 w-5 text-muted-foreground mt-0.5" />
+                  <div>
+                    <p className="font-semibold text-sm">Aprovar pedidos automaticamente</p>
+                    <p className="text-xs text-muted-foreground">Aprova automaticamente os pedidos assim que chegam no sistema</p>
+                  </div>
+                </div>
+                <Switch
+                  checked={(store as any)?.auto_approve_orders ?? true}
+                  onCheckedChange={async (v) => {
+                    await supabase.from("stores").update({ auto_approve_orders: v } as any).eq("id", store.id);
+                    toast({ title: "Configuração salva" });
+                  }}
+                />
+              </div>
+              <div className="flex items-center justify-between p-4">
+                <div className="flex gap-3">
+                  <Printer className="h-5 w-5 text-muted-foreground mt-0.5" />
+                  <div>
+                    <p className="font-semibold text-sm">Imprimir pedidos automaticamente</p>
+                    <p className="text-xs text-muted-foreground">Imprime automaticamente os pedidos assim que chegam no sistema (Exceto pagamentos online, que são impressos somente após o pagamento)</p>
+                  </div>
+                </div>
+                <Switch
+                  checked={printer.autoPrint}
+                  onCheckedChange={printer.toggleAutoPrint}
+                />
+              </div>
+              <div className="flex items-center justify-between p-4 pl-12">
+                <div>
+                  <p className="font-semibold text-sm">Quando imprimir os pedidos</p>
+                  <p className="text-xs text-muted-foreground">Defina em qual momento o pedido deve ser impresso.</p>
+                </div>
+                <Select
+                  value={(store as any)?.printer_trigger || "approval"}
+                  onValueChange={async (v) => {
+                    await supabase.from("stores").update({ printer_trigger: v } as any).eq("id", store.id);
+                    toast({ title: "Configuração salva" });
+                  }}
+                >
+                  <SelectTrigger className="w-[220px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="approval">Na aprovação do pedido</SelectItem>
+                    <SelectItem value="received">Ao receber o pedido</SelectItem>
+                    <SelectItem value="payment">Após o pagamento</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Suas Impressoras */}
+          <Card>
+            <CardHeader className="border-b bg-muted/30">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Printer className="h-5 w-5 text-muted-foreground" />
+                  <div>
+                    <CardTitle className="text-base font-display">Suas Impressoras</CardTitle>
+                    <p className="text-xs text-muted-foreground mt-0.5">Gerencie as impressoras vinculadas ao sistema</p>
+                  </div>
+                </div>
+                <Button
+                  size="sm"
+                  onClick={printer.connect}
+                  disabled={printer.connecting}
+                  className="bg-primary hover:bg-primary/90"
+                >
+                  {printer.connecting ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <Plus className="mr-2 h-4 w-4" />
+                  )}
+                  Adicionar Impressora
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="p-0">
+              {printer.error && (
+                <p className="text-xs text-destructive p-4 bg-destructive/5 border-b">{printer.error}</p>
+              )}
+              {printer.connected ? (
+                <div className="flex items-center justify-between p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="h-12 w-12 rounded-lg bg-muted flex items-center justify-center">
+                      <Printer className="h-6 w-6 text-muted-foreground" />
+                    </div>
+                    <div>
+                      <p className="font-bold text-sm">{printer.printerInfo?.name || "Impressora USB"}</p>
+                      <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                        <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded bg-muted text-muted-foreground">
+                          📄 {(store as any)?.printer_paper_width || 58}mm
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded bg-muted text-muted-foreground">
+                          ✕ Completo
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded bg-muted text-muted-foreground">
+                          📦 Retirada
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded bg-muted text-muted-foreground">
+                          🛵 Entrega
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded bg-muted text-muted-foreground">
+                          🍽️ Mesa
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <Button variant="ghost" size="icon" onClick={() => printer.printTest()} title="Imprimir teste">
+                      <Printer className="h-4 w-4" />
+                    </Button>
+                    <Button variant="ghost" size="icon" title="Editar">
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button variant="ghost" size="icon" onClick={printer.disconnect} className="text-destructive hover:text-destructive" title="Desconectar">
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-8 text-center text-sm text-muted-foreground">
+                  <Printer className="h-10 w-10 mx-auto mb-2 opacity-30" />
+                  Nenhuma impressora vinculada. Clique em "Adicionar Impressora" para conectar.
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Preferências de impressão (existente) */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-display text-base">Preferências de Impressão</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div className="grid gap-2">
+                  <Label>Largura do Papel (mm)</Label>
+                  <Select
+                    value={String((store as any)?.printer_paper_width || 58)}
+                    onValueChange={async (v) => {
+                      await supabase.from("stores").update({ printer_paper_width: parseInt(v) } as any).eq("id", store.id);
+                      toast({ title: "Configuração salva" });
+                    }}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="58">58mm</SelectItem>
+                      <SelectItem value="80">80mm</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="grid gap-2">
+                  <Label>Cópias por pedido</Label>
+                  <Input
+                    type="number"
+                    defaultValue={(store as any)?.printer_copies || 1}
+                    onBlur={async (e) => {
+                      await supabase.from("stores").update({ printer_copies: parseInt(e.target.value) } as any).eq("id", store.id);
+                      toast({ title: "Configuração salva" });
+                    }}
+                  />
+                </div>
               </div>
               <div className="grid gap-2">
                 <Label>Rodapé (ex: Agradecimento)</Label>
