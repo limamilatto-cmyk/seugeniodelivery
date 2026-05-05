@@ -377,8 +377,41 @@ export default function ConfiguracoesPage() {
       </div>
 
       <Tabs defaultValue="horarios" className="w-full space-y-4">
-        <div className="bg-muted/30 p-1 rounded-lg border">
-          <TabsList className="w-full justify-start bg-transparent h-auto p-0 gap-1">
+        <div className="bg-[#f3f4f6] p-1.5 rounded-lg border border-[#e5e7eb] shadow-sm">
+          <TabsList className="w-full justify-start bg-transparent h-auto p-0 gap-2">
+            <TabsTrigger
+              value="horarios"
+              className="rounded-lg data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-md px-6 py-2.5 text-sm font-semibold transition-all border border-transparent data-[state=active]:border-[#e5e7eb]"
+            >
+              Horários
+            </TabsTrigger>
+            <TabsTrigger
+              value="geral"
+              className="rounded-lg data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-md px-6 py-2.5 text-sm font-semibold transition-all border border-transparent data-[state=active]:border-[#e5e7eb]"
+            >
+              Informações do Estabelecimento
+            </TabsTrigger>
+            <TabsTrigger
+              value="pedidos"
+              className="rounded-lg data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-md px-6 py-2.5 text-sm font-semibold transition-all border border-transparent data-[state=active]:border-[#e5e7eb]"
+            >
+              Pedidos
+            </TabsTrigger>
+            <TabsTrigger
+              value="agendamentos"
+              className="rounded-lg data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-md px-6 py-2.5 text-sm font-semibold transition-all border border-transparent data-[state=active]:border-[#e5e7eb]"
+            >
+              Agendamentos
+            </TabsTrigger>
+            <TabsTrigger
+              value="tema"
+              className="rounded-lg data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-md px-6 py-2.5 text-sm font-semibold transition-all border border-transparent data-[state=active]:border-[#e5e7eb]"
+            >
+              Temas
+            </TabsTrigger>
+          </TabsList>
+        </div>
+
         <TabsContent value="horarios" className="space-y-4">
           <div className="flex items-center justify-between border-b pb-2">
             <div className="flex gap-4">
