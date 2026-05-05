@@ -6,10 +6,10 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Store, Mail, Lock, User, AlertCircle, Gift } from "lucide-react";
+import { Store, Mail, Lock, User, AlertCircle, Gift, ArrowLeft, ChevronRight, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { z } from "zod";
+import { motion, AnimatePresence } from "framer-motion";
 
 const loginSchema = z.object({
   email: z.string().email("Email inválido"),
@@ -144,120 +144,151 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4">
-      <Link
-        to="/"
-        className="mb-6 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-      >
-        ← Voltar ao site
-      </Link>
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center space-y-2">
-          <img src={logoSeuGenio} alt="Seu Gênio" className="mx-auto h-16 w-auto" />
-          <CardTitle className="font-display text-2xl">
-            {isLogin ? "Entrar no Painel" : "Criar Conta"}
-          </CardTitle>
-          <CardDescription>
-            {isLogin
-              ? "Acesse seu painel de gerenciamento"
-              : "Crie sua conta para montar seu cardápio"}
-          </CardDescription>
-          {refCode && !isLogin && (
-            <div className="flex items-center justify-center gap-2 rounded-lg bg-accent/10 p-2 text-xs font-medium text-accent">
-              <Gift className="h-3.5 w-3.5" />
-              Indicação: {refCode}
-            </div>
-          )}
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {!isLogin && (
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4">
+      {/* Background Decor */}
+      <div className="absolute left-1/2 top-1/2 -z-10 h-[800px] w-[800px] -translate-x-1/2 -translate-y-1/2 [background:radial-gradient(circle_400px_at_50%_50%,#f0fdf4,transparent)]" />
+      
+      <div className="w-full max-w-[440px]">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="relative overflow-hidden rounded-[2.5rem] bg-white p-8 shadow-premium ring-1 ring-black/5 sm:p-12"
+        >
+          <div className="mb-10 flex flex-col items-center text-center">
+            <Link to="/" className="group mb-8 flex items-center gap-3">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white shadow-soft ring-1 ring-black/5 transition-transform group-hover:scale-110">
+                <img src={logoSeuGenio} alt="Seu Genio" className="h-8 w-8 object-contain" />
+              </div>
+              <span className="font-display text-2xl font-bold tracking-tight">
+                Seu<span className="text-primary">Genio</span>
+              </span>
+            </Link>
+
+            <h1 className="font-display text-3xl font-bold tracking-tight text-foreground">
+              {isLogin ? "Bem-vindo de volta" : "Comece seu negócio"}
+            </h1>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {isLogin ? "Acesse seu painel de gerenciamento" : "Crie sua conta para montar seu cardápio"}
+            </p>
+          </div>
+
+          <AnimatePresence mode="wait">
+            <motion.form
+              key={isLogin ? "login" : "signup"}
+              initial={{ opacity: 0, x: isLogin ? -20 : 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: isLogin ? 20 : -20 }}
+              transition={{ duration: 0.3 }}
+              onSubmit={handleSubmit}
+              className="space-y-5"
+            >
+              {!isLogin && (
+                <div className="space-y-2">
+                  <Label htmlFor="fullName" className="text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Nome completo</Label>
+                  <div className="relative">
+                    <User className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      id="fullName"
+                      placeholder="Como deseja ser chamado?"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      className="h-12 rounded-xl border-black/5 bg-secondary/30 pl-11 focus:bg-white"
+                    />
+                  </div>
+                </div>
+              )}
               <div className="space-y-2">
-                <Label htmlFor="fullName">Nome completo</Label>
+                <Label htmlFor="email" className="text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Email Profissional</Label>
                 <div className="relative">
-                  <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Mail className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
-                    id="fullName"
-                    placeholder="Seu nome"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    className="pl-10"
+                    id="email"
+                    type="email"
+                    placeholder="exemplo@email.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="h-12 rounded-xl border-black/5 bg-secondary/30 pl-11 focus:bg-white"
                   />
                 </div>
               </div>
-            )}
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="seu@email.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="pl-10"
-                />
+              <div className="space-y-2">
+                <Label htmlFor="password" className="text-xs font-bold uppercase tracking-widest text-muted-foreground ml-1">Senha de Acesso</Label>
+                <div className="relative">
+                  <Lock className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    id="password"
+                    type="password"
+                    placeholder="Sua senha secreta"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="h-12 rounded-xl border-black/5 bg-secondary/30 pl-11 focus:bg-white"
+                  />
+                </div>
               </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Senha</Label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="pl-10"
-                />
-              </div>
-            </div>
 
-            {error && (
-              <div className="flex items-center gap-2 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                {error}
-              </div>
-            )}
+              {refCode && !isLogin && (
+                <div className="flex items-center gap-3 rounded-xl bg-primary/5 p-4 ring-1 ring-primary/10">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-white">
+                    <Gift className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-primary">Cupom Aplicado</p>
+                    <p className="text-xs font-medium text-primary/80">Código: {refCode}</p>
+                  </div>
+                </div>
+              )}
 
-            {success && (
-              <div className="rounded-lg bg-success/10 p-3 text-sm text-success">
-                {success}
-              </div>
-            )}
-
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? "Carregando..." : isLogin ? "Entrar" : "Criar Conta"}
-            </Button>
-          </form>
-
-          <div className="mt-6 text-center text-sm">
-            {isLogin ? (
-              <p className="text-muted-foreground">
-                Não tem conta?{" "}
-                <button
-                  onClick={() => { setIsLogin(false); setError(""); setSuccess(""); }}
-                  className="font-medium text-primary hover:underline"
+              {error && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  className="flex items-center gap-3 rounded-xl bg-destructive/5 p-4 text-xs font-medium text-destructive ring-1 ring-destructive/10"
                 >
-                  Criar conta
-                </button>
-              </p>
-            ) : (
-              <p className="text-muted-foreground">
-                Já tem conta?{" "}
-                <button
-                  onClick={() => { setIsLogin(true); setError(""); setSuccess(""); }}
-                  className="font-medium text-primary hover:underline"
-                >
-                  Fazer login
-                </button>
-              </p>
-            )}
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                  {error}
+                </motion.div>
+              )}
+
+              <Button type="submit" className="h-12 w-full rounded-xl bg-primary font-bold shadow-premium transition-all hover:scale-[1.02] active:scale-[0.98]" disabled={loading}>
+                {loading ? (
+                  <span className="flex items-center gap-2">
+                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                    Processando...
+                  </span>
+                ) : (
+                  <span className="flex items-center gap-2">
+                    {isLogin ? "Entrar agora" : "Começar Agora"}
+                    <ChevronRight className="h-4 w-4" />
+                  </span>
+                )}
+              </Button>
+            </motion.form>
+          </AnimatePresence>
+
+          <div className="mt-8 text-center">
+            <button
+              onClick={() => { setIsLogin(!isLogin); setError(""); setSuccess(""); }}
+              className="group text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+            >
+              {isLogin ? "Não tem uma conta?" : "Já possui acesso?"}
+              <span className="ml-1 font-bold text-primary transition-all group-hover:underline">
+                {isLogin ? "Criar conta gratuita" : "Fazer login"}
+              </span>
+            </button>
           </div>
-        </CardContent>
-      </Card>
+        </motion.div>
+
+        <div className="mt-8 flex justify-center gap-6">
+          <Link to="/" className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-muted-foreground transition-colors hover:text-foreground">
+            <ArrowLeft className="h-3 w-3" />
+            Voltar ao site
+          </Link>
+          <Link to="/download" className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-muted-foreground transition-colors hover:text-foreground">
+            Baixar App
+            <Sparkles className="h-3 w-3 fill-current" />
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }
