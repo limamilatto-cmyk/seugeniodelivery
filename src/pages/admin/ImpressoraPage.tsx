@@ -26,74 +26,10 @@ interface StoreForm {
   description: string;
 }
 
-export default function ConfiguracoesPage() {
-  const { store } = useOutletContext<{ store: CurrentStore }>();
-  const { toast } = useToast();
-
-  const [form, setForm] = useState<StoreForm>({
-    name: store?.name || "",
-    slug: store?.slug || "",
-    phone: store?.phone || "",
-    address: store?.address || "",
-    opening_hours: store?.opening_hours || "",
-    estimated_prep_time: store?.estimated_prep_time || "",
-    min_order: store?.min_order || 0,
-    delivery_active: store?.delivery_active ?? true,
-    pickup_active: store?.pickup_active ?? true,
-    description: store?.description || "",
-  });
-
-  const [copied, setCopied] = useState(false);
-  const [logoUrl, setLogoUrl] = useState<string | null>(store?.logo_url || null);
-  const [bannerUrl, setBannerUrl] = useState<string | null>((store as any)?.banner_url || null);
-  const [uploading, setUploading] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [savingTheme, setSavingTheme] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const bannerInputRef = useRef<HTMLInputElement>(null);
-  const [menuLayout, setMenuLayout] = useState<string>((store as any)?.menu_layout || "grid");
-  const [menuColor, setMenuColor] = useState<string>((store as any)?.menu_color || "default");
-  const [menuFont, setMenuFont] = useState<string>((store as any)?.menu_font || "default");
-  const [menuBorderRadius, setMenuBorderRadius] = useState<string>((store as any)?.menu_border_radius || "medium");
-  const [menuButtonStyle, setMenuButtonStyle] = useState<string>((store as any)?.menu_button_style || "filled");
-  const [menuBgImage, setMenuBgImage] = useState<string | null>((store as any)?.menu_bg_image || null);
-  const [menuCustomColor, setMenuCustomColor] = useState<string>((store as any)?.menu_custom_color || "#e53e3e");
-  const [uploadingBg, setUploadingBg] = useState(false);
-  const bgInputRef = useRef<HTMLInputElement>(null);
-  const printer = useThermalPrinter();
-  const [notifConfig, setNotifConfig] = useState({
-    newOrder: true,
-    orderReady: true,
-    lowStock: true,
-    newReview: false,
-  });
-
-  // Sync form when store changes
-  useEffect(() => {
-    if (store) {
-      setForm({
-        name: store.name || "",
-        slug: store.slug || "",
-        phone: store.phone || "",
-        address: store.address || "",
-        opening_hours: store.opening_hours || "",
-        estimated_prep_time: store.estimated_prep_time || "",
-        min_order: store.min_order || 0,
-        delivery_active: store.delivery_active ?? true,
-        pickup_active: store.pickup_active ?? true,
-        description: store.description || "",
-      });
-      setLogoUrl(store.logo_url || null);
-      setBannerUrl((store as any).banner_url || null);
-      setMenuLayout((store as any).menu_layout || "grid");
-      setMenuColor((store as any).menu_color || "default");
-      setMenuFont((store as any).menu_font || "default");
-      setMenuBorderRadius((store as any).menu_border_radius || "medium");
-      setMenuButtonStyle((store as any).menu_button_style || "filled");
-      setMenuBgImage((store as any).menu_bg_image || null);
-      setMenuCustomColor((store as any).menu_custom_color || "#e53e3e");
-    }
-  }, [store]);
+ export default function ImpressoraPage() {
+   const { store } = useOutletContext<{ store: CurrentStore }>();
+   const { toast } = useToast();
+   const printer = useThermalPrinter();
 
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
