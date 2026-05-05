@@ -675,13 +675,13 @@ export function AllOrdersDialog({ open, onClose, orders, motoboys = [], onSelect
                 <div className="divide-y">
                   {(detailOrder.items || []).map((it: any, i: number) => (
                     <div key={i} className="flex items-center gap-4 px-4 py-3 text-sm">
-                      <span className="font-bold text-base w-12">{it.quantity || 1}x</span>
+                      <span className="font-bold text-base w-12">{it.qty || it.quantity || 1}x</span>
                       <div className="flex-1">
                         <div className="font-medium text-slate-800">
                           {it.name} {it.price ? `(R$ ${Number(it.price).toFixed(2).replace(".", ",")})` : ""}
                         </div>
-                        {it.is_lunch && it.description && (
-                          <div className="mt-1 text-xs text-emerald-600 bg-emerald-50 p-2 rounded-md border border-emerald-100 italic">
+                        {it.description && (
+                          <div className="mt-1 text-xs text-muted-foreground bg-muted/30 p-2 rounded-md italic">
                             {it.description}
                           </div>
                         )}
