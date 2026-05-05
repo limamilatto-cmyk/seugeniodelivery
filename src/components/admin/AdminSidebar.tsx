@@ -112,7 +112,7 @@ const GROUPS: NavGroup[] = [
     title: "Venda+",
     icon: ShoppingCart,
     color: "text-orange-400",
-    items: [ITEM_BY_URL["/admin/pdv"], ITEM_BY_URL["/admin/marketing"], ITEM_BY_URL["/admin/relatorios"]],
+    items: [ITEM_BY_URL["/admin/marketing"], ITEM_BY_URL["/admin/relatorios"]],
   },
   {
     title: "Sistema",
@@ -126,6 +126,7 @@ const TOP_ITEMS: NavItem[] = [
   ITEM_BY_URL["/admin"],
   ITEM_BY_URL["/admin/pedidos"],
   ITEM_BY_URL["/admin/mesas"],
+  ITEM_BY_URL["/admin/pdv"],
 ];
 
 const FAV_KEY = "admin_sidebar_pinned_items";
