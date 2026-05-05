@@ -37,6 +37,7 @@ import MarketingPage from "@/pages/admin/MarketingPage";
 import RelatoriosPage from "@/pages/admin/RelatoriosPage";
 import AvaliacoesPage from "@/pages/admin/AvaliacoesPage";
 import IntegracoesPage from "@/pages/admin/IntegracoesPage";
+ import ImpressoraPage from "@/pages/admin/ImpressoraPage";
 import ConfiguracoesPage from "@/pages/admin/ConfiguracoesPage";
 import MesasPage from "@/pages/admin/MesasPage";
 import SuperAdminPage from "@/pages/superadmin/SuperAdminPage";
@@ -105,6 +106,7 @@ const App = () => (
                   <Route path="relatorios" element={<RelatoriosPage />} />
                   <Route path="avaliacoes" element={<AvaliacoesPage />} />
                   <Route path="integracoes" element={<IntegracoesPage />} />
+                  <Route path="impressora" element={<ImpressoraPage />} />
                   <Route path="configuracoes" element={<ConfiguracoesPage />} />
                 </Route>
 
