@@ -257,90 +257,115 @@ export default function ProdutosPage() {
         </div>
       </div>
 
-      <div className="space-y-8">
-        {/* Seção de Pizzas */}
-        <div className="space-y-4">
-          <div className="flex items-center gap-2 px-1">
-            <Pizza className="h-5 w-5 text-emerald-600" />
-            <h2 className="font-semibold text-lg text-slate-800">Gerenciamento de Pizzas</h2>
-          </div>
+      <Tabs defaultValue="pizzas" className="w-full">
+        <TabsList className="w-full justify-start bg-slate-100/50 p-1 mb-6">
+          <TabsTrigger value="pizzas" className="flex items-center gap-2 flex-1 sm:flex-none py-2.5">
+            <Pizza className="h-4 w-4" />
+            Pizza
+          </TabsTrigger>
+          <TabsTrigger value="geral" className="flex items-center gap-2 flex-1 sm:flex-none py-2.5">
+            <LayoutGrid className="h-4 w-4" />
+            Cardápio Geral
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="pizzas" className="space-y-4 outline-none">
           <Card className="border-slate-200 shadow-sm overflow-hidden rounded-xl bg-white">
             <div className="p-4 bg-slate-50/50 border-b border-slate-100">
-              <p className="text-sm text-slate-500">Configure tamanhos, sabores, bordas e massas das suas pizzas em um só lugar.</p>
+              <p className="text-sm text-slate-500 font-medium">Configure tamanhos, sabores, bordas e massas.</p>
             </div>
             <div className="p-4">
               <PizzaSizesTab storeId={store.id} />
             </div>
           </Card>
-        </div>
+        </TabsContent>
 
-        {/* Seção de Outros Produtos */}
-        <div className="space-y-4">
-          <div className="flex items-center gap-2 px-1">
-            <ShoppingBag className="h-5 w-5 text-primary" />
-            <h2 className="font-semibold text-lg text-slate-800">Cardápio Geral</h2>
+        <TabsContent value="geral" className="space-y-6 outline-none">
+          {/* Toolbar: New category + search (only for general) */}
+          <div className="flex items-center gap-3 flex-wrap">
+            <div className="flex items-center gap-2">
+              <Input
+                value={newCategoryName}
+                onChange={(e) => setNewCategoryName(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleAddCategory()}
+                placeholder="Nova categoria"
+                className="h-10 w-44 bg-white"
+              />
+              <Button onClick={handleAddCategory} disabled={!newCategoryName.trim()} className="h-10">
+                <Plus className="h-4 w-4 mr-1" /> Adicionar
+              </Button>
+            </div>
+            <div className="relative flex-1 min-w-[240px] max-w-xl">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <Input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Pesquise pelo produto"
+                className="pl-9 h-10 bg-white"
+              />
+            </div>
           </div>
+
           <Card className="border-slate-200 shadow-sm overflow-hidden rounded-xl bg-white">
             <Accordion type="multiple" defaultValue={["promo"]} className="divide-y divide-slate-100">
-          {/* Promoção */}
-          <AccordionItem value="promo" className="border-l-4 border-l-primary border-b-0">
-            <AccordionTrigger className="px-4 py-3 hover:no-underline hover:bg-slate-50/50">
-              <div className="flex items-center gap-2 text-left">
-                <Tag className="h-4 w-4 text-primary" />
-                <span className="font-semibold text-slate-800">Itens em Promoção</span>
-                <span className="text-[11px] text-slate-400 font-normal">({groups.promo.length})</span>
-              </div>
-            </AccordionTrigger>
-            <AccordionContent className="pb-0">
-              {groups.promo.length === 0 ? (
-                <p className="px-4 py-6 text-sm text-slate-400 text-center">Nenhum item em promoção</p>
-              ) : (
-                <div>{groups.promo.map(renderProductRow)}</div>
-              )}
-              </AccordionContent>
-            </AccordionItem>
-
-          {/* Outras categorias */}
-          {groups.nonPizzaCats.map((cat) => {
-            const catProducts = products.filter((p) => p.category_id === cat.id && groups.matches(p));
-            return (
-              <AccordionItem
-                key={cat.id}
-                value={cat.id}
-                className={cn("border-l-4 border-b-0", cat.is_active ? "border-l-emerald-500" : "border-l-slate-300 opacity-70")}
-              >
+              <AccordionItem value="promo" className="border-l-4 border-l-primary border-b-0">
                 <AccordionTrigger className="px-4 py-3 hover:no-underline hover:bg-slate-50/50">
-                  <div className="flex items-center gap-2 text-left flex-1">
-                    <GripVertical className="h-4 w-4 text-slate-300" />
-                    <span className="font-semibold text-slate-800">{cat.name}</span>
-                    <span className="text-[11px] text-slate-400 font-normal">({cat.product_count ?? 0})</span>
+                  <div className="flex items-center gap-2 text-left">
+                    <Tag className="h-4 w-4 text-primary" />
+                    <span className="font-semibold text-slate-800">Itens em Promoção</span>
+                    <span className="text-[11px] text-slate-400 font-normal">({groups.promo.length})</span>
                   </div>
-                  <Switch
-                    checked={cat.is_active}
-                    onCheckedChange={(e) => { handleToggleCategoryActive(cat); }}
-                    onClick={(e) => e.stopPropagation()}
-                    className="scale-90 mr-2"
-                  />
                 </AccordionTrigger>
                 <AccordionContent className="pb-0">
-                  {catProducts.length === 0 ? (
-                    <p className="px-4 py-6 text-sm text-slate-400 text-center">Nenhum item</p>
+                  {groups.promo.length === 0 ? (
+                    <p className="px-4 py-6 text-sm text-slate-400 text-center">Nenhum item em promoção</p>
                   ) : (
-                    <div>{catProducts.map(renderProductRow)}</div>
+                    <div>{groups.promo.map(renderProductRow)}</div>
                   )}
                 </AccordionContent>
               </AccordionItem>
-            );
-          })}
 
-          {groups.nonPizzaCats.length === 0 && !hasPizza && (
-            <div className="px-4 py-12 text-center text-slate-400 text-sm">
-              Nenhuma categoria criada ainda. Use o campo acima para adicionar a primeira.
-            </div>
-          )}
-          </Accordion>
-        </Card>
-      </div>
+              {groups.nonPizzaCats.map((cat) => {
+                const catProducts = products.filter((p) => p.category_id === cat.id && groups.matches(p));
+                return (
+                  <AccordionItem
+                    key={cat.id}
+                    value={cat.id}
+                    className={cn("border-l-4 border-b-0", cat.is_active ? "border-l-emerald-500" : "border-l-slate-300 opacity-70")}
+                  >
+                    <AccordionTrigger className="px-4 py-3 hover:no-underline hover:bg-slate-50/50">
+                      <div className="flex items-center gap-2 text-left flex-1">
+                        <GripVertical className="h-4 w-4 text-slate-300" />
+                        <span className="font-semibold text-slate-800">{cat.name}</span>
+                        <span className="text-[11px] text-slate-400 font-normal">({cat.product_count ?? 0})</span>
+                      </div>
+                      <Switch
+                        checked={cat.is_active}
+                        onCheckedChange={() => handleToggleCategoryActive(cat)}
+                        onClick={(e) => e.stopPropagation()}
+                        className="scale-90 mr-2"
+                      />
+                    </AccordionTrigger>
+                    <AccordionContent className="pb-0">
+                      {catProducts.length === 0 ? (
+                        <p className="px-4 py-6 text-sm text-slate-400 text-center">Nenhum item</p>
+                      ) : (
+                        <div>{catProducts.map(renderProductRow)}</div>
+                      )}
+                    </AccordionContent>
+                  </AccordionItem>
+                );
+              })}
+
+              {groups.nonPizzaCats.length === 0 && (
+                <div className="px-4 py-12 text-center text-slate-400 text-sm">
+                  Nenhuma categoria criada ainda. Use o campo acima para adicionar a primeira.
+                </div>
+              )}
+            </Accordion>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </div>
 
     <ProductFormDialog
