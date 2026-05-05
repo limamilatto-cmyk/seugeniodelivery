@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Plus, Search, Pizza, ShoppingBag, Star, Pencil, Trash2, FileUp, Eye, GripVertical, Tag, LayoutGrid } from "lucide-react";
+import { Plus, Search, Pizza, ShoppingBag, Star, Pencil, Trash2, FileUp, Eye, GripVertical, Tag, LayoutGrid, Layout } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ProductImportDialog } from "@/components/admin/ProductImportDialog";
 import { cn } from "@/lib/utils";
 
