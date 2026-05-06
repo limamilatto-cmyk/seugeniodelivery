@@ -135,10 +135,10 @@ export function AdminLayout() {
                   <Link 
                     to={`/${store.slug}`} 
                     target="_blank"
-                    aria-label="Ver Cardápio Online"
-                    title="Ver Cardápio Online"
+                   aria-label="Cardápio"
+                   title="Cardápio"
                   >
-                    <BookOpen className="h-3.5 w-3.5 text-primary sm:mr-2" />
+                   <BookOpen className="h-3.5 w-3.5 text-orange-400 sm:mr-2" />
                     <span className="hidden xs:inline">Cardápio</span>
                   </Link>
                 </Button>
