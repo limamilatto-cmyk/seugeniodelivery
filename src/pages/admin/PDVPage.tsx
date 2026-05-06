@@ -639,67 +639,67 @@ const PAYMENT_OPTIONS = [
                </div>
  
                {/* Sub-actions like pizza sizes */}
-          {showPizzas && pizzaSizes.length > 0 && (
-            <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide animate-in slide-in-from-left-2 duration-200">
-              <div className="flex items-center gap-1.5 mr-2 py-1 px-3 bg-primary/10 rounded-full">
-                <Pizza className="h-3.5 w-3.5 text-primary" />
-                <span className="text-[10px] font-bold uppercase text-primary">Tamanho</span>
-              </div>
-              {pizzaSizes.map((size) => (
-                <Button
-                  key={size.id}
-                  variant={selectedPizzaSize === size.id ? "default" : "outline"}
-                  size="sm"
-                  className="shrink-0 rounded-full h-7 text-xs"
-                  onClick={() => { setSelectedPizzaSize(size.id); setHalfHalf(null); }}
-                >
-                  {size.name}
-                  {size.max_flavors >= 2 && <span className="ml-1 text-[10px] opacity-70">½+½</span>}
-                </Button>
-              ))}
-            </div>
-          )}
-
-           {/* Half-and-half selection panel */}
-           {halfHalf && (
-            <div className="rounded-xl border-2 border-primary bg-primary/5 p-4 space-y-3 animate-in fade-in slide-in-from-top-2 duration-200">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-                  <Pizza className="h-4 w-4 text-primary" />
-                  Montando Pizza {currentSize?.name}
-                </h3>
-                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setHalfHalf(null)}>
-                  <X className="h-4 w-4" />
-                </Button>
-              </div>
-
-              {/* Selected flavors display */}
-              <div className="flex items-center gap-2">
-                <div className="flex-1 rounded-lg border bg-card p-2.5 text-center">
-                  <span className="text-lg">{halfHalf.firstFlavor.emoji || "🍕"}</span>
-                  <p className="text-xs font-medium truncate mt-1">{halfHalf.firstFlavor.name}</p>
-                  <p className="text-[10px] text-muted-foreground">R$ {halfHalf.firstFlavor.price.toFixed(2)}</p>
-                </div>
-                {canHalfHalf && (
-                  <>
-                    <span className="text-lg font-bold text-primary">+</span>
-                    <div className={`flex-1 rounded-lg border p-2.5 text-center ${halfHalf.secondFlavor ? "bg-card" : "bg-muted/50 border-dashed"}`}>
-                      {halfHalf.secondFlavor ? (
-                        <>
-                          <span className="text-lg">{halfHalf.secondFlavor.emoji || "🍕"}</span>
-                          <p className="text-xs font-medium truncate mt-1">{halfHalf.secondFlavor.name}</p>
-                          <p className="text-[10px] text-muted-foreground">R$ {halfHalf.secondFlavor.price.toFixed(2)}</p>
-                        </>
-                      ) : (
-                        <>
-                          <span className="text-lg">❓</span>
-                          <p className="text-xs text-muted-foreground mt-1">Escolha o 2º sabor</p>
-                        </>
-                      )}
-                    </div>
-                  </>
-                )}
-              </div>
+               {showPizzas && pizzaSizes.length > 0 && (
+                 <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide animate-in slide-in-from-left-2 duration-200">
+                   <div className="flex items-center gap-1.5 mr-2 py-1 px-3 bg-primary/10 rounded-full">
+                     <Pizza className="h-3.5 w-3.5 text-primary" />
+                     <span className="text-[10px] font-bold uppercase text-primary">Tamanho</span>
+                   </div>
+                   {pizzaSizes.map((size) => (
+                     <Button
+                       key={size.id}
+                       variant={selectedPizzaSize === size.id ? "default" : "outline"}
+                       size="sm"
+                       className="shrink-0 rounded-full h-7 text-xs"
+                       onClick={() => { setSelectedPizzaSize(size.id); setHalfHalf(null); }}
+                     >
+                       {size.name}
+                       {size.max_flavors >= 2 && <span className="ml-1 text-[10px] opacity-70">½+½</span>}
+                     </Button>
+                   ))}
+                 </div>
+               )}
+ 
+               {/* Half-and-half selection panel */}
+               {halfHalf && (
+                 <div className="rounded-xl border-2 border-primary bg-primary/5 p-4 space-y-3 animate-in fade-in slide-in-from-top-2 duration-200">
+                   <div className="flex items-center justify-between">
+                     <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+                       <Pizza className="h-4 w-4 text-primary" />
+                       Montando Pizza {currentSize?.name}
+                     </h3>
+                     <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setHalfHalf(null)}>
+                       <X className="h-4 w-4" />
+                     </Button>
+                   </div>
+ 
+                   {/* Selected flavors display */}
+                   <div className="flex items-center gap-2">
+                     <div className="flex-1 rounded-lg border bg-card p-2.5 text-center">
+                       <span className="text-lg">{halfHalf.firstFlavor.emoji || "🍕"}</span>
+                       <p className="text-xs font-medium truncate mt-1">{halfHalf.firstFlavor.name}</p>
+                       <p className="text-[10px] text-muted-foreground">R$ {halfHalf.firstFlavor.price.toFixed(2)}</p>
+                     </div>
+                     {canHalfHalf && (
+                       <>
+                         <span className="text-lg font-bold text-primary">+</span>
+                         <div className={`flex-1 rounded-lg border p-2.5 text-center ${halfHalf.secondFlavor ? "bg-card" : "bg-muted/50 border-dashed"}`}>
+                           {halfHalf.secondFlavor ? (
+                             <>
+                               <span className="text-lg">{halfHalf.secondFlavor.emoji || "🍕"}</span>
+                               <p className="text-xs font-medium truncate mt-1">{halfHalf.secondFlavor.name}</p>
+                               <p className="text-[10px] text-muted-foreground">R$ {halfHalf.secondFlavor.price.toFixed(2)}</p>
+                             </>
+                           ) : (
+                             <>
+                               <span className="text-lg">❓</span>
+                               <p className="text-xs text-muted-foreground mt-1">Escolha o 2º sabor</p>
+                             </>
+                           )}
+                         </div>
+                       </>
+                     )}
+                   </div>
 
               {/* Borda selection */}
               {(() => {
