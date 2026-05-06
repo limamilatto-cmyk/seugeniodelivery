@@ -135,10 +135,10 @@ export function AdminLayout() {
                   <Link 
                     to={`/${store.slug}`} 
                     target="_blank"
-                   aria-label="PDV"
-                   title="PDV"
+                   aria-label="Cardápio"
+                   title="Cardápio"
                   >
-                    <span className="hidden xs:inline">CARDÁPIO</span>
+                    <span>Cardápio</span>
                   </Link>
                 </Button>
               )}
