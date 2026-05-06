@@ -50,6 +50,7 @@ export default function ConfiguracoesPage() {
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savingTheme, setSavingTheme] = useState(false);
+  const [savingPush, setSavingPush] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const bannerInputRef = useRef<HTMLInputElement>(null);
   const [menuLayout, setMenuLayout] = useState<string>((store as any)?.menu_layout || "grid");
@@ -81,6 +82,8 @@ export default function ConfiguracoesPage() {
   const [facebook, setFacebook] = useState("");
   const [instagram, setInstagram] = useState("");
   const [slugAvailable, setSlugAvailable] = useState<boolean | null>(true);
+  const [fcmKey, setFcmKey] = useState((store as any)?.fcm_server_key || "");
+  const [fcmConfig, setFcmConfig] = useState((store as any)?.fcm_config || "");
 
   // Sync form when store changes
   useEffect(() => {
@@ -106,6 +109,8 @@ export default function ConfiguracoesPage() {
       setMenuButtonStyle((store as any).menu_button_style || "filled");
       setMenuBgImage((store as any).menu_bg_image || null);
       setMenuCustomColor((store as any).menu_custom_color || "#e53e3e");
+      setFcmKey((store as any).fcm_server_key || "");
+      setFcmConfig((store as any).fcm_config || "");
     }
   }, [store]);
 
@@ -243,6 +248,25 @@ export default function ConfiguracoesPage() {
       toast({ title: "Foto de capa removida!" });
     }
     setUploading(false);
+  };
+
+  const handleSavePushConfig = async () => {
+    if (!store) return;
+    setSavingPush(true);
+    const { error } = await supabase
+      .from("stores")
+      .update({ 
+        fcm_server_key: fcmKey,
+        fcm_config: fcmConfig
+      } as any)
+      .eq("id", store.id);
+
+    if (error) {
+      toast({ title: "Erro ao salvar", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Configurações de Push salvas!", description: "Sua chave FCM foi atualizada com segurança." });
+    }
+    setSavingPush(false);
   };
 
   const handleSave = async () => {
@@ -423,6 +447,12 @@ export default function ConfiguracoesPage() {
               className="rounded-lg data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-md px-6 py-2.5 text-sm font-semibold transition-all border border-transparent data-[state=active]:border-[#e5e7eb]"
             >
               Temas
+            </TabsTrigger>
+            <TabsTrigger
+              value="notificacoes"
+              className="rounded-lg data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-md px-6 py-2.5 text-sm font-semibold transition-all border border-transparent data-[state=active]:border-[#e5e7eb]"
+            >
+              Notificações (FCM)
             </TabsTrigger>
           </TabsList>
         </div>
@@ -1219,6 +1249,54 @@ export default function ConfiguracoesPage() {
               {savingTheme ? "Salvando..." : "Salvar Tema"}
             </Button>
           </div>
+        </TabsContent>
+
+        <TabsContent value="notificacoes" className="space-y-6 pt-4 animate-in fade-in duration-300">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Bell className="h-5 w-5 text-primary" />
+                Configuração Firebase (FCM)
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <p className="text-sm text-muted-foreground">
+                Para enviar notificações push reais, você precisa configurar sua Server Key do Firebase Cloud Messaging.
+              </p>
+              
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="fcmKey">FCM Server Key (Legacy)</Label>
+                  <Input 
+                    id="fcmKey"
+                    type="password"
+                    value={fcmKey}
+                    onChange={(e) => setFcmKey(e.target.value)}
+                    placeholder="AAAA..."
+                  />
+                  <p className="text-[10px] text-muted-foreground">Encontrado no console do Firebase &gt; Configurações do Projeto &gt; Cloud Messaging</p>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="fcmConfig">Firebase Config (JSON ou v1 Key)</Label>
+                  <Input 
+                    id="fcmConfig"
+                    type="password"
+                    value={fcmConfig}
+                    onChange={(e) => setFcmConfig(e.target.value)}
+                    placeholder='{"type": "service_account", ...}'
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end pt-4">
+                <Button onClick={handleSavePushConfig} disabled={savingPush}>
+                  {savingPush ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Shield className="mr-2 h-4 w-4" />}
+                  Salvar Chaves de Segurança
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
         </TabsContent>
 
       </Tabs>

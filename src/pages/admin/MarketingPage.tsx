@@ -139,7 +139,7 @@ export default function MarketingPage() {
           title: notifForm.title,
           body: notifForm.message,
           target_audience: 'test',
-          store_id: notifForm.targetStoreId || 'default'
+          store_id: notifForm.targetStoreId === "default" ? (storeSettings as any).id : notifForm.targetStoreId
         }
       });
 
