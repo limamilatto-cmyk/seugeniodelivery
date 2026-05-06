@@ -66,8 +66,8 @@ const ORIGIN_LABELS: Record<string, string> = {
   whatsapp: "WhatsApp",
 };
 
-export default function PedidosPage() {
-  const { store } = useOutletContext<{ store: CurrentStore }>();
+ export default function PedidosPage() {
+   const { store, refetch } = useOutletContext<{ store: CurrentStore; refetch: () => Promise<void> }>();
   const { toast } = useToast();
   const printer = useThermalPrinter();
   const [orders, setOrders] = useState<StoreOrder[]>([]);
@@ -540,10 +540,9 @@ export default function PedidosPage() {
                if (!store?.auto_print && !printer.connected) {
                  await printer.connect();
                }
-               const newVal = !store?.auto_print;
-               await supabase.from("stores").update({ auto_print: newVal } as any).eq("id", store.id);
-               const { refetch } = useOutletContext<{ store: CurrentStore; refetch: () => Promise<void> }>();
-               await refetch();
+                const newVal = !store?.auto_print;
+                await supabase.from("stores").update({ auto_print: newVal } as any).eq("id", store.id);
+                await refetch();
              }}
           >
             <Printer className="h-4 w-4" />
