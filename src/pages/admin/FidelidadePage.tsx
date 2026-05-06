@@ -19,8 +19,10 @@ export default function FidelidadePage() {
   const [redeemQty, setRedeemQty] = useState(0);
   const [configForm, setConfigForm] = useState(loyaltyConfig);
 
-  const totalPoints = loyaltyCustomers.reduce((sum, c) => sum + c.points, 0);
-  const totalCustomers = loyaltyCustomers.length;
+  // Filter and sort to show top customers
+  const topCustomers = [...loyaltyCustomers]
+    .sort((a, b) => b.totalOrders - a.totalOrders)
+    .slice(0, 10);
 
   const handleSaveConfig = () => {
     updateLoyaltyConfig(configForm);
@@ -80,31 +82,13 @@ export default function FidelidadePage() {
         </Dialog>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-4">
-        <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">Status</CardTitle></CardHeader>
-          <CardContent>
-            <Badge variant={loyaltyConfig.active ? "default" : "secondary"} className="text-base">
-              {loyaltyConfig.active ? "✅ Ativo" : "⏸️ Inativo"}
-            </Badge>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">Clientes</CardTitle></CardHeader>
-          <CardContent><div className="text-2xl font-bold font-display">{totalCustomers}</div></CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">Total de Pontos</CardTitle></CardHeader>
-          <CardContent><div className="text-2xl font-bold font-display text-primary">{totalPoints.toLocaleString("pt-BR")}</div></CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">Regra</CardTitle></CardHeader>
-          <CardContent><div className="text-sm font-medium">{loyaltyConfig.pointsPerReal}pt/R$1 • {loyaltyConfig.redeemPointsMin}pts = R${loyaltyConfig.redeemValue}</div></CardContent>
-        </Card>
-      </div>
-
       <Card>
-        <CardHeader><CardTitle className="font-display">Clientes Fidelidade</CardTitle></CardHeader>
+        <CardHeader>
+          <CardTitle className="font-display flex items-center gap-2">
+            <Heart className="h-5 w-5 text-red-500 fill-red-500" />
+            Top Clientes que mais compram
+          </CardTitle>
+        </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
@@ -119,7 +103,7 @@ export default function FidelidadePage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {loyaltyCustomers.map((customer) => (
+              {topCustomers.map((customer) => (
                 <TableRow key={customer.id}>
                   <TableCell className="font-medium">{customer.name}</TableCell>
                   <TableCell className="text-muted-foreground">{customer.phone}</TableCell>
