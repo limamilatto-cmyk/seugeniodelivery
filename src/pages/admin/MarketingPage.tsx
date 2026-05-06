@@ -15,6 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 import type { BannerPosition, CouponType } from "@/types/delivery";
 import { COUPON_TYPE_LABELS } from "@/types/delivery";
 import { QRCodeSVG } from "qrcode.react";
+import { supabase } from "@/integrations/supabase/client";
 import { Switch as UISwitch } from "@/components/ui/switch";
 
 export default function MarketingPage() {
@@ -114,15 +115,36 @@ export default function MarketingPage() {
 
     setIsTestingPush(true);
     try {
-      // Simulating real push API call
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      const { data, error } = await supabase.functions.invoke('send-push-notification', {
+        body: {
+          title: notifForm.title,
+          body: notifForm.message,
+          target_audience: 'test',
+          store_id: 'default' // Em produção seria o ID real da store
+        }
+      });
+
+      if (error) throw error;
+
+      if (data?.error) {
+        toast({ 
+          title: "Configuração pendente", 
+          description: data.error, 
+          variant: "destructive" 
+        });
+        return;
+      }
       
       toast({ 
         title: "Teste enviado!", 
-        description: "A notificação de teste foi enviada com sucesso para o seu dispositivo." 
+        description: data.success ? "A notificação foi enviada via Firebase." : (data.message || "Solicitação enviada.") 
       });
-    } catch (error) {
-      toast({ title: "Erro ao enviar teste", description: "Não foi possível enviar a notificação. Verifique sua conexão.", variant: "destructive" });
+    } catch (error: any) {
+      toast({ 
+        title: "Erro no envio", 
+        description: error.message || "Não foi possível conectar ao serviço de push.", 
+        variant: "destructive" 
+      });
     } finally {
       setIsTestingPush(false);
     }

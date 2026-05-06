@@ -340,6 +340,42 @@ export type Database = {
         }
         Relationships: []
       }
+      push_notifications_history: {
+        Row: {
+          body: string
+          created_at: string | null
+          error_message: string | null
+          id: string
+          sent_count: number | null
+          status: string | null
+          store_id: string
+          target_audience: string | null
+          title: string
+        }
+        Insert: {
+          body: string
+          created_at?: string | null
+          error_message?: string | null
+          id?: string
+          sent_count?: number | null
+          status?: string | null
+          store_id: string
+          target_audience?: string | null
+          title: string
+        }
+        Update: {
+          body?: string
+          created_at?: string | null
+          error_message?: string | null
+          id?: string
+          sent_count?: number | null
+          status?: string | null
+          store_id?: string
+          target_audience?: string | null
+          title?: string
+        }
+        Relationships: []
+      }
       push_subscriptions: {
         Row: {
           auth: string
@@ -367,6 +403,36 @@ export type Database = {
           p256dh?: string
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      push_tokens: {
+        Row: {
+          created_at: string | null
+          device_info: Json | null
+          id: string
+          platform: string | null
+          token: string
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          device_info?: Json | null
+          id?: string
+          platform?: string | null
+          token: string
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          device_info?: Json | null
+          id?: string
+          platform?: string | null
+          token?: string
+          updated_at?: string | null
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -1240,6 +1306,8 @@ export type Database = {
           delivery_active: boolean
           description: string | null
           estimated_prep_time: string | null
+          fcm_config: Json | null
+          fcm_server_key: string | null
           id: string
           is_active: boolean
           logo_url: string | null
@@ -1276,6 +1344,8 @@ export type Database = {
           delivery_active?: boolean
           description?: string | null
           estimated_prep_time?: string | null
+          fcm_config?: Json | null
+          fcm_server_key?: string | null
           id?: string
           is_active?: boolean
           logo_url?: string | null
@@ -1312,6 +1382,8 @@ export type Database = {
           delivery_active?: boolean
           description?: string | null
           estimated_prep_time?: string | null
+          fcm_config?: Json | null
+          fcm_server_key?: string | null
           id?: string
           is_active?: boolean
           logo_url?: string | null
