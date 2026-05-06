@@ -82,11 +82,12 @@ const PAYMENT_OPTIONS = [
   { id: "debito" as const, name: "Débito", icon: "💳" },
 ];
 
- interface PDVCategory {
-   id: string;
-   name: string;
-   allow_half: boolean;
- }
+  interface PDVCategory {
+    id: string;
+    name: string;
+    allow_half: boolean;
+    emoji: string | null;
+  }
  
  export default function PDVPage() {
    const { store } = useOutletContext<{ store: CurrentStore | null }>();
@@ -187,12 +188,12 @@ const PAYMENT_OPTIONS = [
     const fetchAll = async () => {
       setLoadingProducts(true);
 
-      const { data: catsData } = await supabase
-        .from("store_categories")
-        .select("id, name, allow_half, sort_order")
-        .eq("store_id", store.id)
-        .eq("is_active", true)
-        .order("sort_order");
+       const { data: catsData } = await supabase
+         .from("store_categories")
+         .select("id, name, allow_half, emoji, sort_order")
+         .eq("store_id", store.id)
+         .eq("is_active", true)
+         .order("sort_order");
 
       const categoriesData = (catsData || []) as PDVCategory[];
       setCategoriesList(categoriesData);
@@ -556,29 +557,40 @@ const PAYMENT_OPTIONS = [
           </div>
 
           {/* Categories list */}
-          <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
-            {categories.map((catName) => (
-              <Button
-                key={catName}
-                variant={selectedCategory === catName ? "default" : "outline"}
-                size="sm"
-                className="shrink-0 rounded-full h-8"
-                onClick={() => {
-                  setSelectedCategory(catName);
-                  setHalfHalf(null);
-                  // If category allows half (pizza-like), show pizza UI
-                  const catInfo = categoriesList.find(c => c.name === catName);
-                  if (catInfo?.allow_half) {
-                    setShowPizzas(true);
-                  } else {
-                    setShowPizzas(false);
-                  }
-                }}
-              >
-                {catName === "Todos" ? "🍽️ Todos" : catName}
-              </Button>
-            ))}
-          </div>
+           <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+             <Button
+               variant={selectedCategory === "Todos" ? "default" : "outline"}
+               size="sm"
+               className="shrink-0 rounded-full h-9 px-4 gap-2"
+               onClick={() => {
+                 setSelectedCategory("Todos");
+                 setHalfHalf(null);
+                 setShowPizzas(false);
+               }}
+             >
+               🍽️ Todos
+             </Button>
+             {categoriesList.map((cat) => (
+               <Button
+                 key={cat.id}
+                 variant={selectedCategory === cat.name ? "default" : "outline"}
+                 size="sm"
+                 className="shrink-0 rounded-full h-9 px-4 gap-2"
+                 onClick={() => {
+                   setSelectedCategory(cat.name);
+                   setHalfHalf(null);
+                   if (cat.allow_half) {
+                     setShowPizzas(true);
+                   } else {
+                     setShowPizzas(false);
+                   }
+                 }}
+               >
+                 <span>{cat.emoji || "🍽️"}</span>
+                 {cat.name}
+               </Button>
+             ))}
+           </div>
 
           {/* Pizza Sizes (only if showing pizzas) */}
           {showPizzas && pizzaSizes.length > 0 && (
