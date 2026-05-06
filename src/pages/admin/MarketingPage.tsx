@@ -115,7 +115,13 @@ export default function MarketingPage() {
   const handleAddNotif = () => {
     if (!notifForm.title || !notifForm.message) { toast({ title: "Preencha título e mensagem", variant: "destructive" }); return; }
     addNotification(notifForm);
-    setNotifForm({ title: "", message: "", targetAudience: "todos", channel: "whatsapp" });
+    setNotifForm({ 
+      title: "", 
+      message: "", 
+      targetAudience: "todos", 
+      channel: "push",
+      targetStoreId: "default"
+    });
     setNotifOpen(false);
     toast({ title: "Notificação criada como rascunho!" });
   };
