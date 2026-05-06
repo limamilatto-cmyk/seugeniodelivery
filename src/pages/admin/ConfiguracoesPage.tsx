@@ -483,12 +483,17 @@ export default function ConfiguracoesPage() {
               Temas
             </TabsTrigger>
              <TabsTrigger
-               value="notificacoes"
-               className="rounded-lg data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-md px-6 py-2.5 text-sm font-semibold transition-all border border-transparent data-[state=active]:border-[#e5e7eb]"
-             >
-               Notificações (FCM)
-             </TabsTrigger>
-
+                value="notificacoes"
+                className="rounded-lg data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-md px-6 py-2.5 text-sm font-semibold transition-all border border-transparent data-[state=active]:border-[#e5e7eb]"
+              >
+                Notificações (FCM)
+              </TabsTrigger>
+              <TabsTrigger
+                value="impressao"
+                className="rounded-lg data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-md px-6 py-2.5 text-sm font-semibold transition-all border border-transparent data-[state=active]:border-[#e5e7eb]"
+              >
+                Impressão
+              </TabsTrigger>
           </TabsList>
         </div>
 
@@ -1332,6 +1337,142 @@ export default function ConfiguracoesPage() {
               </div>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="impressao" className="space-y-6 pt-4 animate-in fade-in duration-300">
+          <div className="grid gap-6 md:grid-cols-2">
+            <Card className="border-2 transition-all">
+              <CardHeader className="pb-3">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="font-display flex items-center gap-2">
+                    <Printer className="h-5 w-5 text-primary" />
+                    Impressora Térmica (USB)
+                  </CardTitle>
+                  {printer.connected && (
+                    <div className="flex items-center gap-1.5 rounded-full bg-green-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-green-700">
+                      <CheckCircle2 className="h-3 w-3" />
+                      Conectado
+                    </div>
+                  )}
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <p className="text-sm text-muted-foreground">
+                  Conecte sua impressora térmica diretamente via USB para impressão rápida de pedidos.
+                </p>
+                
+                <div className="rounded-xl border bg-muted/30 p-4">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium">Status da Conexão</p>
+                      <p className="text-xs text-muted-foreground">
+                        {printer.connected ? `Conectado a: ${printer.printerInfo?.name}` : "Nenhuma impressora selecionada"}
+                      </p>
+                    </div>
+                    {printer.connected ? (
+                      <Button variant="outline" size="sm" onClick={printer.disconnect} className="text-destructive hover:bg-destructive/5 hover:text-destructive">
+                        <Unplug className="mr-2 h-4 w-4" />
+                        Desconectar
+                      </Button>
+                    ) : (
+                      <Button onClick={printer.connect} disabled={printer.connecting} className="bg-primary hover:bg-primary/90">
+                        {printer.connecting ? (
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        ) : (
+                          <Printer className="mr-2 h-4 w-4" />
+                        )}
+                        Conectar USB
+                      </Button>
+                    )}
+                  </div>
+
+                  {printer.connected && printer.printerInfo?.name !== "Driver do Sistema" && (
+                    <div className="space-y-3 pt-3 border-t">
+                      <div className="flex items-center justify-between">
+                        <Label className="text-xs font-bold uppercase text-muted-foreground">Velocidade (Baud Rate)</Label>
+                        <Select 
+                          value={printer.baudRate.toString()} 
+                          onValueChange={(v) => printer.changeBaudRate(parseInt(v))}
+                        >
+                          <SelectTrigger className="h-8 w-[100px] text-xs">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="9600">9600</SelectItem>
+                            <SelectItem value="19200">19200</SelectItem>
+                            <SelectItem value="38400">38400</SelectItem>
+                            <SelectItem value="115200">115200</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <Button variant="outline" size="sm" className="w-full text-xs" onClick={printer.printTest}>
+                        <RefreshCw className="mr-2 h-3 w-3" />
+                        Imprimir Página de Teste
+                      </Button>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-between p-3 rounded-lg border bg-blue-50/50 border-blue-100">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-100 text-blue-600">
+                      <Monitor className="h-4 w-4" />
+                    </div>
+                    <div className="space-y-0.5">
+                      <p className="text-sm font-medium">Usar Driver do Sistema</p>
+                      <p className="text-[10px] text-muted-foreground">Recomendado se o USB direto não funcionar</p>
+                    </div>
+                  </div>
+                  <Button variant="outline" size="sm" onClick={printer.connectSystemDriver} className="text-xs">
+                    Ativar
+                  </Button>
+                </div>
+
+                {printer.error && (
+                  <div className="rounded-lg bg-destructive/10 p-3 text-xs text-destructive border border-destructive/20">
+                    <p className="font-bold mb-1 flex items-center gap-1">
+                      <Shield className="h-3 w-3" /> Erro de Conexão
+                    </p>
+                    {printer.error}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="font-display flex items-center gap-2">
+                  <Settings className="h-5 w-5 text-primary" />
+                  Preferências de Impressão
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="flex items-center justify-between p-4 rounded-xl border bg-muted/5">
+                  <div className="space-y-0.5">
+                    <Label className="text-base font-medium">Impressão Automática</Label>
+                    <p className="text-sm text-muted-foreground">Imprimir cupom automaticamente ao receber novo pedido</p>
+                  </div>
+                  <Switch 
+                    checked={printer.autoPrint} 
+                    onCheckedChange={printer.toggleAutoPrint}
+                    className="data-[state=checked]:bg-[#00a884]"
+                  />
+                </div>
+
+                <div className="rounded-xl border border-amber-100 bg-amber-50 p-4">
+                  <div className="flex gap-3">
+                    <HelpCircle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                      <p className="text-sm font-bold text-amber-900">Dica de Configuração</p>
+                      <p className="text-xs text-amber-800 leading-relaxed">
+                        Se sua impressora estiver conectada mas imprimir caracteres estranhos, tente alterar o <b>Baud Rate</b> para 9600 ou 115200. Se o botão "Conectar USB" não abrir a lista de dispositivos, certifique-se de estar usando o <b>Google Chrome</b> ou <b>Edge</b>.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         </TabsContent>
 
       </Tabs>
