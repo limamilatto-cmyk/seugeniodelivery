@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
- import { ShoppingBag, Plus, Minus, Search, Trash2, User, Phone, Check, PackageOpen, Maximize, Minimize, Pizza, X, MapPin, Truck, Utensils } from "lucide-react";
+  import { ShoppingBag, Plus, Minus, Search, Trash2, User, Phone, Check, PackageOpen, Maximize, Minimize, Pizza, X, MapPin, Truck, Utensils, CreditCard, QrCode, Banknote, History, UserPlus, Printer } from "lucide-react";
  import { LunchSelectionPanel } from "@/components/pdv/LunchSelectionPanel";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -114,7 +114,8 @@ const PAYMENT_OPTIONS = [
   const [selectedZoneId, setSelectedZoneId] = useState<string | null>(null);
   const [orderCompleted, setOrderCompleted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [isFullscreen, setIsFullscreen] = useState(false);
+   const [isFullscreen, setIsFullscreen] = useState(false);
+   const [activeTab, setActiveTab] = useState<"venda" | "historico">("venda");
   const [showPizzas, setShowPizzas] = useState(false);
    const [selectedPizzaSize, setSelectedPizzaSize] = useState<string | null>(null);
    const [selectedLunch, setSelectedLunch] = useState<PDVProduct | null>(null);
@@ -535,20 +536,105 @@ const PAYMENT_OPTIONS = [
 
   finalizeSaleRef.current = finalizeSale;
 
-  return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="font-display text-3xl font-bold">Cardápio</h1>
-          <p className="text-muted-foreground">Ponto de venda rápido</p>
-        </div>
-        <Button variant="outline" size="sm" onClick={toggleFullscreen} className="gap-2">
-          {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
-          {isFullscreen ? "Sair" : "Tela Cheia"}
-        </Button>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-5">
+   return (
+     <div className="flex flex-col h-[calc(100vh-110px)] -m-6 bg-slate-50/50">
+       {/* Top Navigation Bar */}
+       <div className="flex items-center justify-between px-6 py-4 bg-white border-b shadow-sm shrink-0">
+         <div className="flex items-center gap-6">
+           <div className="flex flex-col">
+             <h1 className="font-display text-2xl font-bold text-slate-900 tracking-tight">PDV Digital</h1>
+             <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
+               <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+               Sistema Operante
+             </div>
+           </div>
+ 
+           <div className="flex items-center bg-slate-100 p-1 rounded-xl">
+             <button
+               onClick={() => setActiveTab("venda")}
+               className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
+                 activeTab === "venda"
+                   ? "bg-white text-primary shadow-sm"
+                   : "text-slate-500 hover:text-slate-700"
+               }`}
+             >
+               <ShoppingBag className="h-4 w-4" />
+               Venda
+             </button>
+             <button
+               onClick={() => setActiveTab("historico")}
+               className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
+                 activeTab === "historico"
+                   ? "bg-white text-primary shadow-sm"
+                   : "text-slate-500 hover:text-slate-700"
+               }`}
+             >
+               <History className="h-4 w-4" />
+               Últimos Pedidos
+             </button>
+           </div>
+         </div>
+ 
+         <div className="flex items-center gap-3">
+           <div className="relative group">
+             <div className="absolute inset-y-0 left-3 flex items-center pointer-events-none">
+               <Search className="h-4 w-4 text-slate-400 group-focus-within:text-primary transition-colors" />
+             </div>
+             <Input
+               placeholder="Buscar produtos (F3)..."
+               className="pl-10 w-64 h-10 bg-slate-100 border-none rounded-xl focus-visible:ring-2 focus-visible:ring-primary/20 transition-all"
+               value={search}
+               onChange={(e) => setSearch(e.target.value)}
+             />
+           </div>
+ 
+           <Button variant="outline" size="icon" onClick={toggleFullscreen} className="rounded-xl h-10 w-10 border-slate-200">
+             {isFullscreen ? <Minimize className="h-5 w-5" /> : <Maximize className="h-5 w-5" />}
+           </Button>
+         </div>
+       </div>
+ 
+       <div className="flex flex-1 overflow-hidden">
+         {/* Main Content Area */}
+         <div className="flex-1 flex flex-col overflow-hidden px-6 py-4 space-y-4">
+           {/* Categories Horizontal Scroll */}
+           <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide shrink-0">
+             <Button
+               variant={selectedCategory === "Todos" ? "default" : "outline"}
+               className={`shrink-0 rounded-xl h-12 px-6 gap-2 border-none shadow-sm font-bold transition-all ${
+                 selectedCategory === "Todos" ? "bg-primary text-white scale-105" : "bg-white text-slate-600 hover:bg-slate-50"
+               }`}
+               onClick={() => {
+                 setSelectedCategory("Todos");
+                 setHalfHalf(null);
+                 setShowPizzas(false);
+               }}
+             >
+               <Utensils className="h-4 w-4" />
+               Todos
+             </Button>
+             {categoriesList.map((cat) => (
+               <Button
+                 key={cat.id}
+                 variant={selectedCategory === cat.name ? "default" : "outline"}
+                 className={`shrink-0 rounded-xl h-12 px-6 gap-2 border-none shadow-sm font-bold transition-all ${
+                   selectedCategory === cat.name ? "bg-primary text-white scale-105" : "bg-white text-slate-600 hover:bg-slate-50"
+                 }`}
+                 onClick={() => {
+                   setSelectedCategory(cat.name);
+                   setHalfHalf(null);
+                   if (cat.allow_half) {
+                     setShowPizzas(true);
+                   } else {
+                     setShowPizzas(false);
+                   }
+                 }}
+               >
+                 <span className="text-xl">{cat.emoji || "🍽️"}</span>
+                 {cat.name}
+               </Button>
+             ))}
+           </div>
         {/* Products - 3 cols */}
         <div className="lg:col-span-3 space-y-4">
           <div className="relative">
