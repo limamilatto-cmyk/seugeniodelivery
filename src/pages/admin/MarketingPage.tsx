@@ -39,7 +39,9 @@ export default function MarketingPage() {
     storeSettings
   } = usePhase4();
 
-  const storeUrl = `https://pedir.delivery/${storeSettings.slug || "sua-loja"}`;
+  const storeUrl = typeof window !== 'undefined' 
+    ? `${window.location.origin}/${storeSettings.slug || ""}`
+    : `https://pedir.delivery/${storeSettings.slug || "sua-loja"}`;
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(storeUrl);
