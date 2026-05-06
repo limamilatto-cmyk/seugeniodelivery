@@ -22,6 +22,8 @@ export default function MarketingPage() {
   const [qrLogo, setQrLogo] = useState<string | null>(null);
   const [logoPosition, setLogoPosition] = useState<"center" | "top" | "left" | "right">("center");
   const [isTestingPush, setIsTestingPush] = useState(false);
+  const [pushLogs, setPushLogs] = useState<{timestamp: string, status: string, details: string}[]>([]);
+
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -154,11 +156,27 @@ export default function MarketingPage() {
         return;
       }
       
+      const logDetails = data.success 
+        ? "A notificação foi enviada via Firebase." 
+        : (data.message || "Solicitação enviada.");
+        
+      setPushLogs(prev => [{
+        timestamp: new Date().toLocaleTimeString(),
+        status: data.success ? "Sucesso" : "Aviso",
+        details: logDetails
+      }, ...prev].slice(0, 5));
+
       toast({ 
-        title: "Teste enviado!", 
-        description: data.success ? "A notificação foi enviada via Firebase." : (data.message || "Solicitação enviada.") 
+        title: data.success ? "Teste enviado!" : "Resultado do envio", 
+        description: logDetails
       });
     } catch (error: any) {
+      setPushLogs(prev => [{
+        timestamp: new Date().toLocaleTimeString(),
+        status: "Erro",
+        details: error.message || "Erro de conexão"
+      }, ...prev].slice(0, 5));
+
       toast({ 
         title: "Erro no envio", 
         description: error.message || "Não foi possível conectar ao serviço de push.", 
@@ -344,6 +362,22 @@ export default function MarketingPage() {
                   {isTestingPush ? <Loader2 className="h-4 w-4 animate-spin" /> : "Testar no meu celular"}
                 </Button>
               </div>
+
+              {pushLogs.length > 0 && (
+                <div className="mt-4 p-4 bg-slate-50 rounded-lg border border-slate-200 space-y-2">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">Logs de Envio</h4>
+                  {pushLogs.map((log, i) => (
+                    <div key={i} className="text-[11px] flex items-start gap-2 border-b border-slate-100 pb-1 last:border-0">
+                      <span className="text-slate-400 font-mono">{log.timestamp}</span>
+                      <span className={`font-bold ${
+                        log.status === "Sucesso" ? "text-green-600" : 
+                        log.status === "Erro" ? "text-red-600" : "text-amber-600"
+                      }`}>{log.status}:</span>
+                      <span className="text-slate-600 italic">{log.details}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </TabsContent>
