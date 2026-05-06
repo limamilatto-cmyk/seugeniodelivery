@@ -893,8 +893,9 @@ const PAYMENT_OPTIONS = [
           )}
         </div>
 
-        {/* Cart - 2 cols */}
-        <div className="lg:col-span-2 space-y-4">
+         {/* Sidebar: Cart & Customer Info */}
+         <div className="w-[400px] border-l bg-white flex flex-col overflow-hidden shrink-0">
+           <div className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar">
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="font-display flex items-center gap-2 text-lg">
