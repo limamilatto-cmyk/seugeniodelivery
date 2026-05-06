@@ -517,62 +517,51 @@ const PAYMENT_OPTIONS = [
             <Input placeholder="Buscar produto..." className="pl-10" value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
 
-          {/* Toggle between regular products and pizzas */}
-          {pizzaProducts.length > 0 && (
-            <div className="flex gap-2">
+          {/* Categories list */}
+          <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
+            {categories.map((catName) => (
               <Button
-                variant={!showPizzas ? "default" : "outline"}
+                key={catName}
+                variant={selectedCategory === catName ? "default" : "outline"}
                 size="sm"
-                className="rounded-full gap-1.5"
-                onClick={() => { setShowPizzas(false); setHalfHalf(null); }}
+                className="shrink-0 rounded-full h-8"
+                onClick={() => {
+                  setSelectedCategory(catName);
+                  setHalfHalf(null);
+                  // If category allows half (pizza-like), show pizza UI
+                  const catInfo = categoriesList.find(c => c.name === catName);
+                  if (catInfo?.allow_half) {
+                    setShowPizzas(true);
+                  } else {
+                    setShowPizzas(false);
+                  }
+                }}
               >
-                🍽️ Produtos
+                {catName === "Todos" ? "🍽️ Todos" : catName}
               </Button>
-              <Button
-                variant={showPizzas ? "default" : "outline"}
-                size="sm"
-                className="rounded-full gap-1.5"
-                onClick={() => setShowPizzas(true)}
-              >
-                <Pizza className="h-4 w-4" /> Pizzas
-              </Button>
-            </div>
-          )}
+            ))}
+          </div>
 
-          {/* Category / Size filters */}
-          {showPizzas ? (
-            pizzaSizes.length > 0 && (
-              <div className="flex gap-2 overflow-x-auto pb-1">
-                {pizzaSizes.map((size) => (
-                  <Button
-                    key={size.id}
-                    variant={selectedPizzaSize === size.id ? "default" : "outline"}
-                    size="sm"
-                    className="shrink-0 rounded-full"
-                    onClick={() => { setSelectedPizzaSize(size.id); setHalfHalf(null); }}
-                  >
-                    {size.name}
-                    {size.max_flavors >= 2 && <span className="ml-1 text-[10px] opacity-70">½+½</span>}
-                  </Button>
-                ))}
+          {/* Pizza Sizes (only if showing pizzas) */}
+          {showPizzas && pizzaSizes.length > 0 && (
+            <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide animate-in slide-in-from-left-2 duration-200">
+              <div className="flex items-center gap-1.5 mr-2 py-1 px-3 bg-primary/10 rounded-full">
+                <Pizza className="h-3.5 w-3.5 text-primary" />
+                <span className="text-[10px] font-bold uppercase text-primary">Tamanho</span>
               </div>
-            )
-          ) : (
-            categories.length > 1 && (
-              <div className="flex gap-2 overflow-x-auto pb-1">
-                {categories.map((cat) => (
-                  <Button
-                    key={cat}
-                    variant={selectedCategory === cat ? "default" : "outline"}
-                    size="sm"
-                    className="shrink-0 rounded-full"
-                    onClick={() => setSelectedCategory(cat)}
-                  >
-                    {cat}
-                  </Button>
-                ))}
-              </div>
-            )
+              {pizzaSizes.map((size) => (
+                <Button
+                  key={size.id}
+                  variant={selectedPizzaSize === size.id ? "default" : "outline"}
+                  size="sm"
+                  className="shrink-0 rounded-full h-7 text-xs"
+                  onClick={() => { setSelectedPizzaSize(size.id); setHalfHalf(null); }}
+                >
+                  {size.name}
+                  {size.max_flavors >= 2 && <span className="ml-1 text-[10px] opacity-70">½+½</span>}
+                </Button>
+              ))}
+            </div>
           )}
 
           {/* Half-and-half selection panel */}
