@@ -22,8 +22,6 @@ export default function MarketingPage() {
   const [qrLogo, setQrLogo] = useState<string | null>(null);
   const [logoPosition, setLogoPosition] = useState<"center" | "top" | "left" | "right">("center");
   const [isTestingPush, setIsTestingPush] = useState(false);
-  const [pushEnabled, setPushEnabled] = useState(true);
-
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -36,12 +34,22 @@ export default function MarketingPage() {
     }
   };
 
+  const phase4 = usePhase4();
   const {
     banners, addBanner, updateBanner, removeBanner,
     notifications, addNotification, sendNotification, removeNotification,
     coupons, addCoupon, updateCoupon, removeCoupon, toggleCoupon,
-    storeSettings
-  } = usePhase4();
+    storeSettings, updateStoreSettings
+  } = phase4;
+
+  const pushEnabled = (storeSettings as any).pushNotificationsEnabled ?? true;
+  const setPushEnabled = (enabled: boolean) => {
+    updateStoreSettings({ ...storeSettings, pushNotificationsEnabled: enabled } as any);
+    toast({ 
+      title: enabled ? "Notificações ativadas" : "Notificações desativadas",
+      description: enabled ? "Seus clientes agora podem receber mensagens push." : "O envio de mensagens push foi suspenso."
+    });
+  };
 
   const storeUrl = storeSettings.slug 
     ? `https://seugeniodelivery.vercel.app/${storeSettings.slug}`
