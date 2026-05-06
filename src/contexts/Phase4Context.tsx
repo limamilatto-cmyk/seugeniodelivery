@@ -53,11 +53,7 @@ interface Phase4ContextType {
 
 const Phase4Context = createContext<Phase4ContextType | null>(null);
 
-const INITIAL_COUPONS: Coupon[] = [
-  { id: "cup-1", code: "PRIMEIRACOMPRA", type: "percentual", value: 10, minOrder: 30, maxUses: 100, usedCount: 23, validFrom: new Date(2025, 0, 1), validUntil: new Date(2026, 11, 31), active: true, description: "Desconto para novos clientes" },
-  { id: "cup-2", code: "FRETEGRATIS", type: "frete_gratis", value: 0, minOrder: 50, maxUses: 50, usedCount: 12, validFrom: new Date(2025, 0, 1), validUntil: new Date(2026, 5, 30), active: true, description: "Frete grátis em pedidos acima de R$50" },
-  { id: "cup-3", code: "DESC15", type: "valor_fixo", value: 15, minOrder: 60, maxUses: 30, usedCount: 30, validFrom: new Date(2025, 0, 1), validUntil: new Date(2025, 6, 1), active: false, description: "R$15 de desconto" },
-];
+const INITIAL_COUPONS: Coupon[] = [];
 
 const INITIAL_LOYALTY_CONFIG: LoyaltyConfig = {
   pointsPerReal: 1,
@@ -73,16 +69,9 @@ const INITIAL_LOYALTY_CUSTOMERS: LoyaltyCustomer[] = [
   { id: "lc-4", name: "Ana Costa", phone: "(11) 99999-4444", points: 80, totalSpent: 230, totalOrders: 4, lastOrder: new Date(Date.now() - 1209600000) },
 ];
 
-const INITIAL_BANNERS: Banner[] = [
-  { id: "ban-1", title: "🔥 Combo Família", description: "2 X-Burgers + Batata + 2 Refris por R$59,90", position: "topo", active: true, startDate: new Date(2025, 0, 1) },
-  { id: "ban-2", title: "🍕 Terça da Pizza", description: "Todas as pizzas com 20% de desconto", position: "cardapio", active: true, startDate: new Date(2025, 0, 1) },
-  { id: "ban-3", title: "Frete Grátis", description: "Pedidos acima de R$50 - Centro", position: "checkout", active: false, startDate: new Date(2025, 0, 1) },
-];
+const INITIAL_BANNERS: Banner[] = [];
 
-const INITIAL_NOTIFICATIONS: Notification[] = [
-  { id: "not-1", title: "Promoção de Terça!", message: "Pizzas com 20% OFF hoje! Peça agora 🍕", sentAt: new Date(Date.now() - 86400000), targetAudience: "todos", channel: "whatsapp", status: "enviada" },
-  { id: "not-2", title: "Novos sabores!", message: "Experimente nossos novos hambúrgueres artesanais 🍔", sentAt: new Date(Date.now() - 259200000), targetAudience: "clientes_ativos", channel: "push", status: "enviada" },
-];
+const INITIAL_NOTIFICATIONS: Notification[] = [];
 
 const today = new Date();
 const INITIAL_REVIEWS: Review[] = [
