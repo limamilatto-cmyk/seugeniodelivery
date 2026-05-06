@@ -37,11 +37,12 @@ import type { CurrentStore } from "@/hooks/useCurrentStore";
 
 interface Category {
   id: string;
-  name: string;
-  is_active: boolean;
-  sort_order: number;
-  allow_half: boolean;
-}
+   name: string;
+   is_active: boolean;
+   sort_order: number;
+   allow_half: boolean;
+   emoji: string | null;
+ }
 
 interface SortableCategoryItemProps {
   category: Category;
@@ -79,14 +80,17 @@ function SortableCategoryItem({ category, onEdit, onDelete, onToggle }: Sortable
           >
             <GripVertical className="h-5 w-5 text-muted-foreground/40 shrink-0" />
           </button>
-          <div className="flex-1 min-w-0">
-            <div className="font-medium truncate">
-              {category.name}
-              {category.allow_half && (
-                <span className="ml-2 inline-block text-[10px] font-semibold text-primary bg-primary/10 px-1.5 py-0.5 rounded-full">🍕 2 sabores</span>
-              )}
-            </div>
-          </div>
+           <div className="flex-1 min-w-0 flex items-center gap-3">
+             <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center text-xl shrink-0">
+               {category.emoji || "🍽️"}
+             </div>
+             <div className="font-medium truncate">
+               {category.name}
+               {category.allow_half && (
+                 <span className="ml-2 inline-block text-[10px] font-semibold text-primary bg-primary/10 px-1.5 py-0.5 rounded-full">🍕 2 sabores</span>
+               )}
+             </div>
+           </div>
           <Switch
             checked={category.is_active}
             onCheckedChange={() => onToggle(category)}
@@ -118,9 +122,10 @@ export default function CategoriasPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Category | null>(null);
 
-  const [formName, setFormName] = useState("");
-  const [formActive, setFormActive] = useState(true);
-  const [formAllowHalf, setFormAllowHalf] = useState(false);
+   const [formName, setFormName] = useState("");
+   const [formEmoji, setFormEmoji] = useState("🍽️");
+   const [formActive, setFormActive] = useState(true);
+   const [formAllowHalf, setFormAllowHalf] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const sensors = useSensors(
@@ -157,17 +162,19 @@ export default function CategoriasPage() {
 
   const openNew = () => {
     setEditing(null);
-    setFormName("");
-    setFormActive(true);
-    setFormAllowHalf(false);
+     setFormName("");
+     setFormEmoji("🍽️");
+     setFormActive(true);
+     setFormAllowHalf(false);
     setDialogOpen(true);
   };
 
   const openEdit = (c: Category) => {
     setEditing(c);
-    setFormName(c.name);
-    setFormActive(c.is_active);
-    setFormAllowHalf(c.allow_half);
+     setFormName(c.name);
+     setFormEmoji(c.emoji || "🍽️");
+     setFormActive(c.is_active);
+     setFormAllowHalf(c.allow_half);
     setDialogOpen(true);
   };
 
@@ -176,10 +183,10 @@ export default function CategoriasPage() {
     setSaving(true);
 
     if (editing) {
-      const { error } = await supabase
-        .from("store_categories")
-        .update({ name: formName.trim(), is_active: formActive, allow_half: formAllowHalf } as any)
-        .eq("id", editing.id);
+       const { error } = await supabase
+         .from("store_categories")
+         .update({ name: formName.trim(), emoji: formEmoji, is_active: formActive, allow_half: formAllowHalf } as any)
+         .eq("id", editing.id);
       if (error) {
         toast({ title: "Erro ao atualizar", description: error.message, variant: "destructive" });
       } else {
@@ -189,13 +196,14 @@ export default function CategoriasPage() {
       const nextOrder = categories.length > 0
         ? Math.max(...categories.map((c) => c.sort_order)) + 1
         : 0;
-      const { error } = await supabase.from("store_categories").insert([{
-        store_id: store.id,
-        name: formName.trim(),
-        is_active: formActive,
-        allow_half: formAllowHalf,
-        sort_order: nextOrder,
-      }] as any);
+       const { error } = await supabase.from("store_categories").insert([{
+         store_id: store.id,
+         name: formName.trim(),
+         emoji: formEmoji,
+         is_active: formActive,
+         allow_half: formAllowHalf,
+         sort_order: nextOrder,
+       }] as any);
       if (error) {
         toast({ title: "Erro ao criar", description: error.message, variant: "destructive" });
       } else {
@@ -278,15 +286,26 @@ export default function CategoriasPage() {
           <DialogHeader>
             <DialogTitle>{editing ? "Editar Categoria" : "Nova Categoria"}</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-1.5">
-              <Label className="font-semibold">Nome *</Label>
-              <Input
-                value={formName}
-                onChange={(e) => setFormName(e.target.value)}
-                placeholder="Ex: Pizzas, Bebidas, Sobremesas..."
-              />
-            </div>
+           <div className="space-y-4">
+             <div className="flex gap-3">
+               <div className="space-y-1.5 shrink-0">
+                 <Label className="font-semibold">Ícone</Label>
+                 <Input
+                   value={formEmoji}
+                   onChange={(e) => setFormEmoji(e.target.value)}
+                   className="w-16 text-center text-xl"
+                   placeholder="🍽️"
+                 />
+               </div>
+               <div className="space-y-1.5 flex-1">
+                 <Label className="font-semibold">Nome *</Label>
+                 <Input
+                   value={formName}
+                   onChange={(e) => setFormName(e.target.value)}
+                   placeholder="Ex: Pizzas, Bebidas, Sobremesas..."
+                 />
+               </div>
+             </div>
             <div className="flex items-center gap-3">
               <Switch checked={formActive} onCheckedChange={setFormActive} />
               <Label>Categoria ativa</Label>

@@ -491,6 +491,7 @@ export type Database = {
         Row: {
           allow_half: boolean
           created_at: string
+          emoji: string | null
           id: string
           is_active: boolean
           name: string
@@ -500,6 +501,7 @@ export type Database = {
         Insert: {
           allow_half?: boolean
           created_at?: string
+          emoji?: string | null
           id?: string
           is_active?: boolean
           name: string
@@ -509,6 +511,7 @@ export type Database = {
         Update: {
           allow_half?: boolean
           created_at?: string
+          emoji?: string | null
           id?: string
           is_active?: boolean
           name?: string
