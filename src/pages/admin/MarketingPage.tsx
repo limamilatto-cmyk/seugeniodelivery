@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Plus, Trash2, Send, Image, Bell, Megaphone, Tag, Percent, Truck, DollarSign, Calendar, Users, Eye, EyeOff, Copy, CheckCircle, Clock, TrendingUp, QrCode, Facebook, Share2, Smartphone, Search } from "lucide-react";
+import { Plus, Trash2, Send, Image, Bell, Megaphone, Tag, Percent, Truck, DollarSign, Calendar, Users, Eye, EyeOff, Copy, CheckCircle, Clock, TrendingUp, QrCode, Facebook, Share2, Smartphone, Search, ShoppingCart } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import type { BannerPosition, CouponType } from "@/types/delivery";
 import { COUPON_TYPE_LABELS } from "@/types/delivery";
@@ -18,6 +18,12 @@ import { QRCodeSVG } from "qrcode.react";
 import { Switch as UISwitch } from "@/components/ui/switch";
 
 export default function MarketingPage() {
+  const storeUrl = "https://pedir.delivery/sua-loja";
+
+  const handleCopyLink = () => {
+    navigator.clipboard.writeText(storeUrl);
+    toast({ title: "Link copiado!", description: storeUrl });
+  };
   const {
     banners, addBanner, updateBanner, removeBanner,
     notifications, addNotification, sendNotification, removeNotification,
