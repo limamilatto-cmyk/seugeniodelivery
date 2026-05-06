@@ -112,15 +112,15 @@ export function AdminLayout() {
               <div className="hidden items-center gap-2 sm:gap-4 lg:flex">
                 <PrinterStatus />
                 {store && (
-                  <div className="flex items-center gap-3 rounded-full bg-secondary/50 px-4 py-1.5 ring-1 ring-border/50 transition-all hover:bg-secondary">
+                  <div className="flex items-center gap-2 rounded-full bg-white px-3 py-1 ring-1 ring-border shadow-sm">
+                    <span className={`text-[11px] font-bold uppercase tracking-wider ${store.is_active ? "text-emerald-600" : "text-muted-foreground"}`}>
+                      {store.is_active ? "Online" : "Offline"}
+                    </span>
                     <Switch
                       checked={store.is_active}
                       onCheckedChange={toggleStoreActive}
-                      className="scale-90"
+                      className="scale-90 data-[state=checked]:bg-emerald-500"
                     />
-                    <span className={`text-xs font-bold uppercase tracking-wider ${store.is_active ? "text-emerald-600" : "text-muted-foreground"}`}>
-                      {store.is_active ? "Loja Online" : "Loja Offline"}
-                    </span>
                   </div>
                 )}
               </div>
