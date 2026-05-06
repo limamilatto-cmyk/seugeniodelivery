@@ -531,21 +531,24 @@ export default function PedidosPage() {
         <h1 className="font-display text-3xl font-bold">Pedidos</h1>
         <div className="flex items-center gap-2">
           <div
-            className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm cursor-pointer transition-colors ${
-              autoPrint && printer.connected
-                ? "border-primary bg-primary/10 text-primary"
-                : "border-border text-muted-foreground"
-            }`}
-            onClick={async () => {
-              if (!autoPrint && !printer.connected) {
-                await printer.connect();
-              }
-              setAutoPrint(!autoPrint);
-            }}
+             className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm cursor-pointer transition-colors ${
+               store?.auto_print && printer.connected
+                 ? "border-primary bg-primary/10 text-primary"
+                 : "border-border text-muted-foreground"
+             }`}
+             onClick={async () => {
+               if (!store?.auto_print && !printer.connected) {
+                 await printer.connect();
+               }
+               const newVal = !store?.auto_print;
+               await supabase.from("stores").update({ auto_print: newVal } as any).eq("id", store.id);
+               const { refetch } = useOutletContext<{ store: CurrentStore; refetch: () => Promise<void> }>();
+               await refetch();
+             }}
           >
             <Printer className="h-4 w-4" />
             <span className="hidden sm:inline">Auto-print</span>
-            <div className={`h-2 w-2 rounded-full ${autoPrint && printer.connected ? "bg-primary animate-pulse" : "bg-muted-foreground/30"}`} />
+             <div className={`h-2 w-2 rounded-full ${store?.auto_print && printer.connected ? "bg-primary animate-pulse" : "bg-muted-foreground/30"}`} />
           </div>
           <Button variant="outline" size="icon" onClick={fetchOrders}>
             <RefreshCw className="h-4 w-4" />
