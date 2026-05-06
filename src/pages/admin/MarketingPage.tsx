@@ -174,7 +174,7 @@ export default function MarketingPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start max-w-4xl">
-            <div className="flex flex-col items-center gap-4">
+            <div className="flex flex-col items-center gap-4 scale-90 md:scale-75 origin-top">
               <div className="relative w-[280px] h-[500px] bg-slate-100 rounded-[3rem] border-[8px] border-slate-800 shadow-2xl overflow-hidden flex flex-col items-center justify-center p-6 text-center">
                 <div className="absolute top-0 w-32 h-6 bg-slate-800 rounded-b-2xl" />
                 <div className="bg-white rounded-2xl shadow-lg p-6 flex flex-col items-center gap-4 border border-slate-200">
@@ -193,7 +193,7 @@ export default function MarketingPage() {
               </div>
             </div>
 
-            <div className="flex flex-col items-center gap-4">
+            <div className="flex flex-col items-center gap-4 scale-90 md:scale-75 origin-top">
               <div className="relative w-[280px] h-[500px] bg-slate-50 rounded-[3rem] border-[8px] border-slate-800 shadow-2xl overflow-hidden">
                 <div className="absolute top-0 w-32 h-6 bg-slate-800 rounded-b-2xl left-1/2 -translate-x-1/2 z-10" />
                 <div className="p-8 flex flex-col items-center">
@@ -208,7 +208,7 @@ export default function MarketingPage() {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between">
                         <p className="text-[8px] font-bold text-slate-500 flex items-center gap-1">
-                          <Share2 className="h-2 w-2" /> Chrome • pedir.delivery
+                          <Share2 className="h-2 w-2" /> Chrome • {storeSettings.slug || "pedir.delivery"}
                         </p>
                         <p className="text-[8px] text-slate-400">agora</p>
                       </div>
@@ -247,7 +247,10 @@ export default function MarketingPage() {
                 placeholder="Insira a mensagem da notificação (Até 60 caracteres)"
                 className="h-12 border-slate-200"
               />
-              <Button className="bg-[#00a884] hover:bg-[#008f70] text-white px-8 h-10 rounded-md">
+              <Button 
+                onClick={handleAddNotif}
+                className="bg-[#00a884] hover:bg-[#008f70] text-white px-8 h-10 rounded-md"
+              >
                 Enviar notificações
               </Button>
             </div>
