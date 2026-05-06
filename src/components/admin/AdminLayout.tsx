@@ -138,8 +138,7 @@ export function AdminLayout() {
                    aria-label="PDV"
                    title="PDV"
                   >
-                    <BookOpen className="h-3.5 w-3.5 text-orange-400 sm:mr-2" />
-                    <span className="hidden xs:inline">PDV</span>
+                    <span className="hidden xs:inline">CARDÁPIO</span>
                   </Link>
                 </Button>
               )}
