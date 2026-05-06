@@ -163,12 +163,6 @@ export default function MarketingPage() {
             <TabsTrigger value="integracoes" className="bg-transparent data-[state=active]:bg-transparent data-[state=active]:text-[#00a884] data-[state=active]:border-b-2 data-[state=active]:border-[#00a884] rounded-none px-0 py-2 text-sm font-medium shadow-none transition-none">
               Integrações com Facebook e Google
             </TabsTrigger>
-            <TabsTrigger value="destaque" className="bg-transparent data-[state=active]:bg-transparent data-[state=active]:text-[#00a884] data-[state=active]:border-b-2 data-[state=active]:border-[#00a884] rounded-none px-0 py-2 text-sm font-medium shadow-none transition-none">
-              Imagens em destaque
-            </TabsTrigger>
-            <TabsTrigger value="sociais" className="bg-transparent data-[state=active]:bg-transparent data-[state=active]:text-[#00a884] data-[state=active]:border-b-2 data-[state=active]:border-[#00a884] rounded-none px-0 py-2 text-sm font-medium shadow-none transition-none">
-              Imagens para redes sociais
-            </TabsTrigger>
           </TabsList>
         </div>
 
@@ -397,21 +391,6 @@ export default function MarketingPage() {
           </div>
         </TabsContent>
 
-        <TabsContent value="destaque" className="space-y-6 px-2 animate-in fade-in duration-300">
-          <div className="text-center py-20 border-2 border-dashed rounded-3xl">
-            <Image className="h-12 w-12 text-muted-foreground/30 mx-auto mb-4" />
-            <h3 className="font-bold text-lg">Gerenciador de Imagens</h3>
-            <p className="text-muted-foreground text-sm">Recurso em breve para destacar seus melhores produtos.</p>
-          </div>
-        </TabsContent>
-
-        <TabsContent value="sociais" className="space-y-6 px-2 animate-in fade-in duration-300">
-          <div className="text-center py-20 border-2 border-dashed rounded-3xl">
-            <Smartphone className="h-12 w-12 text-muted-foreground/30 mx-auto mb-4" />
-            <h3 className="font-bold text-lg">Social Media Helper</h3>
-            <p className="text-muted-foreground text-sm">Gere artes automaticamente para seu Instagram e Facebook.</p>
-          </div>
-        </TabsContent>
       </Tabs>
     </div>
   );
