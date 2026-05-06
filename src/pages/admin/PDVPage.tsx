@@ -1069,24 +1069,25 @@ const PAYMENT_OPTIONS = [
                 </div>
               </div>
 
-              <Button
-                className="w-full h-12 text-base font-display font-bold"
-                size="lg"
-                onClick={finalizeSale}
-                disabled={orderCompleted || submitting}
-              >
-                {orderCompleted ? (
-                  <><Check className="mr-2 h-5 w-5" /> Venda Registrada!</>
-                ) : submitting ? (
-                  "Registrando..."
-                ) : (
-                  <>Finalizar Venda • R$ {total.toFixed(2)}</>
-                )}
+               <Button
+                 className="w-full h-12 text-base font-display font-bold"
+                 size="lg"
+                 onClick={finalizeSale}
+                 disabled={orderCompleted || submitting}
+               >
+                 {orderCompleted ? (
+                   <><Check className="mr-2 h-5 w-5" /> Venda Registrada!</>
+                 ) : submitting ? (
+                   "Registrando..."
+                 ) : (
+                   <>Finalizar Venda • R$ {total.toFixed(2)}</>
+                 )}
                </Button>
-             </div>
-           </div>
-         </>
-       ) : (
+             </CardContent>
+           </Card>
+         </div>
+       </>
+     ) : (
          <div className="flex-1 flex flex-col items-center justify-center p-12 text-center space-y-4">
            <div className="h-16 w-16 bg-slate-100 rounded-full flex items-center justify-center">
              <History className="h-8 w-8 text-slate-400" />
