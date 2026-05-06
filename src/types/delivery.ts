@@ -277,4 +277,5 @@ export interface StoreSettings {
   pickupActive: boolean;
   minOrder: number;
   estimatedPrepTime: string;
+  slug?: string;
 }
