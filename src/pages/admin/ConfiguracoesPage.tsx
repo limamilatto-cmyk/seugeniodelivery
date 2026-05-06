@@ -483,119 +483,11 @@ export default function ConfiguracoesPage() {
               Temas
             </TabsTrigger>
              <TabsTrigger
-               value="taxas"
-               className="rounded-lg data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-md px-6 py-2.5 text-sm font-semibold transition-all border border-transparent data-[state=active]:border-[#e5e7eb]"
-             >
-               Taxas de Entrega
-             </TabsTrigger>
-             <TabsTrigger
                value="notificacoes"
                className="rounded-lg data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-md px-6 py-2.5 text-sm font-semibold transition-all border border-transparent data-[state=active]:border-[#e5e7eb]"
              >
                Notificações (FCM)
              </TabsTrigger>
-         <TabsContent value="taxas" className="space-y-4">
-           <Card className="bg-white border border-[#e5e7eb] shadow-sm">
-             <CardContent className="p-6">
-               <div className="flex items-center justify-between mb-6">
-                 <h2 className="font-bold text-lg text-foreground flex items-center gap-2">
-                   <Truck className="h-5 w-5 text-[#00a884]" /> Configuração de Taxas de Entrega
-                 </h2>
-               </div>
- 
-               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8 p-4 bg-muted/5 rounded-lg border border-dashed">
-                 <div className="space-y-1.5">
-                   <Label className="text-xs font-bold uppercase text-muted-foreground">Bairro / Região</Label>
-                   <Input 
-                     placeholder="Ex: Centro" 
-                     value={newFeeNeighborhood}
-                     onChange={(e) => setNewFeeNeighborhood(e.target.value)}
-                   />
-                 </div>
-                 <div className="space-y-1.5">
-                   <Label className="text-xs font-bold uppercase text-muted-foreground">Valor da Taxa (R$)</Label>
-                   <Input 
-                     type="number" 
-                     placeholder="0,00" 
-                     value={newFeeValue}
-                     onChange={(e) => setNewFeeValue(e.target.value)}
-                   />
-                 </div>
-                 <div className="flex items-end">
-                   <Button 
-                     className="w-full bg-[#00a884] hover:bg-[#008f70] text-white gap-2"
-                     onClick={() => {
-                       if (!newFeeNeighborhood || !newFeeValue) return;
-                       setDeliveryFees([...deliveryFees, { 
-                         id: Math.random().toString(36).substr(2, 9), 
-                         neighborhood: newFeeNeighborhood, 
-                         fee: parseFloat(newFeeValue) 
-                       }]);
-                       setNewFeeNeighborhood("");
-                       setNewFeeValue("");
-                     }}
-                   >
-                     <Plus className="h-4 w-4" /> Adicionar Taxa
-                   </Button>
-                 </div>
-               </div>
- 
-               <div className="space-y-2">
-                 {deliveryFees.length === 0 ? (
-                   <div className="text-center py-12 border-2 border-dashed rounded-xl bg-muted/5">
-                     <Truck className="h-12 w-12 text-muted-foreground/20 mx-auto mb-3" />
-                     <p className="text-muted-foreground font-medium">Nenhuma taxa de entrega cadastrada.</p>
-                     <p className="text-xs text-muted-foreground mt-1">Adicione os bairros e valores acima para começar.</p>
-                   </div>
-                 ) : (
-                   <div className="border rounded-lg overflow-hidden">
-                     <table className="w-full text-sm">
-                       <thead className="bg-muted/50 border-b">
-                         <tr>
-                           <th className="text-left p-3 font-bold">Bairro / Região</th>
-                           <th className="text-left p-3 font-bold">Valor da Taxa</th>
-                           <th className="text-right p-3 font-bold">Ações</th>
-                         </tr>
-                       </thead>
-                       <tbody className="divide-y">
-                         {deliveryFees.map((fee) => (
-                           <tr key={fee.id} className="hover:bg-muted/5 transition-colors">
-                             <td className="p-3 font-medium">{fee.neighborhood}</td>
-                             <td className="p-3 text-[#00a884] font-bold">
-                               {fee.fee.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
-                             </td>
-                             <td className="p-3 text-right">
-                               <Button 
-                                 variant="ghost" 
-                                 size="icon" 
-                                 className="h-8 w-8 text-destructive hover:bg-destructive/10"
-                                 onClick={() => setDeliveryFees(deliveryFees.filter(f => f.id !== fee.id))}
-                               >
-                                 <Trash2 className="h-4 w-4" />
-                               </Button>
-                             </td>
-                           </tr>
-                         ))}
-                       </tbody>
-                     </table>
-                   </div>
-                 )}
-               </div>
- 
-               <div className="flex justify-end mt-8 border-t pt-6">
-                 <Button
-                   size="lg"
-                   onClick={handleSave}
-                   disabled={saving}
-                   className="bg-[#00a884] hover:bg-[#008f70] text-white px-8"
-                 >
-                   {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                   {saving ? "Salvando..." : "Salvar Taxas"}
-                 </Button>
-               </div>
-             </CardContent>
-           </Card>
-         </TabsContent>
 
           </TabsList>
         </div>
