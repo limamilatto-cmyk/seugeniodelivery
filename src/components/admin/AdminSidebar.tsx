@@ -131,10 +131,10 @@ const GROUPS: NavGroup[] = [
 ];
 
 const TOP_ITEMS: NavItem[] = [
-  ITEM_BY_URL["/admin"],
-  ITEM_BY_URL["/admin/pedidos"],
-  ITEM_BY_URL["/admin/mesas"],
-  ITEM_BY_URL["/admin/pdv"],
+  ITEM_BY_URL["/admin"],         // Dashboard
+  ITEM_BY_URL["/admin/pedidos"], // Pedidos
+  ITEM_BY_URL["/admin/pdv"],     // Cardápio (PDV)
+  ITEM_BY_URL["/admin/mesas"],   // Mesas
 ];
 
 const FAV_KEY = "admin_sidebar_pinned_items";

@@ -80,9 +80,9 @@ export function AdminLayout() {
               </Button>
             </div>
           )}
-          <header className="sticky top-0 z-20 flex h-16 items-center gap-4 border-b border-border/40 bg-background/60 px-8 backdrop-blur-xl transition-all duration-300">
+          <header className="sticky top-0 z-20 flex h-16 items-center gap-2 sm:gap-4 border-b border-border/40 bg-background/60 px-4 sm:px-8 backdrop-blur-xl transition-all duration-300">
             <SidebarTrigger />
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 sm:gap-4">
               {pendingCalls.length > 0 && (
                 <button
                   onClick={() => navigate("/admin/mesas")}
@@ -108,8 +108,8 @@ export function AdminLayout() {
                 </div>
               )}
             </div>
-            <div className="ml-auto flex items-center gap-6">
-              <div className="hidden items-center gap-4 sm:flex">
+            <div className="ml-auto flex items-center gap-2 sm:gap-6">
+              <div className="hidden items-center gap-2 sm:gap-4 lg:flex">
                 <PrinterStatus />
                 {store && (
                   <div className="flex items-center gap-3 rounded-full bg-secondary/50 px-4 py-1.5 ring-1 ring-border/50 transition-all hover:bg-secondary">
@@ -125,35 +125,35 @@ export function AdminLayout() {
                 )}
               </div>
               
-               {store && (
-                 <Button 
-                   variant="outline" 
-                   size="sm" 
-                   className="hidden h-9 rounded-full bg-background px-5 font-semibold shadow-soft hover:bg-secondary md:flex" 
-                   asChild
-                 >
-                   <Link 
-                     to={`/${store.slug}`} 
-                     target="_blank"
-                     aria-label="Ver Cardápio Online"
-                     title="Ver Cardápio Online"
-                   >
-                     <BookOpen className="mr-2 h-3.5 w-3.5 text-primary" />
-                     Cardápio
-                   </Link>
-                 </Button>
-               )}
+              {store && (
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="h-8 sm:h-9 rounded-full bg-background px-3 sm:px-5 font-semibold shadow-soft hover:bg-secondary flex" 
+                  asChild
+                >
+                  <Link 
+                    to={`/${store.slug}`} 
+                    target="_blank"
+                    aria-label="Ver Cardápio Online"
+                    title="Ver Cardápio Online"
+                  >
+                    <BookOpen className="h-3.5 w-3.5 text-primary sm:mr-2" />
+                    <span className="hidden xs:inline">Cardápio</span>
+                  </Link>
+                </Button>
+              )}
 
-               <Button 
-                 variant="ghost" 
-                 size="sm" 
-                 className="h-9 rounded-full px-4 text-muted-foreground hover:text-foreground transition-colors"
-                 onClick={handleLogout}
-                 aria-label="Sair do sistema"
-               >
-                 <LogOut className="mr-2 h-4 w-4" />
-                 <span className="hidden sm:inline">Sair</span>
-               </Button>
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="h-8 sm:h-9 rounded-full px-2 sm:px-4 text-muted-foreground hover:text-foreground transition-colors"
+                onClick={handleLogout}
+                aria-label="Sair do sistema"
+              >
+                <LogOut className="h-4 w-4 sm:mr-2" />
+                <span className="hidden sm:inline">Sair</span>
+              </Button>
             </div>
           </header>
           <div className="p-6">
