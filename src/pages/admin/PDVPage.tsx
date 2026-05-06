@@ -291,9 +291,8 @@ const PAYMENT_OPTIONS = [
   const getPizzaPrice = (productId: string, sizeId: string) => priceMap.get(`${productId}__${sizeId}`) || 0;
 
   const categories = useMemo(() => {
-    const cats = Array.from(new Set(products.map((p) => p.category_name)));
-    return ["Todos", ...cats];
-  }, [products]);
+    return ["Todos", ...categoriesList.map(c => c.name)];
+  }, [categoriesList]);
 
   const filtered = useMemo(() => {
     if (showPizzas) {
