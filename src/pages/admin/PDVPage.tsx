@@ -1102,5 +1102,6 @@ const PAYMENT_OPTIONS = [
        </div>
      )}
    </div>
- );
- }
+ </div>
+);
+}
