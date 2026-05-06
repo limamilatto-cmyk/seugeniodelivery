@@ -597,6 +597,8 @@ const PAYMENT_OPTIONS = [
        <div className="flex flex-1 overflow-hidden">
          {/* Main Content Area */}
          <div className="flex-1 flex flex-col overflow-hidden px-6 py-4 space-y-4">
+           {activeTab === "venda" ? (
+             <>
            {/* Categories Horizontal Scroll */}
            <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide shrink-0">
              <Button
@@ -635,50 +637,8 @@ const PAYMENT_OPTIONS = [
                </Button>
              ))}
            </div>
-        {/* Products - 3 cols */}
-        <div className="lg:col-span-3 space-y-4">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input placeholder="Buscar produto..." className="pl-10" value={search} onChange={(e) => setSearch(e.target.value)} />
-          </div>
-
-          {/* Categories list */}
-           <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
-             <Button
-               variant={selectedCategory === "Todos" ? "default" : "outline"}
-               size="sm"
-               className="shrink-0 rounded-full h-9 px-4 gap-2"
-               onClick={() => {
-                 setSelectedCategory("Todos");
-                 setHalfHalf(null);
-                 setShowPizzas(false);
-               }}
-             >
-               🍽️ Todos
-             </Button>
-             {categoriesList.map((cat) => (
-               <Button
-                 key={cat.id}
-                 variant={selectedCategory === cat.name ? "default" : "outline"}
-                 size="sm"
-                 className="shrink-0 rounded-full h-9 px-4 gap-2"
-                 onClick={() => {
-                   setSelectedCategory(cat.name);
-                   setHalfHalf(null);
-                   if (cat.allow_half) {
-                     setShowPizzas(true);
-                   } else {
-                     setShowPizzas(false);
-                   }
-                 }}
-               >
-                 <span>{cat.emoji || "🍽️"}</span>
-                 {cat.name}
-               </Button>
-             ))}
-           </div>
-
-          {/* Pizza Sizes (only if showing pizzas) */}
+ 
+           {/* Pizza Sizes (only if showing pizzas) */}
           {showPizzas && pizzaSizes.length > 0 && (
             <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide animate-in slide-in-from-left-2 duration-200">
               <div className="flex items-center gap-1.5 mr-2 py-1 px-3 bg-primary/10 rounded-full">
