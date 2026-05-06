@@ -1,4 +1,5 @@
-import { Navigate, Outlet, Link, useLocation, useNavigate } from "react-router-dom";
+import { Navigate, Outlet, Link, useNavigate } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
 import { WhatsAppFab } from "@/components/WhatsAppFab";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AdminSidebar } from "./AdminSidebar";
@@ -14,17 +15,14 @@ import { usePendingTableCallsData } from "@/hooks/usePendingTableCalls";
 
 export function AdminLayout() {
   const { store, loading, hasStore, isOverride, clearOverride, refetch } = useCurrentStore();
+  const { signOut } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
   const pendingCalls = usePendingTableCallsData();
 
   const handleLogout = async () => {
-    const { error } = await supabase.auth.signOut();
-    if (error) {
-      toast({ title: "Erro ao sair", description: error.message, variant: "destructive" });
-    } else {
-      navigate("/auth");
-    }
+    await signOut();
+    navigate("/auth");
   };
 
   const toggleStoreActive = async () => {
