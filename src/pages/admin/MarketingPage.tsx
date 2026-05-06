@@ -90,81 +90,38 @@ export default function MarketingPage() {
   const sentNotifs = notifications.filter((n) => n.status === "enviada").length;
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="font-display text-3xl font-bold">Marketing</h1>
-        <p className="text-muted-foreground">Gerencie banners, cupons e campanhas promocionais</p>
+    <div className="space-y-6 -mt-6">
+      <div className="h-2 w-full bg-[#00a884] -mx-8 mb-6" />
+      <div className="flex items-start gap-3 border-b pb-4 px-2">
+        <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+          <Megaphone className="h-6 w-6 text-primary" />
+        </div>
+        <div>
+          <h1 className="font-display text-2xl font-bold">Ferramentas de Marketing</h1>
+          <p className="text-sm text-muted-foreground">Ferramentas para alavancar seu negócio</p>
+        </div>
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card>
-          <CardContent className="flex items-center gap-3 p-4">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-              <Megaphone className="h-5 w-5 text-primary" />
-            </div>
-            <div>
-              <p className="text-2xl font-display font-bold">{activeBanners}</p>
-              <p className="text-xs text-muted-foreground">Banners ativos</p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="flex items-center gap-3 p-4">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-success/10">
-              <Tag className="h-5 w-5 text-success" />
-            </div>
-            <div>
-              <p className="text-2xl font-display font-bold text-success">{activeCoupons}</p>
-              <p className="text-xs text-muted-foreground">Cupons ativos</p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="flex items-center gap-3 p-4">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-info/10">
-              <Bell className="h-5 w-5 text-info" />
-            </div>
-            <div>
-              <p className="text-2xl font-display font-bold text-info">{sentNotifs}</p>
-              <p className="text-xs text-muted-foreground">Notificações enviadas</p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="flex items-center gap-3 p-4">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-warning/10">
-              <TrendingUp className="h-5 w-5 text-warning" />
-            </div>
-            <div>
-              <p className="text-2xl font-display font-bold text-warning">
-                {coupons.reduce((sum, c) => sum + c.usedCount, 0)}
-              </p>
-              <p className="text-xs text-muted-foreground">Cupons usados</p>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Tabs defaultValue="banners">
-        <TabsList>
-          <TabsTrigger value="banners" className="gap-1.5">
-            <Image className="h-4 w-4" />
-            Banners
-            <Badge variant="secondary" className="ml-1 text-[10px]">{banners.length}</Badge>
-          </TabsTrigger>
-          <TabsTrigger value="cupons" className="gap-1.5">
-            <Tag className="h-4 w-4" />
-            Cupons
-            <Badge variant="secondary" className="ml-1 text-[10px]">{coupons.length}</Badge>
-          </TabsTrigger>
-          <TabsTrigger value="campanhas" className="gap-1.5">
-            <Bell className="h-4 w-4" />
-            Campanhas
-            <Badge variant="secondary" className="ml-1 text-[10px]">{notifications.length}</Badge>
-          </TabsTrigger>
-        </TabsList>
+      <Tabs defaultValue="push" className="w-full space-y-6">
+        <div className="px-2">
+          <TabsList className="w-full justify-start bg-transparent h-auto p-0 gap-8 border-b rounded-none overflow-x-auto whitespace-nowrap scrollbar-hide">
+            <TabsTrigger value="push" className="bg-transparent data-[state=active]:bg-transparent data-[state=active]:text-[#00a884] data-[state=active]:border-b-2 data-[state=active]:border-[#00a884] rounded-none px-0 py-2 text-sm font-medium shadow-none transition-none">
+              Notificações push
+            </TabsTrigger>
+            <TabsTrigger value="qrcode" className="bg-transparent data-[state=active]:bg-transparent data-[state=active]:text-[#00a884] data-[state=active]:border-b-2 data-[state=active]:border-[#00a884] rounded-none px-0 py-2 text-sm font-medium shadow-none transition-none">
+              Gerador de QR Code
+            </TabsTrigger>
+            <TabsTrigger value="integracoes" className="bg-transparent data-[state=active]:bg-transparent data-[state=active]:text-[#00a884] data-[state=active]:border-b-2 data-[state=active]:border-[#00a884] rounded-none px-0 py-2 text-sm font-medium shadow-none transition-none">
+              Integrações com Facebook e Google
+            </TabsTrigger>
+            <TabsTrigger value="destaque" className="bg-transparent data-[state=active]:bg-transparent data-[state=active]:text-[#00a884] data-[state=active]:border-b-2 data-[state=active]:border-[#00a884] rounded-none px-0 py-2 text-sm font-medium shadow-none transition-none">
+              Imagens em destaque
+            </TabsTrigger>
+            <TabsTrigger value="sociais" className="bg-transparent data-[state=active]:bg-transparent data-[state=active]:text-[#00a884] data-[state=active]:border-b-2 data-[state=active]:border-[#00a884] rounded-none px-0 py-2 text-sm font-medium shadow-none transition-none">
+              Imagens para redes sociais
+            </TabsTrigger>
+          </TabsList>
+        </div>
 
         {/* ===== BANNERS ===== */}
         <TabsContent value="banners" className="space-y-4 mt-4">
