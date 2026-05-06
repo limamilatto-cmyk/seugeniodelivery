@@ -6,7 +6,7 @@ import { PrinterStatus } from "./PrinterStatus";
 import { PageTransition } from "./PageTransition";
 import { useCurrentStore } from "@/hooks/useCurrentStore";
 import { Button } from "@/components/ui/button";
-import { Shield, X, ExternalLink, Bell, CreditCard } from "lucide-react";
+ import { Shield, X, ExternalLink, Bell, CreditCard, BookOpen } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -118,14 +118,24 @@ export function AdminLayout() {
                 )}
               </div>
               
-              {store && (
-                <Button variant="outline" size="sm" className="hidden h-9 rounded-full bg-background px-5 font-semibold shadow-soft hover:bg-secondary md:flex" asChild>
-                  <Link to={`/${store.slug}`} target="_blank">
-                    <ExternalLink className="mr-2 h-3.5 w-3.5 text-primary" />
-                    Cardápio
-                  </Link>
-                </Button>
-              )}
+               {store && (
+                 <Button 
+                   variant="outline" 
+                   size="sm" 
+                   className="hidden h-9 rounded-full bg-background px-5 font-semibold shadow-soft hover:bg-secondary md:flex" 
+                   asChild
+                 >
+                   <Link 
+                     to={`/${store.slug}`} 
+                     target="_blank"
+                     aria-label="Ver Cardápio Online"
+                     title="Ver Cardápio Online"
+                   >
+                     <BookOpen className="mr-2 h-3.5 w-3.5 text-primary" />
+                     Cardápio
+                   </Link>
+                 </Button>
+               )}
             </div>
           </header>
           <div className="p-6">
