@@ -42,7 +42,13 @@ import { usePendingTableCalls } from "@/hooks/usePendingTableCalls";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
-import { Sidebar, SidebarContent, SidebarHeader, SidebarFooter } from "@/components/ui/sidebar";
+import { 
+  Sidebar, 
+  SidebarContent, 
+  SidebarHeader, 
+  SidebarFooter,
+  useSidebar
+} from "@/components/ui/sidebar";
 import {
   Tooltip,
   TooltipContent,
@@ -50,6 +56,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
 
 interface NavItem {
@@ -131,10 +138,10 @@ const GROUPS: NavGroup[] = [
 ];
 
 const TOP_ITEMS: NavItem[] = [
-  ITEM_BY_URL["/admin"],
-  ITEM_BY_URL["/admin/pedidos"],
-  ITEM_BY_URL["/admin/mesas"],
-  ITEM_BY_URL["/admin/pdv"],
+  ITEM_BY_URL["/admin"],         // Dashboard
+  ITEM_BY_URL["/admin/pedidos"], // Pedidos
+  ITEM_BY_URL["/admin/pdv"],     // Cardápio (PDV)
+  ITEM_BY_URL["/admin/mesas"],   // Mesas
 ];
 
 const FAV_KEY = "admin_sidebar_pinned_items";
@@ -224,6 +231,38 @@ function GroupRow({ group, sidebarPinned, isPinned, togglePin, newOrders, pendin
   const { pathname } = useLocation();
   const containsActive = group.items.some((i) => pathname === i.url);
   const [open, setOpen] = useState(false);
+  const { isMobile } = useSidebar();
+
+  if (isMobile) {
+    return (
+      <Collapsible open={open} onOpenChange={setOpen} className="w-full">
+        <CollapsibleTrigger asChild>
+          <button
+            className={cn(
+              "group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 transition-all hover:bg-white/5 hover:text-white",
+              (containsActive || open) && "bg-white/5 text-white"
+            )}
+          >
+            <group.icon className={cn("h-4 w-4 shrink-0", group.color)} aria-hidden="true" />
+            <span className="flex-1 text-left">{group.title}</span>
+            <ChevronRight className={cn("h-3.5 w-3.5 text-slate-500 transition-transform", open && "rotate-90")} />
+          </button>
+        </CollapsibleTrigger>
+        <CollapsibleContent className="mt-1 space-y-0.5 pl-4 border-l border-slate-800 ml-5">
+          {group.items.filter(Boolean).map((item) => (
+            <NavRow
+              key={item.url}
+              item={item}
+              isPinned={isPinned(item.url)}
+              onTogglePin={togglePin}
+              badge={getBadge(item.url, newOrders, pendingCalls)}
+              compact
+            />
+          ))}
+        </CollapsibleContent>
+      </Collapsible>
+    );
+  }
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -285,6 +324,7 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
   const pendingCalls = usePendingTableCalls();
   const { pinnedItems, toggle, isPinned } = useFavorites();
   const [sidebarPinned, setSidebarPinned] = useState<boolean>(() => localStorage.getItem(PIN_KEY) !== "false");
+  const { isMobile } = useSidebar();
 
   useEffect(() => {
     localStorage.setItem(PIN_KEY, String(sidebarPinned));
@@ -329,16 +369,18 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
-          <button
-            onClick={() => setSidebarPinned(!sidebarPinned)}
-            title={sidebarPinned ? "Recolher barra lateral" : "Manter barra lateral fixa"}
-            className={cn(
-              "flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-800 hover:text-white",
-              sidebarPinned && "bg-slate-800 text-primary"
-            )}
-          >
-            {sidebarPinned ? <Pin className="h-3.5 w-3.5 fill-primary" /> : <PinOff className="h-3.5 w-3.5" />}
-          </button>
+          {!isMobile && (
+            <button
+              onClick={() => setSidebarPinned(!sidebarPinned)}
+              title={sidebarPinned ? "Recolher barra lateral" : "Manter barra lateral fixa"}
+              className={cn(
+                "flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-800 hover:text-white",
+                sidebarPinned && "bg-slate-800 text-primary"
+              )}
+            >
+              {sidebarPinned ? <Pin className="h-3.5 w-3.5 fill-primary" /> : <PinOff className="h-3.5 w-3.5" />}
+            </button>
+          )}
         </div>
       </SidebarHeader>
 
