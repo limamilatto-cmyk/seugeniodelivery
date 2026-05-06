@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+ import { useState, useEffect, useMemo } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ShoppingCart, Store, Search, ClipboardList, Bell, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -280,15 +280,28 @@ export default function StorePage() {
   }
   const isPizzaCategory = selectedCategory !== "Todos" && pizzaCategoryNames.has(selectedCategory);
   const allStoreProducts = [...products, ...lunchProducts];
-  const filtered = allStoreProducts.filter(p => {
-    const matchCategory = selectedCategory === "Todos" || 
-                         (selectedCategory === "Almoço" && (p.category_name === "Almoço" || p.is_lunch_product)) ||
-                         p.category_name === selectedCategory;
-    const matchSearch = p.name.toLowerCase().includes(search.toLowerCase());
-    // In "Todos", hide individual pizza products (they show via category cards)
-    if (selectedCategory === "Todos" && p.allow_half) return false;
-    return matchCategory && matchSearch;
-  });
+   const filtered = useMemo(() => {
+     let list = allStoreProducts;
+     
+     // Search filter
+     if (search) {
+       const q = search.toLowerCase();
+       list = list.filter(p => p.name.toLowerCase().includes(q) || (p.description && p.description.toLowerCase().includes(q)));
+     }
+
+     // Category filter
+     if (selectedCategory === "Todos") {
+       // In "Todos", we show everything except individual pizza flavors (which use the category cards)
+       return list.filter(p => !p.allow_half);
+     }
+
+     return list.filter(p => {
+       if (selectedCategory === "Almoço") {
+         return p.category_name === "Almoço" || p.is_lunch_product;
+       }
+       return p.category_name === selectedCategory;
+     });
+   }, [allStoreProducts, selectedCategory, search]);
   const isStoreClosed = storeData ? !storeData.is_active : false;
   const addToCart = (product: ProductData, addons: SelectedAddon[], qty: number, secondFlavor?: SecondFlavor, selectedSize?: PizzaSize) => {
     const addonKey = addons.map(a => `${a.id}:${a.qty}`).sort().join("|");

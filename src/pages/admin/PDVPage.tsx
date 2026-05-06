@@ -7,7 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { ShoppingBag, Plus, Minus, Search, Trash2, User, Phone, Check, PackageOpen, Maximize, Minimize, Pizza, X, MapPin, Truck } from "lucide-react";
+ import { ShoppingBag, Plus, Minus, Search, Trash2, User, Phone, Check, PackageOpen, Maximize, Minimize, Pizza, X, MapPin, Truck, Utensils } from "lucide-react";
+ import { LunchSelectionPanel } from "@/components/pdv/LunchSelectionPanel";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
@@ -91,7 +92,7 @@ const PAYMENT_OPTIONS = [
    const { store } = useOutletContext<{ store: CurrentStore | null }>();
    const { toast } = useToast();
  
-   const [products, setProducts] = useState<PDVProduct[]>([]);
+   const [products, setProducts] = useState<(PDVProduct & { is_lunch?: boolean })[]>([]);
    const [pizzaProducts, setPizzaProducts] = useState<PizzaProduct[]>([]);
    const [pizzaSizes, setPizzaSizes] = useState<PizzaSize[]>([]);
    const [pizzaPrices, setPizzaPrices] = useState<ProductPrice[]>([]);
@@ -114,7 +115,8 @@ const PAYMENT_OPTIONS = [
   const [submitting, setSubmitting] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showPizzas, setShowPizzas] = useState(false);
-  const [selectedPizzaSize, setSelectedPizzaSize] = useState<string | null>(null);
+   const [selectedPizzaSize, setSelectedPizzaSize] = useState<string | null>(null);
+   const [selectedLunch, setSelectedLunch] = useState<PDVProduct | null>(null);
 
   // Half-and-half state
   const [halfHalf, setHalfHalf] = useState<HalfHalfState | null>(null);
@@ -209,7 +211,7 @@ const PAYMENT_OPTIONS = [
         .eq("is_active", true)
         .order("sort_order");
 
-      const regularProducts: PDVProduct[] = [];
+       const regularProducts: (PDVProduct & { is_lunch?: boolean })[] = [];
       const pizzaProds: PizzaProduct[] = [];
 
       (allProducts || []).forEach((p: any) => {
@@ -234,7 +236,29 @@ const PAYMENT_OPTIONS = [
         }
       });
 
-      setProducts(regularProducts);
+
+       const { data: lunchProds } = await supabase
+         .from("store_lunch_products")
+         .select("id, name, price")
+         .eq("store_id", store.id)
+         .eq("is_active", true)
+         .order("sort_order");
+
+       if (lunchProds && lunchProds.length > 0) {
+         lunchProds.forEach((lp) => {
+           regularProducts.push({
+             id: lp.id,
+             name: lp.name,
+             price: Number(lp.price),
+             emoji: "🍱",
+             image_url: null,
+             category_name: "Almoço",
+             is_lunch: true
+           });
+         });
+       }
+
+       setProducts(regularProducts);
       setPizzaProducts(pizzaProds);
 
       if (pizzaProds.length > 0) {
@@ -399,23 +423,35 @@ const PAYMENT_OPTIONS = [
     setHalfHalf(null);
   };
 
-  const addToCart = (product: { id: string; name: string; price: number; emoji: string | null; image_url: string | null }) => {
-    const key = product.id;
-    const pdvProduct: PDVProduct = {
-      id: product.id,
-      name: product.name,
-      price: product.price,
-      emoji: product.emoji || "🍽️",
-      image_url: product.image_url,
-      category_name: "",
-    };
+   const addToCart = (product: { id: string; name: string; price: number; emoji: string | null; image_url: string | null, is_lunch?: boolean }) => {
+     if (product.is_lunch) {
+       setSelectedLunch({
+         id: product.id,
+         name: product.name,
+         price: product.price,
+         emoji: product.emoji || "🍱",
+         image_url: null,
+         category_name: "Almoço"
+       });
+       return;
+     }
 
-    setCart((prev) => {
-      const exists = prev.find((i) => i.itemKey === key);
-      if (exists) return prev.map((i) => (i.itemKey === key ? { ...i, qty: i.qty + 1 } : i));
-      return [...prev, { product: pdvProduct, qty: 1, itemKey: key }];
-    });
-  };
+     const key = product.id;
+     const pdvProduct: PDVProduct = {
+       id: product.id,
+       name: product.name,
+       price: product.price,
+       emoji: product.emoji || "🍽️",
+       image_url: product.image_url,
+       category_name: "",
+     };
+
+     setCart((prev) => {
+       const exists = prev.find((i) => i.itemKey === key);
+       if (exists) return prev.map((i) => (i.itemKey === key ? { ...i, qty: i.qty + 1 } : i));
+       return [...prev, { product: pdvProduct, qty: 1, itemKey: key }];
+     });
+   };
 
   const updateQty = (itemKey: string, delta: number) => {
     setCart((prev) =>
@@ -566,8 +602,8 @@ const PAYMENT_OPTIONS = [
             </div>
           )}
 
-          {/* Half-and-half selection panel */}
-          {halfHalf && (
+           {/* Half-and-half selection panel */}
+           {halfHalf && (
             <div className="rounded-xl border-2 border-primary bg-primary/5 p-4 space-y-3 animate-in fade-in slide-in-from-top-2 duration-200">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
@@ -647,8 +683,26 @@ const PAYMENT_OPTIONS = [
                   <span className="font-bold text-primary">
                     R$ {(Math.max(halfHalf.firstFlavor.price, halfHalf.secondFlavor.price) + (halfHalf.selectedBorda?.price || 0)).toFixed(2)}
                   </span>
-                </div>
-              )}
+             </div>
+           )}
+
+           {/* Lunch Selection Panel */}
+           {selectedLunch && store && (
+             <LunchSelectionPanel
+               storeId={store.id}
+               product={selectedLunch as any}
+               onClose={() => setSelectedLunch(null)}
+               onConfirm={(finalProduct) => {
+                 const key = `lunch_${finalProduct.id}_${Date.now()}`;
+                 setCart(prev => [...prev, { 
+                   product: { ...finalProduct, category_name: "Almoço" }, 
+                   qty: 1, 
+                   itemKey: key 
+                 }]);
+                 setSelectedLunch(null);
+               }}
+             />
+           )}
 
               {/* Action buttons */}
               <div className="flex gap-2">
