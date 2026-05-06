@@ -1088,20 +1088,20 @@ const PAYMENT_OPTIONS = [
          </div>
        </>
      ) : (
-         <div className="flex-1 flex flex-col items-center justify-center p-12 text-center space-y-4">
-           <div className="h-16 w-16 bg-slate-100 rounded-full flex items-center justify-center">
-             <History className="h-8 w-8 text-slate-400" />
-           </div>
-           <div>
-             <h3 className="text-lg font-bold text-slate-900">Histórico em Breve</h3>
-             <p className="text-slate-500 max-w-xs mx-auto">Esta aba permitirá visualizar e reimprimir os últimos pedidos realizados neste terminal.</p>
-           </div>
-           <Button variant="outline" onClick={() => setActiveTab("venda")} className="rounded-xl">
-             Voltar para Venda
-           </Button>
+       <div className="flex-1 flex flex-col items-center justify-center p-12 text-center space-y-4">
+         <div className="h-16 w-16 bg-slate-100 rounded-full flex items-center justify-center">
+           <History className="h-8 w-8 text-slate-400" />
          </div>
-       )}
-     </div>
+         <div>
+           <h3 className="text-lg font-bold text-slate-900">Histórico em Breve</h3>
+           <p className="text-slate-500 max-w-xs mx-auto">Esta aba permitirá visualizar e reimprimir os últimos pedidos realizados neste terminal.</p>
+         </div>
+         <Button variant="outline" onClick={() => setActiveTab("venda")} className="rounded-xl">
+           Voltar para Venda
+         </Button>
+       </div>
+     )}
    </div>
- );
- }
+ </div>
+);
+}
