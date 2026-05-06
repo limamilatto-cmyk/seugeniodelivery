@@ -22,6 +22,7 @@ export default function MarketingPage() {
   const [qrLogo, setQrLogo] = useState<string | null>(null);
   const [logoPosition, setLogoPosition] = useState<"center" | "top" | "left" | "right">("center");
   const [isTestingPush, setIsTestingPush] = useState(false);
+  const [pushEnabled, setPushEnabled] = useState(true);
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -267,11 +268,19 @@ export default function MarketingPage() {
           </div>
 
           <div className="flex items-center gap-3 py-4 border-t border-b">
-            <UISwitch className="data-[state=checked]:bg-[#00a884]" checked={true} />
+            <UISwitch 
+              className="data-[state=checked]:bg-[#00a884]" 
+              checked={pushEnabled} 
+              onCheckedChange={setPushEnabled}
+            />
             <Label className="font-bold">Ativar notificações push</Label>
           </div>
-
-          <p className="text-sm text-muted-foreground">Com as notificações ativas, o sistema irá perguntar aos cliente se desejam receber suas promoções no celular. Todos que aceitarem receberão suas mensagens através das notificações push.</p>
+          
+          <p className="text-sm text-muted-foreground">
+            {pushEnabled 
+              ? "As notificações estão ATIVADAS. O sistema perguntará aos clientes se desejam receber promoções no celular." 
+              : "As notificações estão DESATIVADAS. Nenhum cliente receberá mensagens push."}
+          </p>
 
           <div className="space-y-6 pt-4">
             <div className="space-y-1">
