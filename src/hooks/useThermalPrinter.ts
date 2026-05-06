@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCurrentStore } from "./useCurrentStore";
 import { toast } from "sonner";
 import { buildOrderReceipt, buildTestReceipt, type ReceiptOrder } from "@/utils/escpos";
+import { printReceiptHTML } from "@/utils/printSystem";
 
 export type OrderToPrint = ReceiptOrder;
 
@@ -70,7 +71,6 @@ export function useThermalPrinter() {
 
   // Open serial port and get writer
   const openPort = useCallback(async (port: SerialPort): Promise<boolean> => {
-    // If the port is already open, just grab the writer
     try {
       if (port.writable) {
         const writer = port.writable.getWriter();
@@ -80,7 +80,6 @@ export function useThermalPrinter() {
       }
     } catch {}
 
-    // Try the user-selected baud rate first, then fallback to others
     const orderedRates = [baudRate, ...BAUD_RATES.filter(r => r !== baudRate)];
     for (const rate of orderedRates) {
       try {
@@ -92,10 +91,8 @@ export function useThermalPrinter() {
         const writer = port.writable.getWriter();
         portRef.current = port;
         writerRef.current = writer;
-        console.log(`Impressora conectada com baudRate ${rate}`);
         return true;
       } catch (err: any) {
-        // If port is already open, it throws InvalidStateError
         if (err.name === "InvalidStateError" && port.writable) {
           try {
             const writer = port.writable.getWriter();
@@ -104,15 +101,13 @@ export function useThermalPrinter() {
             return true;
           } catch {}
         }
-        // If it's not a baud rate issue, stop trying
         if (err.name !== "NetworkError") {
-          console.error(`Erro ao abrir porta (baudRate ${rate}):`, err);
           setState((prev) => ({ ...prev, error: err.message }));
           return false;
         }
       }
     }
-    setState((prev) => ({ ...prev, error: "Não foi possível abrir a porta serial com nenhum baud rate" }));
+    setState((prev) => ({ ...prev, error: "Não foi possível abrir a porta serial" }));
     return false;
   }, [baudRate]);
 
@@ -132,21 +127,27 @@ export function useThermalPrinter() {
     }
   }, []);
 
-  // Connect — request a new port from user
+  const connectSystemDriver = useCallback(async () => {
+    await savePrinterPreference("Driver do Sistema", autoPrint);
+    setState({
+      connected: true,
+      connecting: false,
+      printerInfo: { name: "Driver do Sistema" },
+      error: null,
+    });
+    toast.success("Driver do sistema ativado");
+  }, [savePrinterPreference, autoPrint]);
+
   const connect = useCallback(async () => {
     if (!isSupported) {
-      setState((prev) => ({ ...prev, error: "Web Serial API não suportada neste navegador. Use Chrome ou Edge." }));
+      toast.info("Web Serial não suportado. Ativando driver do sistema.");
+      await connectSystemDriver();
       return;
     }
 
-    // Check if we are inside an iframe
     if (window.self !== window.top) {
-      setState((prev) => ({ 
-        ...prev, 
-        connecting: false, 
-        error: "O acesso à impressora USB é bloqueado dentro do editor por segurança. Clique no botão 'Publicar' ou 'Abrir em nova aba' para testar a impressora." 
-      }));
-      toast.error("Por favor, abra o site em uma nova aba para usar a impressora.");
+      toast.info("Acesso USB bloqueado no editor. Ativando driver do sistema.");
+      await connectSystemDriver();
       return;
     }
 
@@ -176,7 +177,6 @@ export function useThermalPrinter() {
       }
     } catch (err: any) {
       if (err.name === "NotFoundError") {
-        // User cancelled the picker
         setState((prev) => ({ ...prev, connecting: false, error: null }));
       } else {
         setState((prev) => ({
@@ -186,9 +186,8 @@ export function useThermalPrinter() {
         }));
       }
     }
-  }, [isSupported, openPort, savePrinterPreference, autoPrint]);
+  }, [isSupported, openPort, savePrinterPreference, autoPrint, connectSystemDriver]);
 
-  // Disconnect
   const disconnect = useCallback(async () => {
     await closePort();
     setState({
@@ -202,9 +201,8 @@ export function useThermalPrinter() {
     toast.info("Impressora desconectada");
   }, [closePort, savePrinterPreference]);
 
-  // Auto-reconnect to previously paired port on mount
   useEffect(() => {
-    if (!isSupported || !store) return;
+    if (!store) return;
 
     const savedPrinterName = store.printer_name;
     const savedAutoPrint = store.auto_print || false;
@@ -212,16 +210,26 @@ export function useThermalPrinter() {
     setAutoPrint(savedAutoPrint);
     setBaudRate(savedBaudRate);
 
-    if (!savedPrinterName || savedPrinterName === "" || savedPrinterName === "Driver do Sistema") return;
+    if (!savedPrinterName || savedPrinterName === "") return;
 
-    // Try to reconnect to a previously authorized port
+    if (savedPrinterName === "Driver do Sistema") {
+      setState({
+        connected: true,
+        connecting: false,
+        printerInfo: { name: "Driver do Sistema" },
+        error: null,
+      });
+      return;
+    }
+
+    if (!isSupported) return;
+
     const tryReconnect = async () => {
       try {
         const ports = await navigator.serial.getPorts();
         if (ports.length === 0) return;
 
-        // Try to find matching port by vendor/product id from saved name
-        let targetPort = ports[0]; // fallback to first available
+        let targetPort = ports[0];
         for (const port of ports) {
           const info = port.getInfo();
           const portName = `USB ${info.usbVendorId || ""}:${info.usbProductId || ""}`.trim();
@@ -245,22 +253,19 @@ export function useThermalPrinter() {
             },
             error: null,
           });
-          toast.success(`Impressora "${printerName}" reconectada automaticamente`);
         }
       } catch (err) {
-        console.warn("Não foi possível reconectar à impressora:", err);
+        console.warn("Não foi possível reconectar:", err);
       }
     };
 
     tryReconnect();
 
     return () => {
-      // Cleanup on unmount
       closePort();
     };
-  }, [store?.id]);
+  }, [store?.id, isSupported, openPort, closePort]);
 
-  // Toggle auto print
   const toggleAutoPrint = useCallback(
     async (value: boolean) => {
       setAutoPrint(value);
@@ -269,30 +274,49 @@ export function useThermalPrinter() {
     [savePrinterPreference, state.printerInfo]
   );
 
-  // Print order directly via ESC/POS
   const printOrder = useCallback(
     async (order: OrderToPrint): Promise<boolean> => {
-      if (!state.connected || !writerRef.current) {
-        toast.error("Impressora não conectada. Conecte a impressora térmica primeiro.");
+      if (!state.connected) {
+        toast.error("Impressora não conectada.");
         return false;
       }
+
+      if (state.printerInfo?.name === "Driver do Sistema") {
+        printReceiptHTML(order);
+        return true;
+      }
+
+      if (!writerRef.current) {
+        toast.error("Cabo USB da impressora desconectado.");
+        return false;
+      }
+
       const data = buildOrderReceipt(order);
       return writeToPort(data);
     },
-    [state.connected, writeToPort]
+    [state.connected, state.printerInfo, writeToPort]
   );
 
-  // Print test page
   const printTest = useCallback(async (): Promise<boolean> => {
-    if (!state.connected || !writerRef.current) {
+    if (!state.connected) {
       setState((prev) => ({ ...prev, error: "Impressora não conectada" }));
       return false;
     }
+
+    if (state.printerInfo?.name === "Driver do Sistema") {
+      toast.info("Teste não disponível para driver do sistema");
+      return true;
+    }
+
+    if (!writerRef.current) {
+      setState((prev) => ({ ...prev, error: "Cabo USB desconectado" }));
+      return false;
+    }
+
     const data = buildTestReceipt();
     return writeToPort(data);
-  }, [state.connected, writeToPort]);
+  }, [state.connected, state.printerInfo, writeToPort]);
 
-  // Change baud rate
   const changeBaudRate = useCallback(
     async (newRate: number) => {
       setBaudRate(newRate);
@@ -303,7 +327,6 @@ export function useThermalPrinter() {
           .eq("id", store.id);
       }
       toast.info(`Baud rate alterado para ${newRate}. Reconecte a impressora.`);
-      // Disconnect so user reconnects with new rate
       await closePort();
       setState({
         connected: false,
@@ -321,6 +344,7 @@ export function useThermalPrinter() {
     autoPrint,
     baudRate,
     connect,
+    connectSystemDriver,
     disconnect,
     toggleAutoPrint,
     changeBaudRate,
@@ -328,5 +352,3 @@ export function useThermalPrinter() {
     printTest,
   };
 }
-
-// Fallback removed — printing only via Web Serial API (direct thermal printing)
