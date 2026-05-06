@@ -192,7 +192,16 @@ export default function ImpressoraPage() {
               ) : (
                 <Plus className="mr-2 h-4 w-4" />
               )}
-              Adicionar Impressora
+            <Button 
+              size="sm" 
+              variant="outline" 
+              onClick={printer.connectSystemDriver} 
+              className="border-primary text-primary hover:bg-primary/5 mr-2" 
+            > 
+              <Monitor className="mr-2 h-4 w-4" /> 
+              Driver do Sistema 
+            </Button>
+              Adicionar Impressora USB
             </Button>
           </div>
         </CardHeader>
@@ -242,7 +251,16 @@ export default function ImpressoraPage() {
           ) : (
             <div className="p-8 text-center text-sm text-muted-foreground">
               <Printer className="h-10 w-10 mx-auto mb-2 opacity-30" />
-              Nenhuma impressora vinculada. Clique em "Adicionar Impressora" para conectar.
+            <Button 
+              size="sm" 
+              variant="outline" 
+              onClick={printer.connectSystemDriver} 
+              className="border-primary text-primary hover:bg-primary/5 mr-2" 
+            > 
+              <Monitor className="mr-2 h-4 w-4" /> 
+              Driver do Sistema 
+            </Button>
+              Nenhuma impressora vinculada. Clique em "Adicionar Impressora USB" para conectar.
             </div>
           )}
         </CardContent>
