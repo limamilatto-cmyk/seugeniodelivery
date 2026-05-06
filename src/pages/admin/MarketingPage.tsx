@@ -123,356 +123,192 @@ export default function MarketingPage() {
           </TabsList>
         </div>
 
-        {/* ===== BANNERS ===== */}
-        <TabsContent value="banners" className="space-y-4 mt-4">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-muted-foreground">Exiba promoções no topo, cardápio ou checkout da sua loja.</p>
-            <Dialog open={bannerOpen} onOpenChange={setBannerOpen}>
-              <DialogTrigger asChild>
-                <Button><Plus className="mr-2 h-4 w-4" />Novo Banner</Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader><DialogTitle>Criar Banner</DialogTitle></DialogHeader>
-                <div className="grid gap-4 py-4">
-                  <div className="grid gap-2">
-                    <Label>Título</Label>
-                    <Input value={bannerForm.title} onChange={(e) => setBannerForm({ ...bannerForm, title: e.target.value })} placeholder="Ex: 🔥 Promoção de Verão" />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label>Descrição</Label>
-                    <Input value={bannerForm.description} onChange={(e) => setBannerForm({ ...bannerForm, description: e.target.value })} placeholder="Detalhes da promoção" />
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="grid gap-2">
-                      <Label>Posição</Label>
-                      <Select value={bannerForm.position} onValueChange={(v) => setBannerForm({ ...bannerForm, position: v as BannerPosition })}>
-                        <SelectTrigger><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="topo">Topo da Loja</SelectItem>
-                          <SelectItem value="cardapio">Cardápio</SelectItem>
-                          <SelectItem value="checkout">Checkout</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="grid gap-2">
-                      <Label>Data de início</Label>
-                      <Input type="date" value={bannerForm.startDate} onChange={(e) => setBannerForm({ ...bannerForm, startDate: e.target.value })} />
-                    </div>
-                  </div>
-                  <div className="grid gap-2">
-                    <Label>Link (opcional)</Label>
-                    <Input value={bannerForm.linkUrl} onChange={(e) => setBannerForm({ ...bannerForm, linkUrl: e.target.value })} placeholder="https://..." />
-                  </div>
-                  <Button onClick={handleAddBanner}>Criar Banner</Button>
-                </div>
-              </DialogContent>
-            </Dialog>
+        {/* ===== NOTIFICAÇÕES PUSH (Image style) ===== */}
+        <TabsContent value="push" className="space-y-8 px-2 animate-in fade-in duration-300">
+          <div className="space-y-2">
+            <h2 className="text-xl font-bold">Notificações push</h2>
+            <p className="text-muted-foreground text-sm">Crie uma notificação para ser enviada para o celular de todos seus clientes que optaram por receber promoções.</p>
           </div>
 
-          <div className="grid gap-3">
-            {banners.length === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed py-12 text-center">
-                <Megaphone className="h-10 w-10 text-muted-foreground/40 mb-3" />
-                <h3 className="font-semibold">Nenhum banner criado</h3>
-                <p className="text-sm text-muted-foreground mt-1">Crie banners para promover ofertas na sua loja.</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start max-w-4xl">
+            <div className="flex flex-col items-center gap-4">
+              <div className="relative w-[280px] h-[500px] bg-slate-100 rounded-[3rem] border-[8px] border-slate-800 shadow-2xl overflow-hidden flex flex-col items-center justify-center p-6 text-center">
+                <div className="absolute top-0 w-32 h-6 bg-slate-800 rounded-b-2xl" />
+                <div className="bg-white rounded-2xl shadow-lg p-6 flex flex-col items-center gap-4 border border-slate-200">
+                  <div className="h-16 w-16 bg-blue-100 rounded-full flex items-center justify-center">
+                    <Percent className="h-8 w-8 text-blue-500" />
+                  </div>
+                  <div className="space-y-2">
+                    <p className="font-bold text-sm">Gostaria de receber notificações de nossas promoções?</p>
+                    <p className="text-[10px] text-muted-foreground leading-tight">Aceitando nossas notificações, você será um dos primeiros a saber das nossas promoções 😃</p>
+                  </div>
+                  <Button className="w-full bg-[#00a884] hover:bg-[#008f70] text-white rounded-md text-xs h-9">
+                    Quero Receber!
+                  </Button>
+                  <button className="text-[10px] text-red-500 font-medium">Não, obrigado...</button>
+                </div>
               </div>
-            ) : (
-              banners.map((banner) => (
-                <Card key={banner.id} className={`transition-all ${!banner.active ? "opacity-50" : ""}`}>
-                  <CardContent className="flex items-center justify-between p-4 gap-4">
-                    <div className="flex items-center gap-4 min-w-0">
-                      <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${banner.active ? "bg-primary/10" : "bg-muted"}`}>
-                        <Megaphone className={`h-6 w-6 ${banner.active ? "text-primary" : "text-muted-foreground"}`} />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-display font-bold truncate">{banner.title}</span>
-                          <Badge variant="outline" className="text-[10px]">{positionLabels[banner.position]}</Badge>
-                          {banner.active ? (
-                            <Badge className="bg-success/10 text-success border-success/30 text-[10px]">
-                              <Eye className="h-3 w-3 mr-1" />Visível
-                            </Badge>
-                          ) : (
-                            <Badge variant="secondary" className="text-[10px]">
-                              <EyeOff className="h-3 w-3 mr-1" />Oculto
-                            </Badge>
-                          )}
-                        </div>
-                        {banner.description && <p className="text-sm text-muted-foreground truncate">{banner.description}</p>}
-                      </div>
+            </div>
+
+            <div className="flex flex-col items-center gap-4">
+              <div className="relative w-[280px] h-[500px] bg-slate-50 rounded-[3rem] border-[8px] border-slate-800 shadow-2xl overflow-hidden">
+                <div className="absolute top-0 w-32 h-6 bg-slate-800 rounded-b-2xl left-1/2 -translate-x-1/2 z-10" />
+                <div className="p-8 flex flex-col items-center">
+                  <div className="text-5xl font-light text-slate-300 mt-12 mb-2">11:17</div>
+                  <div className="text-[10px] text-slate-300 font-medium uppercase tracking-widest">Tuesday, October 18</div>
+                </div>
+                <div className="px-4 mt-8">
+                  <div className="bg-white/90 backdrop-blur rounded-xl shadow-md p-3 flex items-start gap-3 border border-white/20">
+                    <div className="h-8 w-8 bg-orange-500 rounded-lg flex items-center justify-center shrink-0">
+                      <ShoppingCart className="h-4 w-4 text-white" />
                     </div>
-                    <div className="flex items-center gap-3 shrink-0">
-                      <Switch checked={banner.active} onCheckedChange={(v) => updateBanner(banner.id, { active: v })} />
-                      <Button variant="ghost" size="icon" onClick={() => removeBanner(banner.id)}>
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                      </Button>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between">
+                        <p className="text-[8px] font-bold text-slate-500 flex items-center gap-1">
+                          <Share2 className="h-2 w-2" /> Chrome • pedir.delivery
+                        </p>
+                        <p className="text-[8px] text-slate-400">agora</p>
+                      </div>
+                      <p className="text-[10px] font-bold text-slate-800 truncate">{notifForm.title || "Promoção da Super Pizza"}</p>
+                      <p className="text-[9px] text-slate-600 line-clamp-2">{notifForm.message || "Só hoje! Use o Cupom 10OFF e ganhe 10% de de..."}</p>
                     </div>
-                  </CardContent>
-                </Card>
-              ))
-            )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 py-4 border-t border-b">
+            <UISwitch className="data-[state=checked]:bg-[#00a884]" checked={true} />
+            <Label className="font-bold">Ativar notificações push</Label>
+          </div>
+
+          <p className="text-sm text-muted-foreground">Com as notificações ativas, o sistema irá perguntar aos cliente se desejam receber suas promoções no celular. Todos que aceitarem receberão suas mensagens através das notificações push.</p>
+
+          <div className="space-y-6 pt-4">
+            <div className="space-y-1">
+              <h3 className="font-bold text-lg">Mande uma notificação direto para o celular de seus clientes</h3>
+              <p className="text-sm text-muted-foreground">Crie uma notificação para ser enviada para o celular de todos seus clientes que optaram por receber promoções.</p>
+            </div>
+
+            <div className="space-y-4 max-w-4xl">
+              <Input
+                value={notifForm.title}
+                onChange={(e) => setNotifForm({ ...notifForm, title: e.target.value.slice(0, 40) })}
+                placeholder="Insira o título da notificação (Até 40 caracteres)"
+                className="h-12 border-slate-200"
+              />
+              <Input
+                value={notifForm.message}
+                onChange={(e) => setNotifForm({ ...notifForm, message: e.target.value.slice(0, 60) })}
+                placeholder="Insira a mensagem da notificação (Até 60 caracteres)"
+                className="h-12 border-slate-200"
+              />
+              <Button className="bg-[#00a884] hover:bg-[#008f70] text-white px-8 h-10 rounded-md">
+                Enviar notificações
+              </Button>
+            </div>
           </div>
         </TabsContent>
 
-        {/* ===== CUPONS ===== */}
-        <TabsContent value="cupons" className="space-y-4 mt-4">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-muted-foreground">Crie cupons de desconto para atrair e fidelizar clientes.</p>
-            <Dialog open={couponOpen} onOpenChange={setCouponOpen}>
-              <DialogTrigger asChild>
-                <Button><Plus className="mr-2 h-4 w-4" />Novo Cupom</Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader><DialogTitle>Criar Cupom</DialogTitle></DialogHeader>
-                <div className="grid gap-4 py-4">
-                  <div className="grid gap-2">
-                    <Label>Código do Cupom</Label>
-                    <Input
-                      value={couponForm.code}
-                      onChange={(e) => setCouponForm({ ...couponForm, code: e.target.value.toUpperCase().replace(/\s/g, "") })}
-                      placeholder="Ex: PROMO20"
-                      className="font-mono uppercase"
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="grid gap-2">
-                      <Label>Tipo</Label>
-                      <Select value={couponForm.type} onValueChange={(v) => setCouponForm({ ...couponForm, type: v as CouponType })}>
-                        <SelectTrigger><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="percentual">Percentual (%)</SelectItem>
-                          <SelectItem value="valor_fixo">Valor Fixo (R$)</SelectItem>
-                          <SelectItem value="frete_gratis">Frete Grátis</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="grid gap-2">
-                      <Label>{couponForm.type === "percentual" ? "Desconto (%)" : couponForm.type === "valor_fixo" ? "Valor (R$)" : "Valor"}</Label>
-                      <Input
-                        type="number"
-                        min={0}
-                        value={couponForm.value}
-                        onChange={(e) => setCouponForm({ ...couponForm, value: Number(e.target.value) })}
-                        disabled={couponForm.type === "frete_gratis"}
-                      />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="grid gap-2">
-                      <Label>Pedido mínimo (R$)</Label>
-                      <Input type="number" min={0} value={couponForm.minOrder} onChange={(e) => setCouponForm({ ...couponForm, minOrder: Number(e.target.value) })} />
-                    </div>
-                    <div className="grid gap-2">
-                      <Label>Usos máximos</Label>
-                      <Input type="number" min={1} value={couponForm.maxUses} onChange={(e) => setCouponForm({ ...couponForm, maxUses: Number(e.target.value) })} />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="grid gap-2">
-                      <Label>Válido de</Label>
-                      <Input type="date" value={couponForm.validFrom} onChange={(e) => setCouponForm({ ...couponForm, validFrom: e.target.value })} />
-                    </div>
-                    <div className="grid gap-2">
-                      <Label>Até</Label>
-                      <Input type="date" value={couponForm.validUntil} onChange={(e) => setCouponForm({ ...couponForm, validUntil: e.target.value })} />
-                    </div>
-                  </div>
-                  <div className="grid gap-2">
-                    <Label>Descrição (opcional)</Label>
-                    <Input value={couponForm.description} onChange={(e) => setCouponForm({ ...couponForm, description: e.target.value })} placeholder="Ex: Desconto para novos clientes" />
-                  </div>
-                  <Button onClick={handleAddCoupon}>Criar Cupom</Button>
-                </div>
-              </DialogContent>
-            </Dialog>
-          </div>
+        {/* ===== QR CODE ===== */}
+        <TabsContent value="qrcode" className="space-y-6 px-2 animate-in fade-in duration-300">
+          <div className="max-w-4xl space-y-6">
+            <div className="space-y-2">
+              <h2 className="text-xl font-bold">Gerador de QR Code</h2>
+              <p className="text-muted-foreground text-sm">Gere QR Codes personalizados para seu cardápio, mesas ou redes sociais.</p>
+            </div>
 
-          <div className="grid gap-3">
-            {coupons.length === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed py-12 text-center">
-                <Tag className="h-10 w-10 text-muted-foreground/40 mb-3" />
-                <h3 className="font-semibold">Nenhum cupom criado</h3>
-                <p className="text-sm text-muted-foreground mt-1">Crie cupons de desconto para seus clientes.</p>
+            <Card className="p-8 flex flex-col md:flex-row items-center gap-12">
+              <div className="bg-white p-4 rounded-2xl shadow-xl border border-slate-100 shrink-0">
+                <QRCodeSVG value={storeUrl} size={200} level="H" includeMargin={true} />
               </div>
-            ) : (
-              coupons.map((coupon) => {
-                const CouponIcon = couponTypeIcons[coupon.type];
-                const isExpired = new Date(coupon.validUntil) < new Date();
-                const isFullyUsed = coupon.usedCount >= coupon.maxUses;
-                const usagePercent = Math.round((coupon.usedCount / coupon.maxUses) * 100);
-
-                return (
-                  <Card key={coupon.id} className={`transition-all ${!coupon.active || isExpired ? "opacity-50" : ""}`}>
-                    <CardContent className="p-4">
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="flex items-start gap-4 min-w-0">
-                          <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${coupon.active && !isExpired ? "bg-success/10" : "bg-muted"}`}>
-                            <CouponIcon className={`h-6 w-6 ${coupon.active && !isExpired ? "text-success" : "text-muted-foreground"}`} />
-                          </div>
-                          <div className="min-w-0 space-y-1">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <button
-                                onClick={() => copyCode(coupon.code)}
-                                className="flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-1 font-mono text-sm font-bold hover:bg-muted/80 transition-colors"
-                              >
-                                {coupon.code}
-                                <Copy className="h-3 w-3 text-muted-foreground" />
-                              </button>
-                              <Badge variant="outline" className="text-[10px]">
-                                {COUPON_TYPE_LABELS[coupon.type]}
-                                {coupon.type !== "frete_gratis" && `: ${coupon.type === "percentual" ? `${coupon.value}%` : `R$${coupon.value}`}`}
-                              </Badge>
-                              {isExpired && <Badge variant="destructive" className="text-[10px]">Expirado</Badge>}
-                              {isFullyUsed && !isExpired && <Badge variant="secondary" className="text-[10px]">Esgotado</Badge>}
-                              {coupon.active && !isExpired && !isFullyUsed && (
-                                <Badge className="bg-success/10 text-success border-success/30 text-[10px]">
-                                  <CheckCircle className="h-3 w-3 mr-1" />Ativo
-                                </Badge>
-                              )}
-                            </div>
-                            {coupon.description && <p className="text-sm text-muted-foreground">{coupon.description}</p>}
-                            <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                              {coupon.minOrder && (
-                                <span className="flex items-center gap-1">
-                                  <DollarSign className="h-3 w-3" />Mín: R${coupon.minOrder}
-                                </span>
-                              )}
-                              <span className="flex items-center gap-1">
-                                <Calendar className="h-3 w-3" />
-                                {new Date(coupon.validFrom).toLocaleDateString("pt-BR")} — {new Date(coupon.validUntil).toLocaleDateString("pt-BR")}
-                              </span>
-                            </div>
-                            {/* Usage bar */}
-                            <div className="flex items-center gap-2 pt-1">
-                              <div className="h-1.5 flex-1 rounded-full bg-muted overflow-hidden max-w-[200px]">
-                                <div
-                                  className={`h-full rounded-full transition-all ${usagePercent >= 100 ? "bg-destructive" : usagePercent >= 75 ? "bg-warning" : "bg-success"}`}
-                                  style={{ width: `${Math.min(usagePercent, 100)}%` }}
-                                />
-                              </div>
-                              <span className="text-xs text-muted-foreground font-medium">
-                                {coupon.usedCount}/{coupon.maxUses} usos
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                          <Switch checked={coupon.active} onCheckedChange={() => toggleCoupon(coupon.id)} />
-                          <Button variant="ghost" size="icon" onClick={() => removeCoupon(coupon.id)}>
-                            <Trash2 className="h-4 w-4 text-destructive" />
-                          </Button>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })
-            )}
+              <div className="space-y-4 flex-1">
+                <div className="space-y-1">
+                  <Label className="font-bold text-lg">Seu link atual</Label>
+                  <div className="flex items-center gap-2 p-3 bg-muted rounded-lg border">
+                    <span className="text-sm font-medium flex-1 truncate">{storeUrl}</span>
+                    <Button variant="ghost" size="icon" onClick={handleCopyLink} className="h-8 w-8">
+                      <Copy className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+                <div className="flex gap-3">
+                  <Button className="bg-[#00a884] hover:bg-[#008f70] text-white flex-1 h-11 rounded-md">
+                    Baixar QR Code (PNG)
+                  </Button>
+                  <Button variant="outline" className="flex-1 h-11 rounded-md">
+                    Imprimir adesivos
+                  </Button>
+                </div>
+              </div>
+            </Card>
           </div>
         </TabsContent>
 
-        {/* ===== CAMPANHAS / NOTIFICAÇÕES ===== */}
-        <TabsContent value="campanhas" className="space-y-4 mt-4">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-muted-foreground">Envie notificações e campanhas para seus clientes.</p>
-            <Dialog open={notifOpen} onOpenChange={setNotifOpen}>
-              <DialogTrigger asChild>
-                <Button><Plus className="mr-2 h-4 w-4" />Nova Campanha</Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader><DialogTitle>Criar Campanha</DialogTitle></DialogHeader>
-                <div className="grid gap-4 py-4">
-                  <div className="grid gap-2">
-                    <Label>Título</Label>
-                    <Input value={notifForm.title} onChange={(e) => setNotifForm({ ...notifForm, title: e.target.value })} placeholder="Ex: Promoção especial!" />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label>Mensagem</Label>
-                    <Textarea value={notifForm.message} onChange={(e) => setNotifForm({ ...notifForm, message: e.target.value })} placeholder="Mensagem para os clientes..." rows={3} />
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="grid gap-2">
-                      <Label>Público-alvo</Label>
-                      <Select value={notifForm.targetAudience} onValueChange={(v: "todos" | "clientes_ativos" | "inativos") => setNotifForm({ ...notifForm, targetAudience: v })}>
-                        <SelectTrigger><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="todos">Todos</SelectItem>
-                          <SelectItem value="clientes_ativos">Clientes Ativos</SelectItem>
-                          <SelectItem value="inativos">Inativos</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="grid gap-2">
-                      <Label>Canal</Label>
-                      <Select value={notifForm.channel} onValueChange={(v: "push" | "whatsapp" | "email") => setNotifForm({ ...notifForm, channel: v })}>
-                        <SelectTrigger><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="whatsapp">WhatsApp</SelectItem>
-                          <SelectItem value="push">Push</SelectItem>
-                          <SelectItem value="email">E-mail</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                  <Button onClick={handleAddNotif}>Salvar Rascunho</Button>
-                </div>
-              </DialogContent>
-            </Dialog>
-          </div>
+        {/* ===== INTEGRAÇÕES (Facebook/Google) ===== */}
+        <TabsContent value="integracoes" className="space-y-6 px-2 animate-in fade-in duration-300">
+          <div className="max-w-4xl space-y-8">
+            <div className="space-y-2">
+              <h2 className="text-xl font-bold text-foreground">Integrações com Facebook e Google</h2>
+              <p className="text-muted-foreground text-sm">Conecte seus pixels de rastreamento para mensurar seus resultados de marketing.</p>
+            </div>
 
-          <div className="grid gap-3">
-            {notifications.length === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed py-12 text-center">
-                <Bell className="h-10 w-10 text-muted-foreground/40 mb-3" />
-                <h3 className="font-semibold">Nenhuma campanha criada</h3>
-                <p className="text-sm text-muted-foreground mt-1">Crie campanhas para engajar seus clientes.</p>
-              </div>
-            ) : (
-              notifications.map((notif) => (
-                <Card key={notif.id}>
-                  <CardContent className="p-4">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex items-start gap-4 min-w-0">
-                        <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${notif.status === "enviada" ? "bg-success/10" : "bg-warning/10"}`}>
-                          {notif.status === "enviada" ? (
-                            <CheckCircle className="h-6 w-6 text-success" />
-                          ) : (
-                            <Clock className="h-6 w-6 text-warning" />
-                          )}
-                        </div>
-                        <div className="min-w-0 space-y-1">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-display font-bold">{notif.title}</span>
-                            <Badge variant={notif.status === "enviada" ? "default" : "secondary"} className="text-[10px]">
-                              {notif.status === "enviada" ? "Enviada" : "Rascunho"}
-                            </Badge>
-                            <Badge variant="outline" className="text-[10px]">{channelLabels[notif.channel]}</Badge>
-                            <Badge variant="outline" className="text-[10px]">
-                              <Users className="h-3 w-3 mr-1" />{audienceLabels[notif.targetAudience]}
-                            </Badge>
-                          </div>
-                          <p className="text-sm text-muted-foreground">{notif.message}</p>
-                          <p className="text-xs text-muted-foreground flex items-center gap-1">
-                            <Calendar className="h-3 w-3" />
-                            {new Date(notif.sentAt).toLocaleString("pt-BR")}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        {notif.status === "rascunho" && (
-                          <Button size="sm" onClick={() => { sendNotification(notif.id); toast({ title: "Campanha enviada!" }); }}>
-                            <Send className="mr-1 h-3 w-3" />Enviar
-                          </Button>
-                        )}
-                        <Button variant="ghost" size="icon" onClick={() => removeNotification(notif.id)}>
-                          <Trash2 className="h-4 w-4 text-destructive" />
-                        </Button>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))
-            )}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <Card className="p-6 border-slate-100">
+                <div className="flex items-center gap-4 mb-6">
+                  <div className="h-12 w-12 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-600/20">
+                    <Facebook className="h-6 w-6 text-white" />
+                  </div>
+                  <h3 className="font-bold text-lg">Facebook Pixel</h3>
+                </div>
+                <div className="space-y-4">
+                  <div className="space-y-1.5">
+                    <Label className="text-sm font-medium">ID do Pixel</Label>
+                    <Input placeholder="Ex: 123456789012345" className="h-11" />
+                  </div>
+                  <div className="flex items-center justify-between pt-2">
+                    <Label className="text-sm font-medium">Ativar integração</Label>
+                    <UISwitch className="data-[state=checked]:bg-[#00a884]" />
+                  </div>
+                </div>
+              </Card>
+
+              <Card className="p-6 border-slate-100">
+                <div className="flex items-center gap-4 mb-6">
+                  <div className="h-12 w-12 bg-white rounded-xl flex items-center justify-center shadow-lg border border-slate-100">
+                    <Search className="h-6 w-6 text-[#4285F4]" />
+                  </div>
+                  <h3 className="font-bold text-lg">Google Analytics 4</h3>
+                </div>
+                <div className="space-y-4">
+                  <div className="space-y-1.5">
+                    <Label className="text-sm font-medium">ID de Medição (G-XXXXXX)</Label>
+                    <Input placeholder="Ex: G-ABC123DEF4" className="h-11" />
+                  </div>
+                  <div className="flex items-center justify-between pt-2">
+                    <Label className="text-sm font-medium">Ativar integração</Label>
+                    <UISwitch className="data-[state=checked]:bg-[#00a884]" />
+                  </div>
+                </div>
+              </Card>
+            </div>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="destaque" className="space-y-6 px-2 animate-in fade-in duration-300">
+          <div className="text-center py-20 border-2 border-dashed rounded-3xl">
+            <Image className="h-12 w-12 text-muted-foreground/30 mx-auto mb-4" />
+            <h3 className="font-bold text-lg">Gerenciador de Imagens</h3>
+            <p className="text-muted-foreground text-sm">Recurso em breve para destacar seus melhores produtos.</p>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="sociais" className="space-y-6 px-2 animate-in fade-in duration-300">
+          <div className="text-center py-20 border-2 border-dashed rounded-3xl">
+            <Smartphone className="h-12 w-12 text-muted-foreground/30 mx-auto mb-4" />
+            <h3 className="font-bold text-lg">Social Media Helper</h3>
+            <p className="text-muted-foreground text-sm">Gere artes automaticamente para seu Instagram e Facebook.</p>
           </div>
         </TabsContent>
       </Tabs>
