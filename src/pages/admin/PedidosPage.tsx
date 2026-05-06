@@ -86,20 +86,11 @@ export default function PedidosPage() {
   const [currentPage, setCurrentPage] = useState(1);
   
   const ITEMS_PER_PAGE = 20;
-  const [autoPrint, setAutoPrint] = useState(() => {
-    try { return localStorage.getItem("autoPrint") === "true"; } catch { return false; }
-  });
-  const autoPrintRef = useRef(autoPrint);
-  const printerRef = useRef(printer);
-
-  useEffect(() => {
-    autoPrintRef.current = autoPrint;
-    localStorage.setItem("autoPrint", String(autoPrint));
-  }, [autoPrint]);
-
-  useEffect(() => {
-    printerRef.current = printer;
-  }, [printer]);
+   const printerRef = useRef(printer);
+ 
+   useEffect(() => {
+     printerRef.current = printer;
+   }, [printer]);
 
   // Fetch motoboys
   useEffect(() => {
@@ -186,9 +177,9 @@ export default function PedidosPage() {
           playOrderNotificationSound();
           toast({ title: "🔔 Novo pedido!", description: `Pedido #${newOrder.order_number} de ${newOrder.customer_name}` });
           fetchOrders();
-          if (autoPrintRef.current) {
-            autoPrintOrder(newOrder);
-          }
+           if (store?.auto_print) {
+             autoPrintOrder(newOrder);
+           }
         }
       )
       .on(
