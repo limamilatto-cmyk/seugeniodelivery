@@ -81,16 +81,23 @@ const PAYMENT_OPTIONS = [
   { id: "debito" as const, name: "Débito", icon: "💳" },
 ];
 
-export default function PDVPage() {
-  const { store } = useOutletContext<{ store: CurrentStore | null }>();
-  const { toast } = useToast();
-
-  const [products, setProducts] = useState<PDVProduct[]>([]);
-  const [pizzaProducts, setPizzaProducts] = useState<PizzaProduct[]>([]);
-  const [pizzaSizes, setPizzaSizes] = useState<PizzaSize[]>([]);
-  const [pizzaPrices, setPizzaPrices] = useState<ProductPrice[]>([]);
-  const [bordas, setBordas] = useState<CategoryAddon[]>([]);
-  const [loadingProducts, setLoadingProducts] = useState(true);
+ interface PDVCategory {
+   id: string;
+   name: string;
+   allow_half: boolean;
+ }
+ 
+ export default function PDVPage() {
+   const { store } = useOutletContext<{ store: CurrentStore | null }>();
+   const { toast } = useToast();
+ 
+   const [products, setProducts] = useState<PDVProduct[]>([]);
+   const [pizzaProducts, setPizzaProducts] = useState<PizzaProduct[]>([]);
+   const [pizzaSizes, setPizzaSizes] = useState<PizzaSize[]>([]);
+   const [pizzaPrices, setPizzaPrices] = useState<ProductPrice[]>([]);
+   const [bordas, setBordas] = useState<CategoryAddon[]>([]);
+   const [categoriesList, setCategoriesList] = useState<PDVCategory[]>([]);
+   const [loadingProducts, setLoadingProducts] = useState(true);
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("Todos");
   const [cart, setCart] = useState<PDVCartItem[]>([]);
@@ -178,11 +185,15 @@ export default function PDVPage() {
     const fetchAll = async () => {
       setLoadingProducts(true);
 
-      const { data: categoriesData } = await supabase
+      const { data: catsData } = await supabase
         .from("store_categories")
-        .select("id, name, allow_half")
+        .select("id, name, allow_half, sort_order")
         .eq("store_id", store.id)
-        .eq("is_active", true);
+        .eq("is_active", true)
+        .order("sort_order");
+
+      const categoriesData = (catsData || []) as PDVCategory[];
+      setCategoriesList(categoriesData);
 
       const pizzaCatIds = new Set(
         (categoriesData || []).filter((c: any) => c.allow_half).map((c: any) => c.id)
@@ -280,9 +291,8 @@ export default function PDVPage() {
   const getPizzaPrice = (productId: string, sizeId: string) => priceMap.get(`${productId}__${sizeId}`) || 0;
 
   const categories = useMemo(() => {
-    const cats = Array.from(new Set(products.map((p) => p.category_name)));
-    return ["Todos", ...cats];
-  }, [products]);
+    return ["Todos", ...categoriesList.map(c => c.name)];
+  }, [categoriesList]);
 
   const filtered = useMemo(() => {
     if (showPizzas) {
@@ -291,6 +301,8 @@ export default function PDVPage() {
         .filter((p) => {
           const price = getPizzaPrice(p.id, selectedPizzaSize);
           if (price <= 0) return false;
+          const matchCategory = selectedCategory === "Todos" || p.category_name === selectedCategory;
+          if (!matchCategory) return false;
           if (search) return p.name.toLowerCase().includes(search.toLowerCase());
           return true;
         })
@@ -507,62 +519,51 @@ export default function PDVPage() {
             <Input placeholder="Buscar produto..." className="pl-10" value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
 
-          {/* Toggle between regular products and pizzas */}
-          {pizzaProducts.length > 0 && (
-            <div className="flex gap-2">
+          {/* Categories list */}
+          <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
+            {categories.map((catName) => (
               <Button
-                variant={!showPizzas ? "default" : "outline"}
+                key={catName}
+                variant={selectedCategory === catName ? "default" : "outline"}
                 size="sm"
-                className="rounded-full gap-1.5"
-                onClick={() => { setShowPizzas(false); setHalfHalf(null); }}
+                className="shrink-0 rounded-full h-8"
+                onClick={() => {
+                  setSelectedCategory(catName);
+                  setHalfHalf(null);
+                  // If category allows half (pizza-like), show pizza UI
+                  const catInfo = categoriesList.find(c => c.name === catName);
+                  if (catInfo?.allow_half) {
+                    setShowPizzas(true);
+                  } else {
+                    setShowPizzas(false);
+                  }
+                }}
               >
-                🍽️ Produtos
+                {catName === "Todos" ? "🍽️ Todos" : catName}
               </Button>
-              <Button
-                variant={showPizzas ? "default" : "outline"}
-                size="sm"
-                className="rounded-full gap-1.5"
-                onClick={() => setShowPizzas(true)}
-              >
-                <Pizza className="h-4 w-4" /> Pizzas
-              </Button>
-            </div>
-          )}
+            ))}
+          </div>
 
-          {/* Category / Size filters */}
-          {showPizzas ? (
-            pizzaSizes.length > 0 && (
-              <div className="flex gap-2 overflow-x-auto pb-1">
-                {pizzaSizes.map((size) => (
-                  <Button
-                    key={size.id}
-                    variant={selectedPizzaSize === size.id ? "default" : "outline"}
-                    size="sm"
-                    className="shrink-0 rounded-full"
-                    onClick={() => { setSelectedPizzaSize(size.id); setHalfHalf(null); }}
-                  >
-                    {size.name}
-                    {size.max_flavors >= 2 && <span className="ml-1 text-[10px] opacity-70">½+½</span>}
-                  </Button>
-                ))}
+          {/* Pizza Sizes (only if showing pizzas) */}
+          {showPizzas && pizzaSizes.length > 0 && (
+            <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide animate-in slide-in-from-left-2 duration-200">
+              <div className="flex items-center gap-1.5 mr-2 py-1 px-3 bg-primary/10 rounded-full">
+                <Pizza className="h-3.5 w-3.5 text-primary" />
+                <span className="text-[10px] font-bold uppercase text-primary">Tamanho</span>
               </div>
-            )
-          ) : (
-            categories.length > 1 && (
-              <div className="flex gap-2 overflow-x-auto pb-1">
-                {categories.map((cat) => (
-                  <Button
-                    key={cat}
-                    variant={selectedCategory === cat ? "default" : "outline"}
-                    size="sm"
-                    className="shrink-0 rounded-full"
-                    onClick={() => setSelectedCategory(cat)}
-                  >
-                    {cat}
-                  </Button>
-                ))}
-              </div>
-            )
+              {pizzaSizes.map((size) => (
+                <Button
+                  key={size.id}
+                  variant={selectedPizzaSize === size.id ? "default" : "outline"}
+                  size="sm"
+                  className="shrink-0 rounded-full h-7 text-xs"
+                  onClick={() => { setSelectedPizzaSize(size.id); setHalfHalf(null); }}
+                >
+                  {size.name}
+                  {size.max_flavors >= 2 && <span className="ml-1 text-[10px] opacity-70">½+½</span>}
+                </Button>
+              ))}
+            </div>
           )}
 
           {/* Half-and-half selection panel */}
