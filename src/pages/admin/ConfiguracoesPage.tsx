@@ -12,6 +12,7 @@ import { useToast } from "@/hooks/use-toast";
  import { supabase } from "@/integrations/supabase/client";
  import { useThermalPrinter } from "@/hooks/useThermalPrinter";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
+import { Facebook, Instagram } from "lucide-react";
 
 interface StoreForm {
   name: string;
@@ -67,6 +68,19 @@ export default function ConfiguracoesPage() {
     lowStock: true,
     newReview: false,
   });
+
+  // Extra visual-only fields for "Informações do Estabelecimento" tab
+  const [whatsapp, setWhatsapp] = useState("");
+  const [noWhatsapp, setNoWhatsapp] = useState(false);
+  const [cep, setCep] = useState("");
+  const [city, setCity] = useState("");
+  const [uf, setUf] = useState("");
+  const [street, setStreet] = useState("");
+  const [number, setNumber] = useState("");
+  const [neighborhood, setNeighborhood] = useState("");
+  const [facebook, setFacebook] = useState("");
+  const [instagram, setInstagram] = useState("");
+  const [slugAvailable, setSlugAvailable] = useState<boolean | null>(true);
 
   // Sync form when store changes
   useEffect(() => {
