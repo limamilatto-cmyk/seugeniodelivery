@@ -541,330 +541,280 @@ export default function ConfiguracoesPage() {
         </TabsContent>
 
         <TabsContent value="geral" className="space-y-6 mt-4">
-
-      {/* Store Public Link */}
-      {store && (
-        <Card className="border-primary/20 bg-primary/5">
-          <CardContent className="py-4">
-            <div className="flex items-center gap-3 mb-3">
-              <Link2 className="h-5 w-5 text-primary" />
-              <div>
-                <h3 className="font-display font-bold text-sm">Link do Cardápio</h3>
-                <p className="text-xs text-muted-foreground">Compartilhe com seus clientes</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <Input
-                value={storeUrl}
-                readOnly
-                className="bg-background font-mono text-sm"
-                onClick={(e) => (e.target as HTMLInputElement).select()}
-              />
-              <Button variant="outline" size="icon" onClick={handleCopyLink} className="shrink-0">
-                {copied ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
-              </Button>
-              <Button variant="outline" size="icon" asChild className="shrink-0">
-                <a href={storeUrl} target="_blank" rel="noopener noreferrer">
-                  <ExternalLink className="h-4 w-4" />
-                </a>
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Store Logo */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="font-display flex items-center gap-2"><ImageIcon className="h-5 w-5" />Logo da Loja</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground mb-4">
-            A logo aparece no cardápio público da sua loja. Recomendado: imagem quadrada, até 2MB.
-          </p>
-          <div className="flex items-center gap-6">
-            <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border-2 border-dashed border-muted-foreground/30 bg-muted/50 overflow-hidden">
-              {logoUrl ? (
-                <img src={logoUrl} alt="Logo da loja" className="h-full w-full object-cover rounded-xl" />
-              ) : (
-                <ImageIcon className="h-8 w-8 text-muted-foreground/50" />
-              )}
-            </div>
-            <div className="flex flex-col gap-2">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={handleLogoUpload}
-              />
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={uploading}
-              >
-                <Upload className="mr-2 h-4 w-4" />
-                {uploading ? "Enviando..." : logoUrl ? "Trocar Logo" : "Enviar Logo"}
-              </Button>
-              {logoUrl && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleRemoveLogo}
-                  disabled={uploading}
-                  className="text-destructive hover:text-destructive"
-                >
-                  <Trash2 className="mr-2 h-4 w-4" />
-                  Remover
-                </Button>
-              )}
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Store Banner */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="font-display flex items-center gap-2"><ImageLucide className="h-5 w-5" />Foto de Capa</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground mb-4">
-            A foto de capa aparece no topo do cardápio. Recomendado: imagem retangular (1200x400), até 5MB.
-          </p>
-          <div className="flex flex-col gap-4">
-            <div className="flex h-32 w-full items-center justify-center rounded-xl border-2 border-dashed border-muted-foreground/30 bg-muted/50 overflow-hidden">
-              {bannerUrl ? (
-                <img src={bannerUrl} alt="Foto de capa" className="h-full w-full object-cover" />
-              ) : (
-                <div className="flex flex-col items-center gap-1 text-muted-foreground/50">
-                  <ImageLucide className="h-8 w-8" />
-                  <span className="text-xs">Nenhuma foto de capa</span>
+          {/* Capa e Perfil do seu Estabelecimento */}
+          <Card className="bg-white border border-[#e5e7eb] shadow-sm">
+            <CardContent className="p-6">
+              <h2 className="text-center font-bold text-lg text-foreground mb-6">Capa e Perfil do seu Estabelecimento</h2>
+              <div className="grid grid-cols-1 md:grid-cols-[1fr_1fr] gap-6 items-start">
+                <div className="flex items-center gap-4">
+                  <input ref={bannerInputRef} type="file" accept="image/*" className="hidden" onChange={handleBannerUpload} />
+                  <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleLogoUpload} />
+                  <Button
+                    onClick={() => bannerInputRef.current?.click()}
+                    disabled={uploading}
+                    className="bg-[#00a884] hover:bg-[#008f70] text-white rounded-md px-5 h-10"
+                  >
+                    <Pencil className="mr-2 h-4 w-4" /> Capa
+                  </Button>
+                  <Button
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={uploading}
+                    variant="outline"
+                    className="border-[#00a884] text-[#00a884] hover:bg-[#00a884]/5 rounded-md px-5 h-10"
+                  >
+                    <Pencil className="mr-2 h-4 w-4" /> Perfil
+                  </Button>
+                  <div className="flex flex-col items-start gap-2">
+                    <div className="flex items-center gap-2">
+                      <label className="px-2 py-1 text-xs border border-input rounded-sm bg-muted/50 cursor-pointer">
+                        Escolher arquivo
+                        <input type="file" accept="image/*" className="hidden" onChange={handleLogoUpload} />
+                      </label>
+                      <span className="text-xs text-muted-foreground">Nenhum arquivo escolhido</span>
+                    </div>
+                    {bannerUrl && (
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        onClick={handleRemoveBanner}
+                        className="rounded-md h-8"
+                      >
+                        Remover Capa
+                      </Button>
+                    )}
+                  </div>
                 </div>
-              )}
-            </div>
-            <div className="flex items-center gap-2">
-              <input
-                ref={bannerInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={handleBannerUpload}
-              />
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => bannerInputRef.current?.click()}
-                disabled={uploading}
-              >
-                <Upload className="mr-2 h-4 w-4" />
-                {uploading ? "Enviando..." : bannerUrl ? "Trocar Capa" : "Enviar Capa"}
-              </Button>
-              {bannerUrl && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleRemoveBanner}
-                  disabled={uploading}
-                  className="text-destructive hover:text-destructive"
-                >
-                  <Trash2 className="mr-2 h-4 w-4" />
-                  Remover
-                </Button>
-              )}
-            </div>
-          </div>
-        </CardContent>
-      </Card>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        {/* Store Data */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="font-display flex items-center gap-2"><Store className="h-5 w-5" />Dados da Loja</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid gap-2">
-              <Label className="flex items-center gap-1"><Store className="h-3 w-3" />Nome da Loja</Label>
-              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-            </div>
-            <div className="grid gap-2">
-              <Label className="flex items-center gap-1"><Link2 className="h-3 w-3" />Slug (URL)</Label>
-              <div className="flex items-center gap-1">
-                <span className="text-xs text-muted-foreground whitespace-nowrap">{window.location.origin}/</span>
-                <Input
-                  value={form.slug}
-                  onChange={(e) => setForm({ ...form, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") })}
-                  placeholder="minha-loja"
-                  className="font-mono text-sm"
-                />
+                <div className="flex flex-col items-center">
+                  <div className="w-full max-w-[360px] h-[160px] border border-input rounded overflow-hidden bg-white flex items-center justify-center">
+                    {bannerUrl ? (
+                      <img src={bannerUrl} alt="Capa" className="h-full w-full object-cover" />
+                    ) : null}
+                    {logoUrl && (
+                      <img src={logoUrl} alt="Logo" className={`${bannerUrl ? "absolute" : ""} max-h-[140px] object-contain`} />
+                    )}
+                  </div>
+                  <p className="mt-2 font-bold uppercase text-foreground tracking-wide">{form.name || "Nome do Estabelecimento"}</p>
+                </div>
               </div>
-              <p className="text-xs text-muted-foreground">Apenas letras minúsculas, números e hífens. Mínimo 3 caracteres.</p>
-            </div>
-            <div className="grid gap-2">
-              <Label className="flex items-center gap-1"><Phone className="h-3 w-3" />Telefone</Label>
-              <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="(11) 99999-0000" />
-            </div>
-            <div className="grid gap-2">
-              <Label className="flex items-center gap-1"><Store className="h-3 w-3" />Descrição / Subtítulo</Label>
-              <Input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Ex: A melhor hamburgueria da cidade" />
-              <p className="text-xs text-muted-foreground">Aparece abaixo do nome da loja no cardápio</p>
-            </div>
-            <div className="grid gap-2">
-              <Label className="flex items-center gap-1"><MapPin className="h-3 w-3" />Endereço</Label>
-              <Input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder="Rua, número - Bairro" />
-            </div>
-            <div className="grid gap-2">
-              <Label className="flex items-center gap-1"><Clock className="h-3 w-3" />Horário de Funcionamento</Label>
+            </CardContent>
+          </Card>
+
+          {/* Informações do seu Estabelecimento */}
+          <Card className="bg-white border border-[#e5e7eb] shadow-sm">
+            <CardContent className="p-6 space-y-5">
+              <h2 className="text-center font-bold text-lg text-foreground">Informações do seu Estabelecimento</h2>
+
               <div className="space-y-1.5">
-                {(() => {
-                  const DAYS = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
-                  let schedule: Record<string, { open: string; close: string; closed: boolean }> = {};
-                  try {
-                    schedule = JSON.parse(form.opening_hours);
-                  } catch {
-                    // Initialize from simple string or empty
-                    const defaultTime = form.opening_hours || "08:00 - 22:00";
-                    const parts = defaultTime.split(" - ");
-                    DAYS.forEach((d) => {
-                      schedule[d] = { open: parts[0] || "08:00", close: parts[1] || "22:00", closed: false };
-                    });
-                  }
-                  // Ensure all days exist
-                  DAYS.forEach((d) => {
-                    if (!schedule[d]) schedule[d] = { open: "08:00", close: "22:00", closed: false };
-                  });
+                <Label className="text-sm">Nome do Estabelecimento</Label>
+                <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+              </div>
 
-                  const updateDay = (day: string, field: string, value: string | boolean) => {
-                    const updated = { ...schedule, [day]: { ...schedule[day], [field]: value } };
-                    setForm({ ...form, opening_hours: JSON.stringify(updated) });
-                  };
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div className="space-y-1.5">
+                  <Label className="text-sm">Telefone do seu estabelecimento</Label>
+                  <Input
+                    value={form.phone}
+                    onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                    placeholder="Digite o Telefone com o DDD (somente números)"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-sm">
+                    WhatsApp do seu estabelecimento <span className="text-xs text-muted-foreground">(formato: +55 (099) 99999-9999)</span>
+                  </Label>
+                  <Input
+                    value={whatsapp}
+                    onChange={(e) => setWhatsapp(e.target.value)}
+                    placeholder="+55 (021) 99999-9999"
+                    disabled={noWhatsapp}
+                  />
+                  <label className="flex items-center gap-2 mt-1 cursor-pointer">
+                    <input
+                      type="radio"
+                      checked={noWhatsapp}
+                      onClick={() => setNoWhatsapp(!noWhatsapp)}
+                      onChange={() => {}}
+                      className="h-4 w-4 accent-[#00a884]"
+                    />
+                    <span className="text-sm text-muted-foreground">Meu estabelecimento não utiliza whatsApp</span>
+                  </label>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
 
-                  return DAYS.map((day) => (
-                    <div key={day} className="flex items-center gap-2">
-                      <span className="w-16 text-xs font-medium text-muted-foreground shrink-0">{day.slice(0, 3)}</span>
-                      <Switch
-                        checked={!schedule[day].closed}
-                        onCheckedChange={(v) => updateDay(day, "closed", !v)}
-                        className="scale-75"
+          {/* Endereço */}
+          <Card className="bg-white border border-[#e5e7eb] shadow-sm">
+            <CardContent className="p-6 space-y-5">
+              <h2 className="text-center font-bold text-lg text-foreground">Endereço do Seu Estabelecimento</h2>
+
+              <div className="space-y-1.5">
+                <Label className="text-sm">CEP</Label>
+                <Input value={cep} onChange={(e) => setCep(e.target.value)} placeholder="00000-000" className="max-w-md" />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div className="space-y-1.5">
+                  <Label className="text-sm">Cidade</Label>
+                  <Input value={city} onChange={(e) => setCity(e.target.value)} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-sm">UF</Label>
+                  <Input value={uf} onChange={(e) => setUf(e.target.value.toUpperCase().slice(0, 2))} />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <div className="space-y-1.5">
+                  <Label className="text-sm">Rua</Label>
+                  <Input value={street} onChange={(e) => setStreet(e.target.value)} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-sm">Número</Label>
+                  <Input value={number} onChange={(e) => setNumber(e.target.value)} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-sm">Bairro</Label>
+                  <Input value={neighborhood} onChange={(e) => setNeighborhood(e.target.value)} />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Informações do sistema de pedidos */}
+          <Card className="bg-white border border-[#e5e7eb] shadow-sm">
+            <CardContent className="p-6 space-y-4">
+              <h2 className="text-center font-bold text-lg text-foreground">Informações do sistema de pedidos</h2>
+
+              <div className="space-y-2">
+                <Label className="font-bold text-sm">Escolha o endereço da página de pedidos</Label>
+                <div className="flex items-center gap-3 flex-wrap">
+                  <div className="flex items-center rounded-md border border-input overflow-hidden">
+                    <span className="px-3 py-2 bg-muted text-sm text-muted-foreground border-r border-input">
+                      {window.location.origin.replace(/^https?:\/\//, "")}/
+                    </span>
+                    <div className="relative">
+                      <Input
+                        value={form.slug}
+                        onChange={(e) => {
+                          setForm({ ...form, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") });
+                          setSlugAvailable(null);
+                        }}
+                        className="border-0 rounded-none focus-visible:ring-0 focus-visible:ring-offset-0 border-2 border-[#00a884] pr-9"
+                        placeholder="sualoja"
                       />
-                      {schedule[day].closed ? (
-                        <span className="text-xs text-destructive">Fechado</span>
-                      ) : (
-                        <div className="flex items-center gap-1">
-                          <Input
-                            type="time"
-                            className="h-7 w-24 text-xs"
-                            value={schedule[day].open}
-                            onChange={(e) => updateDay(day, "open", e.target.value)}
-                          />
-                          <span className="text-xs text-muted-foreground">às</span>
-                          <Input
-                            type="time"
-                            className="h-7 w-24 text-xs"
-                            value={schedule[day].close}
-                            onChange={(e) => updateDay(day, "close", e.target.value)}
-                          />
-                        </div>
+                      {slugAvailable && form.slug && (
+                        <CheckCircle2 className="absolute right-2 top-1/2 -translate-y-1/2 h-5 w-5 text-[#00a884]" />
                       )}
                     </div>
-                  ));
-                })()}
-              </div>
-            </div>
-            <div className="grid gap-2">
-              <Label className="flex items-center gap-1"><Clock className="h-3 w-3" />Tempo Estimado de Preparo</Label>
-              <Input value={form.estimated_prep_time} onChange={(e) => setForm({ ...form, estimated_prep_time: e.target.value })} placeholder="25-40 min" />
-            </div>
-            <div className="grid gap-2">
-              <Label className="flex items-center gap-1"><DollarSign className="h-3 w-3" />Pedido Mínimo (R$)</Label>
-              <Input type="number" value={form.min_order} onChange={(e) => setForm({ ...form, min_order: Number(e.target.value) })} />
-            </div>
-          </CardContent>
-        </Card>
-
-        <div className="space-y-6">
-          {/* Delivery Settings */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="font-display flex items-center gap-2"><MapPin className="h-5 w-5" />Canais de Atendimento</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
-                <div>
-                  <p className="font-medium">Delivery</p>
-                  <p className="text-sm text-muted-foreground">Aceitar pedidos para entrega</p>
-                </div>
-                <Switch checked={form.delivery_active} onCheckedChange={(v) => setForm({ ...form, delivery_active: v })} />
-              </div>
-              <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
-                <div>
-                  <p className="font-medium">Retirada no Local</p>
-                  <p className="text-sm text-muted-foreground">Aceitar pedidos para retirada</p>
-                </div>
-                <Switch checked={form.pickup_active} onCheckedChange={(v) => setForm({ ...form, pickup_active: v })} />
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Notifications */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="font-display flex items-center gap-2"><Bell className="h-5 w-5" />Notificações</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {[
-                { key: "newOrder" as const, label: "Novo Pedido", desc: "Alerta quando um novo pedido chegar" },
-                { key: "orderReady" as const, label: "Pedido Pronto", desc: "Alerta quando pedido estiver pronto" },
-                { key: "lowStock" as const, label: "Estoque Baixo", desc: "Alerta quando um item estiver com estoque baixo" },
-                { key: "newReview" as const, label: "Nova Avaliação", desc: "Alerta quando receber uma avaliação" },
-              ].map((notif) => (
-                <div key={notif.key} className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
-                  <div>
-                    <p className="font-medium text-sm">{notif.label}</p>
-                    <p className="text-xs text-muted-foreground">{notif.desc}</p>
                   </div>
-                  <Switch checked={notifConfig[notif.key]} onCheckedChange={(v) => setNotifConfig({ ...notifConfig, [notif.key]: v })} />
+                  <Button
+                    className="bg-[#00a884] hover:bg-[#008f70] text-white rounded-md h-10 px-5"
+                    onClick={async () => {
+                      if (!form.slug) return;
+                      const { data } = await supabase
+                        .from("stores")
+                        .select("id")
+                        .eq("slug", form.slug)
+                        .neq("id", store?.id || "")
+                        .maybeSingle();
+                      const available = !data;
+                      setSlugAvailable(available);
+                      toast({
+                        title: available ? "Disponível!" : "Indisponível",
+                        description: available ? "Esse endereço está livre." : "Esse endereço já está em uso.",
+                        variant: available ? "default" : "destructive",
+                      });
+                    }}
+                  >
+                    Checar Disponibilidade
+                  </Button>
                 </div>
-              ))}
-            </CardContent>
-          </Card>
-
-          {/* Permissions */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="font-display flex items-center gap-2"><Shield className="h-5 w-5" />Permissões</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-3">
-                {[
-                  { role: "Admin", emoji: "👑", desc: "Acesso total ao sistema" },
-                  { role: "Gerente", emoji: "📋", desc: "Pedidos, estoque, financeiro e relatórios" },
-                  { role: "Atendente", emoji: "🎧", desc: "PDV e gestão de pedidos" },
-                  { role: "Entregador", emoji: "🛵", desc: "Visualizar entregas atribuídas" },
-                ].map((perm) => (
-                  <div key={perm.role} className="flex items-center gap-3 p-3 rounded-lg bg-muted/50">
-                    <span className="text-2xl">{perm.emoji}</span>
-                    <div>
-                      <p className="font-medium text-sm">{perm.role}</p>
-                      <p className="text-xs text-muted-foreground">{perm.desc}</p>
-                    </div>
-                  </div>
-                ))}
               </div>
-              <p className="text-xs text-muted-foreground mt-3">Gestão de usuários estará disponível com a integração do backend</p>
             </CardContent>
           </Card>
-        </div>
-      </div>
 
-      <div className="flex justify-end">
-        <Button size="lg" onClick={handleSave} disabled={saving}>
-          {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          {saving ? "Salvando..." : "Salvar Configurações"}
-        </Button>
-      </div>
+          {/* Redes sociais */}
+          <Card className="bg-white border border-[#e5e7eb] shadow-sm">
+            <CardContent className="p-6 space-y-5">
+              <h2 className="text-center font-bold text-lg text-foreground">Redes sociais do seu Estabelecimento</h2>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-bold flex items-center gap-2">
+                    <Facebook className="h-4 w-4" /> Facebook
+                  </Label>
+                  <div className="flex items-center rounded-md border border-input overflow-hidden">
+                    <span className="px-3 py-2 bg-muted text-sm text-muted-foreground border-r border-input whitespace-nowrap">
+                      https://facebook.com/
+                    </span>
+                    <Input
+                      value={facebook}
+                      onChange={(e) => setFacebook(e.target.value)}
+                      className="border-0 rounded-none focus-visible:ring-0 focus-visible:ring-offset-0"
+                      placeholder="suapagina"
+                    />
+                    {facebook && (
+                      <a
+                        href={`https://facebook.com/${facebook}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3 text-muted-foreground hover:text-foreground"
+                      >
+                        <ExternalLink className="h-4 w-4" />
+                      </a>
+                    )}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-bold flex items-center gap-2">
+                    <Instagram className="h-4 w-4" /> Instagram
+                  </Label>
+                  <div className="flex items-center rounded-md border border-input overflow-hidden">
+                    <span className="px-3 py-2 bg-muted text-sm text-muted-foreground border-r border-input whitespace-nowrap">
+                      https://instagram.com/
+                    </span>
+                    <Input
+                      value={instagram}
+                      onChange={(e) => setInstagram(e.target.value)}
+                      className="border-0 rounded-none focus-visible:ring-0 focus-visible:ring-offset-0"
+                      placeholder="suapagina"
+                    />
+                    {instagram && (
+                      <a
+                        href={`https://instagram.com/${instagram}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3 text-muted-foreground hover:text-foreground"
+                      >
+                        <ExternalLink className="h-4 w-4" />
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <div className="flex justify-end">
+            <Button
+              size="lg"
+              onClick={() => {
+                const fullAddress = [street, number && `nº ${number}`, neighborhood, city, uf, cep]
+                  .filter(Boolean)
+                  .join(", ");
+                if (fullAddress) setForm((f) => ({ ...f, address: fullAddress }));
+                handleSave();
+              }}
+              disabled={saving}
+              className="bg-[#00a884] hover:bg-[#008f70] text-white"
+            >
+              {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {saving ? "Salvando..." : "Salvar Configurações"}
+            </Button>
+          </div>
         </TabsContent>
 
         <TabsContent value="tema" className="space-y-6 mt-4">
