@@ -1081,11 +1081,37 @@ const PAYMENT_OPTIONS = [
                 ) : (
                   <>Finalizar Venda • R$ {total.toFixed(2)}</>
                 )}
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </div>
-  );
-}
+               </Button>
+             </CardContent>
+           </Card>
+ 
+           {/* Floating Cart Stats for Mobile/Tablet */}
+           <div className="lg:hidden fixed bottom-6 left-6 right-6 bg-primary text-white p-4 rounded-2xl shadow-xl flex items-center justify-between">
+             <div className="flex flex-col">
+               <span className="text-[10px] uppercase font-bold opacity-80 tracking-wider">Total</span>
+               <span className="text-xl font-bold font-display">R$ {total.toFixed(2)}</span>
+             </div>
+             <Button variant="secondary" className="font-bold rounded-xl" onClick={finalizeSale}>
+               Finalizar <ShoppingBag className="ml-2 h-4 w-4" />
+             </Button>
+           </div>
+         </div>
+             </>
+           ) : (
+             <div className="flex-1 flex flex-col items-center justify-center p-12 text-center space-y-4">
+               <div className="h-16 w-16 bg-slate-100 rounded-full flex items-center justify-center">
+                 <History className="h-8 w-8 text-slate-400" />
+               </div>
+               <div>
+                 <h3 className="text-lg font-bold text-slate-900">Histórico em Breve</h3>
+                 <p className="text-slate-500 max-w-xs mx-auto">Esta aba permitirá visualizar e reimprimir os últimos pedidos realizados neste terminal.</p>
+               </div>
+               <Button variant="outline" onClick={() => setActiveTab("venda")} className="rounded-xl">
+                 Voltar para Venda
+               </Button>
+             </div>
+           )}
+       </div>
+     </div>
+   );
+ }
