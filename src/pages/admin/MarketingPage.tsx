@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Plus, Trash2, Send, Image, Bell, Megaphone, Tag, Percent, Truck, DollarSign, Calendar, Users, Eye, EyeOff, Copy, CheckCircle, Clock, TrendingUp, QrCode, Facebook, Share2, Smartphone, Search, ShoppingCart, Upload } from "lucide-react";
+import { Plus, Trash2, Send, Image, Bell, Megaphone, Tag, Percent, Truck, DollarSign, Calendar, Users, Eye, EyeOff, Copy, CheckCircle, Clock, TrendingUp, QrCode, Facebook, Share2, Smartphone, Search, ShoppingCart, Upload, Layout } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import type { BannerPosition, CouponType } from "@/types/delivery";
 import { COUPON_TYPE_LABELS } from "@/types/delivery";
@@ -19,6 +19,7 @@ import { Switch as UISwitch } from "@/components/ui/switch";
 
 export default function MarketingPage() {
   const [qrLogo, setQrLogo] = useState<string | null>(null);
+  const [logoPosition, setLogoPosition] = useState<"center" | "top" | "left" | "right">("center");
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -277,8 +278,8 @@ export default function MarketingPage() {
                     includeMargin={true}
                     imageSettings={qrLogo ? {
                       src: qrLogo,
-                      x: undefined,
-                      y: undefined,
+                      x: logoPosition === "left" ? 10 : logoPosition === "right" ? 150 : undefined,
+                      y: logoPosition === "top" ? 10 : undefined,
                       height: 40,
                       width: 40,
                       excavate: true,
@@ -290,13 +291,34 @@ export default function MarketingPage() {
                   <Label htmlFor="qr-logo-upload" className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
                     <Upload className="h-3 w-3" /> Logo no centro
                   </Label>
-                  <Input 
-                    id="qr-logo-upload"
-                    type="file" 
-                    accept="image/*" 
-                    onChange={handleLogoUpload}
-                    className="text-xs h-9 cursor-pointer file:cursor-pointer"
-                  />
+                  <div className="flex flex-col gap-3">
+                    <Input 
+                      id="qr-logo-upload"
+                      type="file" 
+                      accept="image/*" 
+                      onChange={handleLogoUpload}
+                      className="text-xs h-9 cursor-pointer file:cursor-pointer"
+                    />
+                    
+                    {qrLogo && (
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+                          <Layout className="h-3 w-3" /> Posição do Logo
+                        </Label>
+                        <Select value={logoPosition} onValueChange={(v: any) => setLogoPosition(v)}>
+                          <SelectTrigger className="h-8 text-xs">
+                            <SelectValue placeholder="Selecione a posição" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="center">Centro</SelectItem>
+                            <SelectItem value="top">Topo</SelectItem>
+                            <SelectItem value="left">Esquerda</SelectItem>
+                            <SelectItem value="right">Direita</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
               <div className="space-y-6 flex-1 w-full">
