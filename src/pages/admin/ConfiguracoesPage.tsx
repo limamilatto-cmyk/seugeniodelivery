@@ -252,6 +252,37 @@ export default function ConfiguracoesPage() {
 
   const handleSavePushConfig = async () => {
     if (!store) return;
+
+    // Validation for FCM Key (Legacy keys usually start with AAA and are long)
+    if (fcmKey && fcmKey.length < 10) {
+      toast({ 
+        title: "Chave inválida", 
+        description: "A FCM Server Key parece estar incompleta.", 
+        variant: "destructive" 
+      });
+      return;
+    }
+
+    // Validation for FCM Config (Must be valid JSON if provided)
+    if (fcmConfig) {
+      try {
+        // Check if it's a JSON string
+        if (fcmConfig.trim().startsWith('{')) {
+          const parsed = JSON.parse(fcmConfig);
+          if (!parsed.project_id && !parsed.type) {
+            throw new Error("JSON do Firebase incompleto");
+          }
+        }
+      } catch (e) {
+        toast({ 
+          title: "JSON Inválido", 
+          description: "O formato do Firebase Config não é um JSON válido ou está incompleto.", 
+          variant: "destructive" 
+        });
+        return;
+      }
+    }
+
     setSavingPush(true);
     const { error } = await supabase
       .from("stores")
