@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Plus, Trash2, Send, Image, Bell, Megaphone, Tag, Percent, Truck, DollarSign, Calendar, Users, Eye, EyeOff, Copy, CheckCircle, Clock, TrendingUp, QrCode, Facebook, Share2, Smartphone, Search, ShoppingCart } from "lucide-react";
+import { Plus, Trash2, Send, Image, Bell, Megaphone, Tag, Percent, Truck, DollarSign, Calendar, Users, Eye, EyeOff, Copy, CheckCircle, Clock, TrendingUp, QrCode, Facebook, Share2, Smartphone, Search, ShoppingCart, Upload } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import type { BannerPosition, CouponType } from "@/types/delivery";
 import { COUPON_TYPE_LABELS } from "@/types/delivery";
@@ -18,6 +18,20 @@ import { QRCodeSVG } from "qrcode.react";
 import { Switch as UISwitch } from "@/components/ui/switch";
 
 export default function MarketingPage() {
+  const [qrLogo, setQrLogo] = useState<string | null>(null);
+
+  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setQrLogo(reader.result as string);
+        toast({ title: "Logo carregado com sucesso!" });
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   const {
     banners, addBanner, updateBanner, removeBanner,
     notifications, addNotification, sendNotification, removeNotification,
@@ -252,10 +266,38 @@ export default function MarketingPage() {
             </div>
 
             <Card className="p-8 flex flex-col md:flex-row items-center gap-12">
-              <div id="qrcode-canvas" className="bg-white p-4 rounded-2xl shadow-xl border border-slate-100 shrink-0">
-                <QRCodeSVG value={storeUrl} size={200} level="H" includeMargin={true} />
+              <div className="flex flex-col items-center gap-6 shrink-0">
+                <div id="qrcode-canvas" className="bg-white p-4 rounded-2xl shadow-xl border border-slate-100">
+                  <QRCodeSVG 
+                    value={storeUrl} 
+                    size={200} 
+                    level="H" 
+                    includeMargin={true}
+                    imageSettings={qrLogo ? {
+                      src: qrLogo,
+                      x: undefined,
+                      y: undefined,
+                      height: 40,
+                      width: 40,
+                      excavate: true,
+                    } : undefined}
+                  />
+                </div>
+                
+                <div className="w-full space-y-2">
+                  <Label htmlFor="qr-logo-upload" className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+                    <Upload className="h-3 w-3" /> Logo no centro
+                  </Label>
+                  <Input 
+                    id="qr-logo-upload"
+                    type="file" 
+                    accept="image/*" 
+                    onChange={handleLogoUpload}
+                    className="text-xs h-9 cursor-pointer file:cursor-pointer"
+                  />
+                </div>
               </div>
-              <div className="space-y-4 flex-1">
+              <div className="space-y-6 flex-1 w-full">
                 <div className="space-y-1">
                   <Label className="font-bold text-lg">Seu link atual</Label>
                   <div className="flex items-center gap-2 p-3 bg-muted rounded-lg border">
