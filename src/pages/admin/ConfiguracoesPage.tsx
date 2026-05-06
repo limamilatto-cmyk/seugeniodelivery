@@ -428,13 +428,6 @@ export default function ConfiguracoesPage() {
         </div>
 
         <TabsContent value="horarios" className="space-y-4">
-          <div className="flex items-center justify-between border-b pb-2">
-            <div className="flex gap-4">
-              <button className="text-sm font-bold text-primary border-b-2 border-primary pb-2 px-1">Padrões de horário</button>
-              <button className="text-sm font-medium text-muted-foreground pb-2 px-1">Fechamento programado</button>
-            </div>
-          </div>
-
           <Card className="bg-white border border-[#e5e7eb] shadow-sm">
             <CardContent className="p-6">
               <div className="flex items-center justify-between mb-6">
