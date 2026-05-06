@@ -40,9 +40,9 @@ export default function MarketingPage() {
     storeSettings
   } = usePhase4();
 
-  const storeUrl = typeof window !== 'undefined' 
-    ? `${window.location.origin}/${storeSettings.slug || ""}`
-    : `https://pedir.delivery/${storeSettings.slug || "sua-loja"}`;
+  const storeUrl = storeSettings.slug 
+    ? `https://seugeniodelivery.vercel.app/${storeSettings.slug}`
+    : (typeof window !== 'undefined' ? `${window.location.origin}/` : 'https://seugeniodelivery.vercel.app/');
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(storeUrl);
