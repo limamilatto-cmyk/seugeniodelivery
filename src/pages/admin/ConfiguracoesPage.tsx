@@ -435,68 +435,97 @@ export default function ConfiguracoesPage() {
             </div>
           </div>
 
-          <div className="bg-muted/10 p-4 rounded-xl space-y-4">
-            <div className="flex items-center justify-between">
-              <Button className="bg-[#00a884] hover:bg-[#008f70] text-white gap-2 rounded-lg">
-                <Clock className="h-4 w-4" />
-                Novo horário
-              </Button>
-              <Button variant="ghost" size="icon" className="rounded-full text-muted-foreground h-8 w-8">
-                <HelpCircle className="h-5 w-5" />
-              </Button>
-            </div>
+          <Card className="bg-white border border-[#e5e7eb] shadow-sm">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="font-bold text-lg text-foreground">Configuração de Horários de Funcionamento</h2>
+                <Button className="bg-[#00a884] hover:bg-[#008f70] text-white gap-2 rounded-md px-5">
+                  <Clock className="h-4 w-4" /> Novo padrão de horário
+                </Button>
+              </div>
 
-            <div className="rounded-lg border overflow-hidden bg-white">
-              <table className="w-full text-sm text-left">
-                <thead className="bg-[#1c242b] text-white">
-                  <tr>
-                    <th className="px-4 py-3 font-medium">Padrão ativo</th>
-                    <th className="px-4 py-3 font-medium">Indica horário do restaurante</th>
-                    <th className="px-4 py-3 font-medium">Nome</th>
-                    <th className="px-4 py-3 font-medium text-right">Ação</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  <tr className="bg-[#f0fff4]/50">
-                    <td className="px-4 py-3">
-                      <Switch checked={true} />
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className="bg-[#00a884] text-white px-3 py-1 rounded text-xs font-bold">Sim</span>
-                    </td>
-                    <td className="px-4 py-3 font-medium">Ho</td>
-                    <td className="px-4 py-3 text-right space-x-2">
-                      <Button variant="outline" size="icon" className="h-8 w-8 rounded-full border-primary text-primary hover:bg-primary hover:text-white transition-colors">
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button variant="outline" size="icon" className="h-8 w-8 rounded-full border-destructive text-destructive hover:bg-destructive hover:text-white transition-colors">
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </td>
-                  </tr>
-                  {[1, 2, 3, 4, 5, 6, 7].map((i) => (
-                    <tr key={i}>
-                      <td className="px-4 py-3">
-                        <Switch checked={true} />
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className="bg-[#a11d1d] text-white px-3 py-1 rounded text-xs font-bold">Não</span>
-                      </td>
-                      <td className="px-4 py-3 text-muted-foreground">Novo Padrão {i > 5 ? "de Horário" : ""}</td>
-                      <td className="px-4 py-3 text-right space-x-2">
-                        <Button variant="outline" size="icon" className="h-8 w-8 rounded-full border-primary text-primary hover:bg-primary hover:text-white transition-colors">
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button variant="outline" size="icon" className="h-8 w-8 rounded-full border-destructive text-destructive hover:bg-destructive hover:text-white transition-colors">
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+              <div className="space-y-4">
+                {(() => {
+                  const DAYS = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
+                  let schedule: Record<string, { open: string; close: string; closed: boolean }> = {};
+                  try {
+                    schedule = JSON.parse(form.opening_hours);
+                  } catch {
+                    const defaultTime = form.opening_hours || "08:00 - 22:00";
+                    const parts = defaultTime.split(" - ");
+                    DAYS.forEach((d) => {
+                      schedule[d] = { open: parts[0] || "08:00", close: parts[1] || "22:00", closed: false };
+                    });
+                  }
+                  DAYS.forEach((d) => {
+                    if (!schedule[d]) schedule[d] = { open: "08:00", close: "22:00", closed: false };
+                  });
+
+                  const updateDay = (day: string, field: string, value: string | boolean) => {
+                    const updated = { ...schedule, [day]: { ...schedule[day], [field]: value } };
+                    setForm({ ...form, opening_hours: JSON.stringify(updated) });
+                  };
+
+                  return DAYS.map((day) => (
+                    <div key={day} className="flex flex-col md:flex-row md:items-center gap-4 p-4 rounded-lg border bg-muted/5">
+                      <div className="flex items-center gap-3 w-40">
+                        <Switch
+                          checked={!schedule[day].closed}
+                          onCheckedChange={(v) => updateDay(day, "closed", !v)}
+                          className="data-[state=checked]:bg-[#00a884]"
+                        />
+                        <span className="font-bold text-sm text-foreground">{day}</span>
+                      </div>
+
+                      {schedule[day].closed ? (
+                        <div className="flex-1 flex items-center justify-center py-2 bg-destructive/5 rounded-md border border-dashed border-destructive/20">
+                          <span className="text-sm font-medium text-destructive">Fechado o dia todo</span>
+                        </div>
+                      ) : (
+                        <div className="flex-1 flex items-center gap-4 flex-wrap">
+                          <div className="flex items-center gap-2">
+                            <Label className="text-xs text-muted-foreground uppercase font-bold">Abre às</Label>
+                            <Input
+                              type="time"
+                              className="h-10 w-32"
+                              value={schedule[day].open}
+                              onChange={(e) => updateDay(day, "open", e.target.value)}
+                            />
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Label className="text-xs text-muted-foreground uppercase font-bold">Fecha às</Label>
+                            <Input
+                              type="time"
+                              className="h-10 w-32"
+                              value={schedule[day].close}
+                              onChange={(e) => updateDay(day, "close", e.target.value)}
+                            />
+                          </div>
+                          <div className="ml-auto flex items-center gap-2">
+                            <Button variant="ghost" size="sm" className="text-primary hover:bg-primary/5">
+                              <Plus className="h-4 w-4 mr-1" /> Adicionar intervalo
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ));
+                })()}
+              </div>
+
+              <div className="flex justify-end mt-8 border-t pt-6">
+                <Button
+                  size="lg"
+                  onClick={handleSave}
+                  disabled={saving}
+                  className="bg-[#00a884] hover:bg-[#008f70] text-white px-8"
+                >
+                  {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {saving ? "Salvando..." : "Salvar Horários"}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="pedidos" className="space-y-6 mt-4">
