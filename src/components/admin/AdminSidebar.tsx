@@ -324,6 +324,7 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
   const pendingCalls = usePendingTableCalls();
   const { pinnedItems, toggle, isPinned } = useFavorites();
   const [sidebarPinned, setSidebarPinned] = useState<boolean>(() => localStorage.getItem(PIN_KEY) !== "false");
+  const { isMobile } = useSidebar();
 
   useEffect(() => {
     localStorage.setItem(PIN_KEY, String(sidebarPinned));
