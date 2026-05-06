@@ -177,7 +177,8 @@ const ORIGIN_LABELS: Record<string, string> = {
           playOrderNotificationSound();
           toast({ title: "🔔 Novo pedido!", description: `Pedido #${newOrder.order_number} de ${newOrder.customer_name}` });
           fetchOrders();
-           if (store?.auto_print) {
+           const trigger = (store as any)?.printer_trigger || "received";
+           if (store?.auto_print && trigger === "received") {
              autoPrintOrder(newOrder);
            }
         }
@@ -207,6 +208,12 @@ const ORIGIN_LABELS: Record<string, string> = {
       setOrders((prev) => prev.map((o) => (o.id === order.id ? { ...o, status: next } : o)));
       if (selectedOrder?.id === order.id) {
         setSelectedOrder({ ...order, status: next });
+      }
+
+      // Trigger automatic printing if configured for approval/next status
+      const trigger = (store as any)?.printer_trigger || "received";
+      if (store?.auto_print && trigger === "approval" && next === "preparando") {
+        autoPrintOrder({ ...order, status: next });
       }
     }
   };
