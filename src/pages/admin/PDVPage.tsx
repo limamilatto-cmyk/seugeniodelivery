@@ -301,6 +301,8 @@ const PAYMENT_OPTIONS = [
         .filter((p) => {
           const price = getPizzaPrice(p.id, selectedPizzaSize);
           if (price <= 0) return false;
+          const matchCategory = selectedCategory === "Todos" || p.category_name === selectedCategory;
+          if (!matchCategory) return false;
           if (search) return p.name.toLowerCase().includes(search.toLowerCase());
           return true;
         })
