@@ -97,7 +97,7 @@ export default function StorePage() {
   const [storeData, setStoreData] = useState<StoreData | null>(null);
   const [products, setProducts] = useState<ProductData[]>([]);
   const [lunchProducts, setLunchProducts] = useState<ProductData[]>([]);
-  const [categories, setCategories] = useState<string[]>([]);
+   const [categories, setCategories] = useState<{ name: string; emoji: string | null }[]>([]);
   const [pizzaCategoryNames, setPizzaCategoryNames] = useState<Set<string>>(new Set());
   const [selectedCategory, setSelectedCategory] = useState("Todos");
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -188,9 +188,9 @@ export default function StorePage() {
         return;
       }
       setStoreData(store as StoreData);
-      const {
-        data: cats
-      } = await supabase.from("store_categories").select("id, name, allow_half").eq("store_id", store.id).eq("is_active", true).order("sort_order");
+       const {
+         data: cats
+       } = await supabase.from("store_categories").select("id, name, allow_half, emoji").eq("store_id", store.id).eq("is_active", true).order("sort_order");
       const categoryMap = new Map<string, string>();
       const halfCatIds = new Set<string>();
       const pizzaNames = new Set<string>();
@@ -254,11 +254,22 @@ export default function StorePage() {
       }));
       setLunchProducts(mappedLunchProducts);
 
-      const uniqueCats = Array.from(new Set(mappedProducts.map(p => p.category_name).filter(Boolean))) as string[];
-      if (mappedLunchProducts.length > 0 && !uniqueCats.includes("Almoço")) {
-        uniqueCats.push("Almoço");
-      }
-      setCategories(uniqueCats);
+       const categoryInfoMap = new Map<string, string | null>();
+       (cats || []).forEach((c: any) => {
+         categoryInfoMap.set(c.name, c.emoji);
+       });
+ 
+       const uniqueCatNames = Array.from(new Set(mappedProducts.map(p => p.category_name).filter(Boolean))) as string[];
+       
+       const categoriesWithEmoji = uniqueCatNames.map(name => ({
+         name,
+         emoji: categoryInfoMap.get(name) || "🍽️"
+       }));
+ 
+       if (mappedLunchProducts.length > 0 && !uniqueCatNames.includes("Almoço")) {
+         categoriesWithEmoji.push({ name: "Almoço", emoji: "🍱" });
+       }
+       setCategories(categoriesWithEmoji);
       setLoading(false);
     };
     fetchStore();
