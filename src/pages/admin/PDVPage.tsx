@@ -490,7 +490,7 @@ export default function PDVPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="font-display text-3xl font-bold">PDV</h1>
+          <h1 className="font-display text-3xl font-bold">Cardápio</h1>
           <p className="text-muted-foreground">Ponto de venda rápido</p>
         </div>
         <Button variant="outline" size="sm" onClick={toggleFullscreen} className="gap-2">

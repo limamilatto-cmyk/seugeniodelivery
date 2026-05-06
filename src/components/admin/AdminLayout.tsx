@@ -122,7 +122,7 @@ export function AdminLayout() {
                 <Button variant="outline" size="sm" className="hidden h-9 rounded-full bg-background px-5 font-semibold shadow-soft hover:bg-secondary md:flex" asChild>
                   <Link to={`/${store.slug}`} target="_blank">
                     <ExternalLink className="mr-2 h-3.5 w-3.5 text-primary" />
-                    Visualizar PDV
+                    Cardápio
                   </Link>
                 </Button>
               )}
