@@ -81,16 +81,23 @@ const PAYMENT_OPTIONS = [
   { id: "debito" as const, name: "Débito", icon: "💳" },
 ];
 
-export default function PDVPage() {
-  const { store } = useOutletContext<{ store: CurrentStore | null }>();
-  const { toast } = useToast();
-
-  const [products, setProducts] = useState<PDVProduct[]>([]);
-  const [pizzaProducts, setPizzaProducts] = useState<PizzaProduct[]>([]);
-  const [pizzaSizes, setPizzaSizes] = useState<PizzaSize[]>([]);
-  const [pizzaPrices, setPizzaPrices] = useState<ProductPrice[]>([]);
-  const [bordas, setBordas] = useState<CategoryAddon[]>([]);
-  const [loadingProducts, setLoadingProducts] = useState(true);
+ interface PDVCategory {
+   id: string;
+   name: string;
+   allow_half: boolean;
+ }
+ 
+ export default function PDVPage() {
+   const { store } = useOutletContext<{ store: CurrentStore | null }>();
+   const { toast } = useToast();
+ 
+   const [products, setProducts] = useState<PDVProduct[]>([]);
+   const [pizzaProducts, setPizzaProducts] = useState<PizzaProduct[]>([]);
+   const [pizzaSizes, setPizzaSizes] = useState<PizzaSize[]>([]);
+   const [pizzaPrices, setPizzaPrices] = useState<ProductPrice[]>([]);
+   const [bordas, setBordas] = useState<CategoryAddon[]>([]);
+   const [categoriesList, setCategoriesList] = useState<PDVCategory[]>([]);
+   const [loadingProducts, setLoadingProducts] = useState(true);
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("Todos");
   const [cart, setCart] = useState<PDVCartItem[]>([]);
