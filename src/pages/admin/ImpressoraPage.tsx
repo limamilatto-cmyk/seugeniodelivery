@@ -1,4 +1,5 @@
 import { useOutletContext } from "react-router-dom";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,6 +7,10 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Printer, RefreshCw, Unplug, Loader2, Settings, Monitor, CheckCircle2, Pencil, Plus, ChevronDown, Trash2 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { HelpCircle, Bike, UtensilsCrossed, ShoppingBag } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useThermalPrinter } from "@/hooks/useThermalPrinter";
@@ -15,6 +20,45 @@ export default function ImpressoraPage() {
   const { store } = useOutletContext<{ store: CurrentStore }>();
   const { toast } = useToast();
   const printer = useThermalPrinter();
+
+  const STORAGE_KEY = `printer_edit_config_${store?.id || "default"}`;
+  const defaultConfig = {
+    name: "Impressora USB",
+    types: { delivery: true, table: true, pickup: true },
+    fullReceipt: true,
+    twoFullCopies: false,
+    kitchenStub: false,
+    motoboyStub: false,
+    defaultNfce: false,
+    linkedKitchen: "",
+    cutType: "complete",
+    paperWidth: "80",
+    charsPerLine: 41,
+    genericDriver: false,
+  };
+  const [editOpen, setEditOpen] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState(true);
+  const [cfg, setCfg] = useState(defaultConfig);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) setCfg({ ...defaultConfig, ...JSON.parse(saved) });
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [store?.id]);
+
+  const saveEdit = async () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+    // Sync paper width with store-level setting (already used elsewhere)
+    try {
+      await supabase.from("stores").update({
+        printer_paper_width: parseInt(cfg.paperWidth),
+      } as any).eq("id", store.id);
+    } catch {}
+    toast({ title: "Impressora atualizada!", description: "As configurações foram salvas." });
+    setEditOpen(false);
+  };
 
   return (
     <div className="container mx-auto p-4 lg:p-8 max-w-5xl space-y-8 animate-in fade-in duration-500">
@@ -181,7 +225,7 @@ export default function ImpressoraPage() {
                 <Button variant="ghost" size="icon" onClick={() => printer.printTest()} title="Imprimir teste">
                   <Printer className="h-4 w-4" />
                 </Button>
-                <Button variant="ghost" size="icon" title="Editar">
+                <Button variant="ghost" size="icon" title="Editar" onClick={() => setEditOpen(true)}>
                   <Pencil className="h-4 w-4" />
                 </Button>
                 <Button variant="ghost" size="icon" onClick={printer.disconnect} className="text-destructive hover:text-destructive" title="Desconectar">
@@ -247,6 +291,164 @@ export default function ImpressoraPage() {
           </div>
         </CardContent>
       </Card>
+
+      {/* ===== Edit Printer Dialog ===== */}
+      <Dialog open={editOpen} onOpenChange={setEditOpen}>
+        <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Editar impressora</DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-5">
+            <div className="space-y-1.5">
+              <Label className="text-sm font-semibold">Impressora</Label>
+              <Select value={cfg.name} onValueChange={(v) => setCfg({ ...cfg, name: v })}>
+                <SelectTrigger className="bg-muted/40"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Impressora USB">Impressora USB</SelectItem>
+                  <SelectItem value="ELGIN i9 (USB)">ELGIN i9 (USB)</SelectItem>
+                  <SelectItem value="Bematech MP-4200">Bematech MP-4200</SelectItem>
+                  <SelectItem value="Epson TM-T20">Epson TM-T20</SelectItem>
+                  <SelectItem value="Generic ESC/POS">Generic ESC/POS</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center gap-1.5">
+                <Label className="text-sm font-semibold">Tipos de Pedido</Label>
+                <HelpCircle className="h-3.5 w-3.5 text-muted-foreground" />
+              </div>
+              <div className="flex flex-wrap gap-4">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <Checkbox
+                    checked={cfg.types.delivery}
+                    onCheckedChange={(v) => setCfg({ ...cfg, types: { ...cfg.types, delivery: !!v } })}
+                  />
+                  <span className="text-sm flex items-center gap-1"><Bike className="h-4 w-4" /> Entrega</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <Checkbox
+                    checked={cfg.types.table}
+                    onCheckedChange={(v) => setCfg({ ...cfg, types: { ...cfg.types, table: !!v } })}
+                  />
+                  <span className="text-sm flex items-center gap-1"><UtensilsCrossed className="h-4 w-4" /> Mesa</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <Checkbox
+                    checked={cfg.types.pickup}
+                    onCheckedChange={(v) => setCfg({ ...cfg, types: { ...cfg.types, pickup: !!v } })}
+                  />
+                  <span className="text-sm flex items-center gap-1"><ShoppingBag className="h-4 w-4" /> Retirada</span>
+                </label>
+              </div>
+            </div>
+
+            <div className="divide-y border rounded-lg">
+              {[
+                { key: "fullReceipt" as const, label: "Imprimir comanda completa" },
+                { key: "twoFullCopies" as const, label: "Imprimir duas cópias da comanda completa" },
+                { key: "kitchenStub" as const, label: "Canhoto da cozinha" },
+                { key: "motoboyStub" as const, label: "Canhoto do motoboy" },
+                { key: "defaultNfce" as const, label: "Impressora padrão para NFC-e" },
+              ].map((row) => (
+                <div key={row.key} className="flex items-center justify-between p-3">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-sm font-semibold">{row.label}</span>
+                    <HelpCircle className="h-3.5 w-3.5 text-muted-foreground" />
+                  </div>
+                  <Switch
+                    checked={(cfg as any)[row.key]}
+                    onCheckedChange={(v) => setCfg({ ...cfg, [row.key]: v } as any)}
+                  />
+                </div>
+              ))}
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-1.5">
+                <Label className="text-sm font-semibold">Cozinha vinculada</Label>
+                <HelpCircle className="h-3.5 w-3.5 text-muted-foreground" />
+              </div>
+              <Select value={cfg.linkedKitchen || "none"} onValueChange={(v) => setCfg({ ...cfg, linkedKitchen: v === "none" ? "" : v })}>
+                <SelectTrigger className="bg-muted/40">
+                  <SelectValue placeholder="Escolha uma cozinha" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Nenhuma</SelectItem>
+                  <SelectItem value="cozinha_principal">Cozinha Principal</SelectItem>
+                  <SelectItem value="bar">Bar</SelectItem>
+                  <SelectItem value="sobremesas">Sobremesas</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Configurações da impressora (avançadas) */}
+            <Collapsible open={advancedOpen} onOpenChange={setAdvancedOpen}>
+              <div className="rounded-lg border bg-muted/30">
+                <CollapsibleTrigger className="flex w-full items-center justify-between p-3">
+                  <div className="flex items-center gap-2 text-left">
+                    <Settings className="h-4 w-4 text-muted-foreground" />
+                    <div>
+                      <p className="text-sm font-semibold">Configurações da impressora</p>
+                      <p className="text-xs text-muted-foreground">Personalize os detalhes da sua impressora</p>
+                    </div>
+                  </div>
+                  <ChevronDown className={`h-4 w-4 transition-transform ${advancedOpen ? "rotate-180" : ""}`} />
+                </CollapsibleTrigger>
+                <CollapsibleContent className="p-3 pt-0 space-y-4">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium">Tipo de corte</Label>
+                      <Select value={cfg.cutType} onValueChange={(v) => setCfg({ ...cfg, cutType: v })}>
+                        <SelectTrigger className="bg-background"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="complete">Corte Completo</SelectItem>
+                          <SelectItem value="partial">Corte Parcial</SelectItem>
+                          <SelectItem value="none">Sem corte</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium">Largura da bobina</Label>
+                      <Select value={cfg.paperWidth} onValueChange={(v) => setCfg({ ...cfg, paperWidth: v, charsPerLine: v === "80" ? 41 : 32 })}>
+                        <SelectTrigger className="bg-background"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="58">58mm</SelectItem>
+                          <SelectItem value="80">80mm (padrão)</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-medium">Caracteres por linha</Label>
+                    <Input
+                      type="number"
+                      value={cfg.charsPerLine}
+                      onChange={(e) => setCfg({ ...cfg, charsPerLine: parseInt(e.target.value) || 0 })}
+                      className="w-24"
+                    />
+                    <p className="text-xs text-muted-foreground">Quantidade máxima de caracteres que cabem em uma linha.</p>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <Label className="text-sm font-semibold">Utiliza driver genérico</Label>
+                    <Switch
+                      checked={cfg.genericDriver}
+                      onCheckedChange={(v) => setCfg({ ...cfg, genericDriver: v })}
+                    />
+                  </div>
+                </CollapsibleContent>
+              </div>
+            </Collapsible>
+          </div>
+
+          <DialogFooter>
+            <Button onClick={saveEdit} className="bg-primary hover:bg-primary/90">
+              Salvar edições
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
