@@ -10,29 +10,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import {
-  Plus,
-  Trash2,
-  Send,
-  Image,
-  Bell,
-  Megaphone,
-  Tag,
-  Percent,
-  Truck,
-  DollarSign,
-  Calendar,
-  Users,
-  Eye,
-  EyeOff,
-  Copy,
-  CheckCircle,
-  Clock,
-  TrendingUp,
-} from "lucide-react";
+import { Plus, Trash2, Send, Image, Bell, Megaphone, Tag, Percent, Truck, DollarSign, Calendar, Users, Eye, EyeOff, Copy, CheckCircle, Clock, TrendingUp, QrCode, Facebook, Google, Share2, Smartphone } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import type { BannerPosition, CouponType } from "@/types/delivery";
 import { COUPON_TYPE_LABELS } from "@/types/delivery";
+import { QRCodeSVG } from "qrcode.react";
+import { Switch as UISwitch } from "@/components/ui/switch";
 
 export default function MarketingPage() {
   const {
