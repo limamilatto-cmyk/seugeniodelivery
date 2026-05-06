@@ -595,50 +595,50 @@ const PAYMENT_OPTIONS = [
        </div>
  
        <div className="flex flex-1 overflow-hidden">
-         {/* Main Content Area */}
-         <div className="flex-1 flex flex-col overflow-hidden px-6 py-4 space-y-4">
-           {activeTab === "venda" ? (
-             <>
-           {/* Categories Horizontal Scroll */}
-           <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide shrink-0">
-             <Button
-               variant={selectedCategory === "Todos" ? "default" : "outline"}
-               className={`shrink-0 rounded-xl h-12 px-6 gap-2 border-none shadow-sm font-bold transition-all ${
-                 selectedCategory === "Todos" ? "bg-primary text-white scale-105" : "bg-white text-slate-600 hover:bg-slate-50"
-               }`}
-               onClick={() => {
-                 setSelectedCategory("Todos");
-                 setHalfHalf(null);
-                 setShowPizzas(false);
-               }}
-             >
-               <Utensils className="h-4 w-4" />
-               Todos
-             </Button>
-             {categoriesList.map((cat) => (
-               <Button
-                 key={cat.id}
-                 variant={selectedCategory === cat.name ? "default" : "outline"}
-                 className={`shrink-0 rounded-xl h-12 px-6 gap-2 border-none shadow-sm font-bold transition-all ${
-                   selectedCategory === cat.name ? "bg-primary text-white scale-105" : "bg-white text-slate-600 hover:bg-slate-50"
-                 }`}
-                 onClick={() => {
-                   setSelectedCategory(cat.name);
-                   setHalfHalf(null);
-                   if (cat.allow_half) {
-                     setShowPizzas(true);
-                   } else {
+         {activeTab === "venda" ? (
+           <>
+             {/* Left Column: Products */}
+             <div className="flex-1 flex flex-col overflow-hidden px-6 py-4 space-y-4">
+               {/* Categories Horizontal Scroll */}
+               <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide shrink-0">
+                 <Button
+                   variant={selectedCategory === "Todos" ? "default" : "outline"}
+                   className={`shrink-0 rounded-xl h-12 px-6 gap-2 border-none shadow-sm font-bold transition-all ${
+                     selectedCategory === "Todos" ? "bg-primary text-white scale-105" : "bg-white text-slate-600 hover:bg-slate-50"
+                   }`}
+                   onClick={() => {
+                     setSelectedCategory("Todos");
+                     setHalfHalf(null);
                      setShowPizzas(false);
-                   }
-                 }}
-               >
-                 <span className="text-xl">{cat.emoji || "🍽️"}</span>
-                 {cat.name}
-               </Button>
-             ))}
-           </div>
+                   }}
+                 >
+                   <Utensils className="h-4 w-4" />
+                   Todos
+                 </Button>
+                 {categoriesList.map((cat) => (
+                   <Button
+                     key={cat.id}
+                     variant={selectedCategory === cat.name ? "default" : "outline"}
+                     className={`shrink-0 rounded-xl h-12 px-6 gap-2 border-none shadow-sm font-bold transition-all ${
+                       selectedCategory === cat.name ? "bg-primary text-white scale-105" : "bg-white text-slate-600 hover:bg-slate-50"
+                     }`}
+                     onClick={() => {
+                       setSelectedCategory(cat.name);
+                       setHalfHalf(null);
+                       if (cat.allow_half) {
+                         setShowPizzas(true);
+                       } else {
+                         setShowPizzas(false);
+                       }
+                     }}
+                   >
+                     <span className="text-xl">{cat.emoji || "🍽️"}</span>
+                     {cat.name}
+                   </Button>
+                 ))}
+               </div>
  
-           {/* Pizza Sizes (only if showing pizzas) */}
+               {/* Sub-actions like pizza sizes */}
           {showPizzas && pizzaSizes.length > 0 && (
             <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide animate-in slide-in-from-left-2 duration-200">
               <div className="flex items-center gap-1.5 mr-2 py-1 px-3 bg-primary/10 rounded-full">
