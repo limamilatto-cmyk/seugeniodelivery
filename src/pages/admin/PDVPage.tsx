@@ -91,7 +91,7 @@ const PAYMENT_OPTIONS = [
    const { store } = useOutletContext<{ store: CurrentStore | null }>();
    const { toast } = useToast();
  
-   const [products, setProducts] = useState<PDVProduct[]>([]);
+   const [products, setProducts] = useState<(PDVProduct & { is_lunch?: boolean })[]>([]);
    const [pizzaProducts, setPizzaProducts] = useState<PizzaProduct[]>([]);
    const [pizzaSizes, setPizzaSizes] = useState<PizzaSize[]>([]);
    const [pizzaPrices, setPizzaPrices] = useState<ProductPrice[]>([]);
@@ -209,7 +209,7 @@ const PAYMENT_OPTIONS = [
         .eq("is_active", true)
         .order("sort_order");
 
-      const regularProducts: PDVProduct[] = [];
+       const regularProducts: (PDVProduct & { is_lunch?: boolean })[] = [];
       const pizzaProds: PizzaProduct[] = [];
 
       (allProducts || []).forEach((p: any) => {
@@ -234,7 +234,29 @@ const PAYMENT_OPTIONS = [
         }
       });
 
-      setProducts(regularProducts);
+
+       const { data: lunchProds } = await supabase
+         .from("store_lunch_products")
+         .select("id, name, price")
+         .eq("store_id", store.id)
+         .eq("is_active", true)
+         .order("sort_order");
+
+       if (lunchProds && lunchProds.length > 0) {
+         lunchProds.forEach((lp) => {
+           regularProducts.push({
+             id: lp.id,
+             name: lp.name,
+             price: Number(lp.price),
+             emoji: "🍱",
+             image_url: null,
+             category_name: "Almoço",
+             is_lunch: true
+           });
+         });
+       }
+
+       setProducts(regularProducts);
       setPizzaProducts(pizzaProds);
 
       if (pizzaProds.length > 0) {
