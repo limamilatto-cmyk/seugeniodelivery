@@ -17,7 +17,7 @@ import { useThermalPrinter } from "@/hooks/useThermalPrinter";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
 
 export default function ImpressoraPage() {
-  const { store } = useOutletContext<{ store: CurrentStore }>();
+  const { store, refetch } = useOutletContext<{ store: CurrentStore; refetch: () => Promise<void> }>();
   const { toast } = useToast();
   const printer = useThermalPrinter();
 
@@ -106,6 +106,7 @@ export default function ImpressoraPage() {
               checked={(store as any)?.printer_multi_computer || false}
               onCheckedChange={async (v) => {
                 await supabase.from("stores").update({ printer_multi_computer: v } as any).eq("id", store.id);
+                await refetch();
                 toast({ title: "Configuração salva" });
               }}
             />
@@ -122,6 +123,7 @@ export default function ImpressoraPage() {
               checked={(store as any)?.auto_approve_orders ?? true}
               onCheckedChange={async (v) => {
                 await supabase.from("stores").update({ auto_approve_orders: v } as any).eq("id", store.id);
+                await refetch();
                 toast({ title: "Configuração salva" });
               }}
             />
@@ -148,6 +150,7 @@ export default function ImpressoraPage() {
               value={(store as any)?.printer_trigger || "approval"}
               onValueChange={async (v) => {
                 await supabase.from("stores").update({ printer_trigger: v } as any).eq("id", store.id);
+                await refetch();
                 toast({ title: "Configuração salva" });
               }}
             >
@@ -255,6 +258,7 @@ export default function ImpressoraPage() {
                 value={String((store as any)?.printer_paper_width || 58)}
                 onValueChange={async (v) => {
                   await supabase.from("stores").update({ printer_paper_width: parseInt(v) } as any).eq("id", store.id);
+                  await refetch();
                   toast({ title: "Configuração salva" });
                 }}
               >
@@ -274,6 +278,7 @@ export default function ImpressoraPage() {
                 defaultValue={(store as any)?.printer_copies || 1}
                 onBlur={async (e) => {
                   await supabase.from("stores").update({ printer_copies: parseInt(e.target.value) } as any).eq("id", store.id);
+                  await refetch();
                   toast({ title: "Configuração salva" });
                 }}
               />
@@ -285,6 +290,7 @@ export default function ImpressoraPage() {
               defaultValue={(store as any)?.printer_footer || "Obrigado pela preferência!"}
               onBlur={async (e) => {
                 await supabase.from("stores").update({ printer_footer: e.target.value } as any).eq("id", store.id);
+                await refetch();
                 toast({ title: "Configuração salva" });
               }}
             />
