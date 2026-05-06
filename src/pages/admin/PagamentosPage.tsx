@@ -66,21 +66,23 @@ export default function PagamentosPage() {
     setDialogOpen(false);
   };
 
-  const enabledCount = methods.filter((m) => m.enabled).length;
-    return (
-      <div className="space-y-6">
-        <div>
-          <h1 className="font-display text-3xl font-bold">Pagamentos</h1>
-          <p className="text-muted-foreground">Configure as formas de pagamento aceitas</p>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {[1, 2, 3, 4].map((i) => (
-            <Skeleton key={i} className="h-40 rounded-xl" />
-          ))}
-        </div>
-      </div>
-    );
-  }
+   const enabledCount = methods.filter((m) => m.enabled).length;
+ 
+   if (loading) {
+     return (
+       <div className="space-y-6">
+         <div>
+           <h1 className="font-display text-3xl font-bold">Pagamentos</h1>
+           <p className="text-muted-foreground">Configure as formas de pagamento aceitas</p>
+         </div>
+         <div className="grid gap-4 sm:grid-cols-2">
+           {[1, 2, 3, 4].map((i) => (
+             <Skeleton key={i} className="h-40 rounded-xl" />
+           ))}
+         </div>
+       </div>
+     );
+   }
 
   return (
     <div className="space-y-6">
