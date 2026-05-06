@@ -6,7 +6,7 @@ import { PrinterStatus } from "./PrinterStatus";
 import { PageTransition } from "./PageTransition";
 import { useCurrentStore } from "@/hooks/useCurrentStore";
 import { Button } from "@/components/ui/button";
- import { Shield, X, ExternalLink, Bell, CreditCard, BookOpen } from "lucide-react";
+  import { Shield, X, ExternalLink, Bell, CreditCard, BookOpen, LogOut } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -17,6 +17,15 @@ export function AdminLayout() {
   const { toast } = useToast();
   const navigate = useNavigate();
   const pendingCalls = usePendingTableCallsData();
+
+  const handleLogout = async () => {
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      toast({ title: "Erro ao sair", description: error.message, variant: "destructive" });
+    } else {
+      navigate("/auth");
+    }
+  };
 
   const toggleStoreActive = async () => {
     if (!store) return;
@@ -136,6 +145,17 @@ export function AdminLayout() {
                    </Link>
                  </Button>
                )}
+
+               <Button 
+                 variant="ghost" 
+                 size="sm" 
+                 className="h-9 rounded-full px-4 text-muted-foreground hover:text-foreground transition-colors"
+                 onClick={handleLogout}
+                 aria-label="Sair do sistema"
+               >
+                 <LogOut className="mr-2 h-4 w-4" />
+                 <span className="hidden sm:inline">Sair</span>
+               </Button>
             </div>
           </header>
           <div className="p-6">
