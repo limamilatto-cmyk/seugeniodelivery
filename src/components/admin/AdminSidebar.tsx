@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import {
   LayoutDashboard,
-  ShoppingBag,
+   BookOpen,
   ClipboardList,
   Package,
   LayoutList,
@@ -22,7 +22,7 @@ import {
   Shield,
   LogOut,
   UtensilsCrossed,
-  BookOpen,
+   LayoutGrid,
   Bike as DeliveryIcon,
   ShoppingCart,
    Monitor,
@@ -70,7 +70,7 @@ const ALL_ITEMS: NavItem[] = [
   { title: "Dashboard", url: "/admin", icon: LayoutDashboard, color: "text-blue-400" },
   { title: "Pedidos", url: "/admin/pedidos", icon: ClipboardList, color: "text-emerald-400" },
   { title: "Mesas", url: "/admin/mesas", icon: UtensilsCrossed, color: "text-amber-400" },
-  { title: "Cardápio", url: "/admin/pdv", icon: ShoppingBag, color: "text-orange-400" },
+   { title: "Cardápio", url: "/admin/pdv", icon: BookOpen, color: "text-orange-400" },
   { title: "Editor de Produtos", url: "/admin/produtos", icon: Package, color: "text-violet-400" },
   { title: "Categorias", url: "/admin/categorias", icon: LayoutList, color: "text-pink-400" },
   { title: "Estoque", url: "/admin/estoque", icon: Warehouse, color: "text-amber-500" },
@@ -92,10 +92,10 @@ const ALL_ITEMS: NavItem[] = [
 const ITEM_BY_URL = Object.fromEntries(ALL_ITEMS.map((i) => [i.url, i]));
 
 const GROUPS: NavGroup[] = [
-  {
-    title: "Cardápio",
-    icon: BookOpen,
-    color: "text-violet-400",
+   {
+     title: "Gestão do Cardápio",
+     icon: LayoutGrid,
+     color: "text-violet-400",
     items: [ITEM_BY_URL["/admin/produtos"], ITEM_BY_URL["/admin/categorias"], ITEM_BY_URL["/admin/estoque"], ITEM_BY_URL["/admin/ingredientes"]],
   },
   {
@@ -181,10 +181,12 @@ function NavRow({ item, isPinned, onTogglePin, badge, compact }: RowProps) {
           "group flex flex-1 items-center gap-3 rounded-lg px-3 text-sm font-medium text-slate-300 transition-all hover:bg-white/5 hover:text-white",
           compact ? "py-2" : "py-2.5"
         )}
-        activeClassName="bg-primary/15 text-white ring-1 ring-inset ring-primary/30"
-      >
-        <item.icon className={cn("h-4 w-4 shrink-0", item.color)} />
-        <span className="flex-1 truncate">{item.title}</span>
+         activeClassName="bg-primary/15 text-white ring-1 ring-inset ring-primary/30"
+         aria-label={item.title}
+         title={item.title}
+       >
+         <item.icon className={cn("h-4 w-4 shrink-0", item.color)} aria-hidden="true" />
+         <span className="flex-1 truncate">{item.title}</span>
         {badge !== undefined && badge > 0 && (
           <Badge className="h-5 min-w-5 rounded-full bg-orange-500 px-1.5 text-[10px] font-bold text-white">
             {badge > 99 ? "99+" : badge}
@@ -228,13 +230,16 @@ function GroupRow({ group, sidebarPinned, isPinned, togglePin, newOrders, pendin
       <PopoverTrigger asChild>
         <button
           onMouseEnter={() => setOpen(true)}
-          className={cn(
-            "group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 transition-all hover:bg-white/5 hover:text-white",
-            (containsActive || open) && "bg-white/5 text-white"
-          )}
-        >
-          <group.icon className={cn("h-4 w-4 shrink-0", group.color)} />
-          <span className="flex-1 text-left">{group.title}</span>
+           className={cn(
+             "group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 transition-all hover:bg-white/5 hover:text-white",
+             (containsActive || open) && "bg-white/5 text-white"
+           )}
+           aria-expanded={open}
+           aria-haspopup="true"
+           aria-label={`Menu de ${group.title}`}
+         >
+           <group.icon className={cn("h-4 w-4 shrink-0", group.color)} aria-hidden="true" />
+           <span className="flex-1 text-left">{group.title}</span>
           <ChevronRight className={cn("h-3.5 w-3.5 text-slate-500 transition-transform", open && "rotate-90")} />
         </button>
       </PopoverTrigger>
