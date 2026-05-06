@@ -1300,6 +1300,7 @@ export type Database = {
       stores: {
         Row: {
           address: string | null
+          auto_approve_orders: boolean | null
           auto_print: boolean | null
           banner_url: string | null
           created_at: string
@@ -1331,6 +1332,7 @@ export type Database = {
           printer_footer: string
           printer_name: string | null
           printer_paper_width: number
+          printer_trigger: string | null
           slug: string
           table_call_payment: boolean
           table_call_waiter: boolean
@@ -1338,6 +1340,7 @@ export type Database = {
         }
         Insert: {
           address?: string | null
+          auto_approve_orders?: boolean | null
           auto_print?: boolean | null
           banner_url?: string | null
           created_at?: string
@@ -1369,6 +1372,7 @@ export type Database = {
           printer_footer?: string
           printer_name?: string | null
           printer_paper_width?: number
+          printer_trigger?: string | null
           slug: string
           table_call_payment?: boolean
           table_call_waiter?: boolean
@@ -1376,6 +1380,7 @@ export type Database = {
         }
         Update: {
           address?: string | null
+          auto_approve_orders?: boolean | null
           auto_print?: boolean | null
           banner_url?: string | null
           created_at?: string
@@ -1407,6 +1412,7 @@ export type Database = {
           printer_footer?: string
           printer_name?: string | null
           printer_paper_width?: number
+          printer_trigger?: string | null
           slug?: string
           table_call_payment?: boolean
           table_call_waiter?: boolean
