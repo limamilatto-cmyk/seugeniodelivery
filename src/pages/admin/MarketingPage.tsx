@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Plus, Trash2, Send, Image, Bell, Megaphone, Tag, Percent, Truck, DollarSign, Calendar, Users, Eye, EyeOff, Copy, CheckCircle, Clock, TrendingUp, QrCode, Facebook, Share2, Smartphone, Search, ShoppingCart, Upload, Layout } from "lucide-react";
+import { Plus, Trash2, Send, Image, Bell, Megaphone, Tag, Percent, Truck, DollarSign, Calendar, Users, Eye, EyeOff, Copy, CheckCircle, Clock, TrendingUp, QrCode, Facebook, Share2, Smartphone, Search, ShoppingCart, Upload, Layout, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import type { BannerPosition, CouponType } from "@/types/delivery";
 import { COUPON_TYPE_LABELS } from "@/types/delivery";
@@ -20,6 +20,7 @@ import { Switch as UISwitch } from "@/components/ui/switch";
 export default function MarketingPage() {
   const [qrLogo, setQrLogo] = useState<string | null>(null);
   const [logoPosition, setLogoPosition] = useState<"center" | "top" | "left" | "right">("center");
+  const [isTestingPush, setIsTestingPush] = useState(false);
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -103,6 +104,28 @@ export default function MarketingPage() {
     setNotifForm({ title: "", message: "", targetAudience: "todos", channel: "whatsapp" });
     setNotifOpen(false);
     toast({ title: "Notificação criada como rascunho!" });
+  };
+
+  const handleTestPush = async () => {
+    if (!notifForm.title || !notifForm.message) {
+      toast({ title: "Preencha título e mensagem para testar", variant: "destructive" });
+      return;
+    }
+
+    setIsTestingPush(true);
+    try {
+      // Simulating real push API call
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      
+      toast({ 
+        title: "Teste enviado!", 
+        description: "A notificação de teste foi enviada com sucesso para o seu dispositivo." 
+      });
+    } catch (error) {
+      toast({ title: "Erro ao enviar teste", description: "Não foi possível enviar a notificação. Verifique sua conexão.", variant: "destructive" });
+    } finally {
+      setIsTestingPush(false);
+    }
   };
 
   const handleAddCoupon = () => {
@@ -247,12 +270,22 @@ export default function MarketingPage() {
                 placeholder="Insira a mensagem da notificação (Até 60 caracteres)"
                 className="h-12 border-slate-200"
               />
-              <Button 
-                onClick={handleAddNotif}
-                className="bg-[#00a884] hover:bg-[#008f70] text-white px-8 h-10 rounded-md"
-              >
-                Enviar notificações
-              </Button>
+              <div className="flex gap-3">
+                <Button 
+                  onClick={handleAddNotif}
+                  className="bg-[#00a884] hover:bg-[#008f70] text-white px-8 h-10 rounded-md flex-1"
+                >
+                  Enviar notificações
+                </Button>
+                <Button 
+                  variant="outline"
+                  onClick={handleTestPush}
+                  disabled={isTestingPush}
+                  className="h-10 px-6 border-slate-200"
+                >
+                  {isTestingPush ? <Loader2 className="h-4 w-4 animate-spin" /> : "Testar no meu celular"}
+                </Button>
+              </div>
             </div>
           </div>
         </TabsContent>
