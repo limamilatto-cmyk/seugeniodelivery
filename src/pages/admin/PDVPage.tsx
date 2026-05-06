@@ -185,11 +185,15 @@ const PAYMENT_OPTIONS = [
     const fetchAll = async () => {
       setLoadingProducts(true);
 
-      const { data: categoriesData } = await supabase
+      const { data: catsData } = await supabase
         .from("store_categories")
-        .select("id, name, allow_half")
+        .select("id, name, allow_half, sort_order")
         .eq("store_id", store.id)
-        .eq("is_active", true);
+        .eq("is_active", true)
+        .order("sort_order");
+
+      const categoriesData = (catsData || []) as PDVCategory[];
+      setCategoriesList(categoriesData);
 
       const pizzaCatIds = new Set(
         (categoriesData || []).filter((c: any) => c.allow_half).map((c: any) => c.id)
