@@ -77,7 +77,7 @@ const ALL_ITEMS: NavItem[] = [
   { title: "Dashboard", url: "/admin", icon: LayoutDashboard, color: "text-blue-400" },
   { title: "Pedidos", url: "/admin/pedidos", icon: ClipboardList, color: "text-emerald-400" },
   { title: "Mesas", url: "/admin/mesas", icon: UtensilsCrossed, color: "text-amber-400" },
-    { title: "PDV", url: "/admin/pdv", icon: BookOpen, color: "text-orange-400" },
+    { title: "Cardápio", url: "/admin/pdv", icon: BookOpen, color: "text-orange-400" },
   { title: "Editor de Produtos", url: "/admin/produtos", icon: Package, color: "text-violet-400" },
   { title: "Categorias", url: "/admin/categorias", icon: LayoutList, color: "text-pink-400" },
   { title: "Estoque", url: "/admin/estoque", icon: Warehouse, color: "text-amber-500" },
