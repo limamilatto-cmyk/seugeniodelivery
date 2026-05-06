@@ -145,14 +145,14 @@ export function AdminLayout() {
               )}
 
               <Button 
-                variant="ghost" 
+                variant="default" 
                 size="sm" 
-                className="h-8 sm:h-9 rounded-full px-2 sm:px-4 text-muted-foreground hover:text-foreground transition-colors"
+                className="h-8 sm:h-9 rounded-full px-3 sm:px-5 bg-emerald-500 hover:bg-emerald-600 text-white border-none shadow-md transition-all flex items-center gap-1.5"
                 onClick={handleLogout}
                 aria-label="Sair do sistema"
               >
-                <LogOut className="h-4 w-4 sm:mr-2" />
-                <span className="hidden sm:inline">Sair</span>
+                <LogOut className="h-4 w-4" />
+                <span className="hidden sm:inline font-bold">Sair</span>
               </Button>
             </div>
           </header>
