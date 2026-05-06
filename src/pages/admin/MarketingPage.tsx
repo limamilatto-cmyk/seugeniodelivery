@@ -18,17 +18,43 @@ import { QRCodeSVG } from "qrcode.react";
 import { Switch as UISwitch } from "@/components/ui/switch";
 
 export default function MarketingPage() {
-  const storeUrl = "https://pedir.delivery/sua-loja";
+  const {
+    banners, addBanner, updateBanner, removeBanner,
+    notifications, addNotification, sendNotification, removeNotification,
+    coupons, addCoupon, updateCoupon, removeCoupon, toggleCoupon,
+    storeSettings
+  } = usePhase4();
+
+  const storeUrl = `https://pedir.delivery/${storeSettings.slug || "sua-loja"}`;
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(storeUrl);
     toast({ title: "Link copiado!", description: storeUrl });
   };
-  const {
-    banners, addBanner, updateBanner, removeBanner,
-    notifications, addNotification, sendNotification, removeNotification,
-    coupons, addCoupon, updateCoupon, removeCoupon, toggleCoupon,
-  } = usePhase4();
+
+  const downloadQRCode = () => {
+    const svg = document.querySelector("#qrcode-canvas svg");
+    if (!svg) return;
+
+    const svgData = new XMLSerializer().serializeToString(svg);
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    const img = new globalThis.Image();
+    
+    img.onload = () => {
+      canvas.width = img.width;
+      canvas.height = img.height;
+      ctx?.drawImage(img, 0, 0);
+      const pngFile = canvas.toDataURL("image/png");
+      const downloadLink = document.createElement("a");
+      downloadLink.download = `qrcode-${storeSettings.slug || "loja"}.png`;
+      downloadLink.href = pngFile;
+      downloadLink.click();
+      toast({ title: "QR Code baixado com sucesso!" });
+    };
+
+    img.src = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svgData)));
+  };
   const { toast } = useToast();
   const [bannerOpen, setBannerOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -226,7 +252,7 @@ export default function MarketingPage() {
             </div>
 
             <Card className="p-8 flex flex-col md:flex-row items-center gap-12">
-              <div className="bg-white p-4 rounded-2xl shadow-xl border border-slate-100 shrink-0">
+              <div id="qrcode-canvas" className="bg-white p-4 rounded-2xl shadow-xl border border-slate-100 shrink-0">
                 <QRCodeSVG value={storeUrl} size={200} level="H" includeMargin={true} />
               </div>
               <div className="space-y-4 flex-1">
@@ -240,7 +266,10 @@ export default function MarketingPage() {
                   </div>
                 </div>
                 <div className="flex gap-3">
-                  <Button className="bg-[#00a884] hover:bg-[#008f70] text-white flex-1 h-11 rounded-md">
+                  <Button 
+                    onClick={downloadQRCode}
+                    className="bg-[#00a884] hover:bg-[#008f70] text-white flex-1 h-11 rounded-md"
+                  >
                     Baixar QR Code (PNG)
                   </Button>
                   <Button variant="outline" className="flex-1 h-11 rounded-md">
