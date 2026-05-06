@@ -162,9 +162,8 @@ export default function ImpressoraPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="approval">Na aprovação do pedido</SelectItem>
                 <SelectItem value="received">Ao receber o pedido</SelectItem>
-                <SelectItem value="payment">Após o pagamento</SelectItem>
+                <SelectItem value="approval">Na aprovação do pedido</SelectItem>
               </SelectContent>
             </Select>
           </div>

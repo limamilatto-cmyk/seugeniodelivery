@@ -177,10 +177,46 @@ const ORIGIN_LABELS: Record<string, string> = {
           playOrderNotificationSound();
           toast({ title: "🔔 Novo pedido!", description: `Pedido #${newOrder.order_number} de ${newOrder.customer_name}` });
           fetchOrders();
-           const trigger = (store as any)?.printer_trigger || "received";
-           if (store?.auto_print && trigger === "received") {
-             autoPrintOrder(newOrder);
-           }
+          // Logic for automatic approval and printing
+          const handleAutoProcessing = async () => {
+            let processedOrder = newOrder;
+            
+            // 1. Automatic Approval
+            const autoApprove = (store as any)?.auto_approve_orders ?? true;
+            if (autoApprove && newOrder.status === "novo") {
+              const { data: updatedOrder, error: approveError } = await supabase
+                .from("store_orders")
+                .update({ status: "preparando" })
+                .eq("id", newOrder.id)
+                .select("*")
+                .single();
+              
+              if (!approveError && updatedOrder) {
+                processedOrder = updatedOrder as StoreOrder;
+                toast({ title: "✅ Pedido aprovado automaticamente" });
+                fetchOrders(); // Refresh UI
+              }
+            }
+
+            // 2. Automatic Printing
+            const trigger = (store as any)?.printer_trigger || "received";
+            if (store?.auto_print) {
+              // Check if it's an online payment that hasn't been paid yet
+              const isOnlinePayment = newOrder.payment_method?.toLowerCase().includes("pix") || 
+                                    newOrder.payment_method?.toLowerCase().includes("cartão");
+              
+              // We only skip if it's explicitly stated "Except online payments" in the requirement, 
+              // but usually we print anyway if it's "received". 
+              // Let's implement the trigger logic:
+              if (trigger === "received") {
+                autoPrintOrder(processedOrder);
+              } else if (trigger === "approval" && processedOrder.status === "preparando") {
+                autoPrintOrder(processedOrder);
+              }
+            }
+          };
+
+          handleAutoProcessing();
         }
       )
       .on(
