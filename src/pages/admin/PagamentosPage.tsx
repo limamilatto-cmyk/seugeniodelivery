@@ -66,24 +66,23 @@ export default function PagamentosPage() {
     setDialogOpen(false);
   };
 
-  const enabledCount = methods.filter((m) => m.enabled).length;
-  const hasPixMethod = methods.some((m) => m.method === "pix" && m.enabled);
-
-  if (loading) {
-    return (
-      <div className="space-y-6">
-        <div>
-          <h1 className="font-display text-3xl font-bold">Pagamentos</h1>
-          <p className="text-muted-foreground">Configure as formas de pagamento aceitas</p>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {[1, 2, 3, 4].map((i) => (
-            <Skeleton key={i} className="h-40 rounded-xl" />
-          ))}
-        </div>
-      </div>
-    );
-  }
+   const enabledCount = methods.filter((m) => m.enabled).length;
+ 
+   if (loading) {
+     return (
+       <div className="space-y-6">
+         <div>
+           <h1 className="font-display text-3xl font-bold">Pagamentos</h1>
+           <p className="text-muted-foreground">Configure as formas de pagamento aceitas</p>
+         </div>
+         <div className="grid gap-4 sm:grid-cols-2">
+           {[1, 2, 3, 4].map((i) => (
+             <Skeleton key={i} className="h-40 rounded-xl" />
+           ))}
+         </div>
+       </div>
+     );
+   }
 
   return (
     <div className="space-y-6">
@@ -207,52 +206,6 @@ export default function PagamentosPage() {
         </div>
       )}
 
-      {/* PIX Configuration */}
-      {hasPixMethod && (
-        <Card className="border-primary/20">
-          <CardHeader>
-            <CardTitle className="font-display flex items-center gap-2 text-lg">
-              <QrCode className="h-5 w-5 text-primary" />
-              Configuração PIX
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <p className="text-sm text-muted-foreground">
-              Configure sua chave PIX e QR Code. Quando o cliente selecionar PIX no checkout, essas informações aparecerão automaticamente.
-            </p>
-
-            <div className="space-y-2">
-              <Label className="flex items-center gap-1.5">
-                <Key className="h-3.5 w-3.5" /> Chave PIX
-              </Label>
-              <Input
-                placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória"
-                value={pixKey}
-                onChange={(e) => setPixKey(e.target.value)}
-                maxLength={100}
-              />
-            </div>
-
-            {pixKey && (
-              <div className="space-y-2">
-                <Label className="flex items-center gap-1.5">
-                  <QrCode className="h-3.5 w-3.5" /> QR Code PIX (gerado automaticamente)
-                </Label>
-                <div className="flex h-40 w-40 items-center justify-center rounded-xl border bg-white p-2">
-                  <QRCodeSVG value={pixKey} size={140} />
-                </div>
-                <p className="text-[11px] text-muted-foreground">
-                  O QR Code é gerado automaticamente a partir da chave PIX informada.
-                </p>
-              </div>
-            )}
-
-            <Button onClick={handleSavePix} disabled={savingPix} className="w-full">
-              {savingPix ? "Salvando..." : "Salvar Configuração PIX"}
-            </Button>
-          </CardContent>
-        </Card>
-      )}
     </div>
   );
 }
