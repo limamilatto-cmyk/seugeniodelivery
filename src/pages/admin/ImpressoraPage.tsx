@@ -137,8 +137,12 @@ export default function ImpressoraPage() {
               </div>
             </div>
             <Switch
-              checked={printer.autoPrint}
-              onCheckedChange={printer.toggleAutoPrint}
+               checked={(store as any)?.auto_print || false}
+               onCheckedChange={async (v) => {
+                 await supabase.from("stores").update({ auto_print: v } as any).eq("id", store.id);
+                 await refetch();
+                 toast({ title: "Configuração salva" });
+               }}
             />
           </div>
           <div className="flex items-center justify-between p-4 pl-12">

@@ -66,8 +66,8 @@ const ORIGIN_LABELS: Record<string, string> = {
   whatsapp: "WhatsApp",
 };
 
-export default function PedidosPage() {
-  const { store } = useOutletContext<{ store: CurrentStore }>();
+ export default function PedidosPage() {
+   const { store, refetch } = useOutletContext<{ store: CurrentStore; refetch: () => Promise<void> }>();
   const { toast } = useToast();
   const printer = useThermalPrinter();
   const [orders, setOrders] = useState<StoreOrder[]>([]);
@@ -86,20 +86,11 @@ export default function PedidosPage() {
   const [currentPage, setCurrentPage] = useState(1);
   
   const ITEMS_PER_PAGE = 20;
-  const [autoPrint, setAutoPrint] = useState(() => {
-    try { return localStorage.getItem("autoPrint") === "true"; } catch { return false; }
-  });
-  const autoPrintRef = useRef(autoPrint);
-  const printerRef = useRef(printer);
-
-  useEffect(() => {
-    autoPrintRef.current = autoPrint;
-    localStorage.setItem("autoPrint", String(autoPrint));
-  }, [autoPrint]);
-
-  useEffect(() => {
-    printerRef.current = printer;
-  }, [printer]);
+   const printerRef = useRef(printer);
+ 
+   useEffect(() => {
+     printerRef.current = printer;
+   }, [printer]);
 
   // Fetch motoboys
   useEffect(() => {
@@ -186,9 +177,9 @@ export default function PedidosPage() {
           playOrderNotificationSound();
           toast({ title: "🔔 Novo pedido!", description: `Pedido #${newOrder.order_number} de ${newOrder.customer_name}` });
           fetchOrders();
-          if (autoPrintRef.current) {
-            autoPrintOrder(newOrder);
-          }
+           if (store?.auto_print) {
+             autoPrintOrder(newOrder);
+           }
         }
       )
       .on(
@@ -540,21 +531,23 @@ export default function PedidosPage() {
         <h1 className="font-display text-3xl font-bold">Pedidos</h1>
         <div className="flex items-center gap-2">
           <div
-            className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm cursor-pointer transition-colors ${
-              autoPrint && printer.connected
-                ? "border-primary bg-primary/10 text-primary"
-                : "border-border text-muted-foreground"
-            }`}
-            onClick={async () => {
-              if (!autoPrint && !printer.connected) {
-                await printer.connect();
-              }
-              setAutoPrint(!autoPrint);
-            }}
+             className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm cursor-pointer transition-colors ${
+               store?.auto_print && printer.connected
+                 ? "border-primary bg-primary/10 text-primary"
+                 : "border-border text-muted-foreground"
+             }`}
+             onClick={async () => {
+               if (!store?.auto_print && !printer.connected) {
+                 await printer.connect();
+               }
+                const newVal = !store?.auto_print;
+                await supabase.from("stores").update({ auto_print: newVal } as any).eq("id", store.id);
+                await refetch();
+             }}
           >
             <Printer className="h-4 w-4" />
             <span className="hidden sm:inline">Auto-print</span>
-            <div className={`h-2 w-2 rounded-full ${autoPrint && printer.connected ? "bg-primary animate-pulse" : "bg-muted-foreground/30"}`} />
+             <div className={`h-2 w-2 rounded-full ${store?.auto_print && printer.connected ? "bg-primary animate-pulse" : "bg-muted-foreground/30"}`} />
           </div>
           <Button variant="outline" size="icon" onClick={fetchOrders}>
             <RefreshCw className="h-4 w-4" />
