@@ -560,6 +560,7 @@ export function useThermalPrinter() {
     electronPrinters,
     autoPrint,
     baudRate,
+    loadingElectron,
     connect,
     connectSystemDriver,
     connectElectronPrinter,
