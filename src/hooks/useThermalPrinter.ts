@@ -32,6 +32,7 @@ declare global {
       getPrinters: () => Promise<any[]>;
       printReceipt: (payload: any) => Promise<{ success: boolean; error?: string }>;
       printTest: (payload: any) => Promise<{ success: boolean; error?: string }>;
+      printHTML: (payload: any) => Promise<{ success: boolean; error?: string }>;
     };
   }
 }
