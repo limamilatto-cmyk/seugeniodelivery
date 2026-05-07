@@ -43,7 +43,28 @@ export function useThermalPrinter() {
   const portRef = useRef<SerialPort | null>(null);
   const writerRef = useRef<WritableStreamDefaultWriter<Uint8Array> | null>(null);
 
-  const isElectron = useMemo(() => !!window.electronAPI, []);
+  const [isElectron, setIsElectron] = useState(false);
+
+  useEffect(() => {
+    const checkElectron = () => {
+      if (window.electronAPI) {
+        setIsElectron(true);
+        return true;
+      }
+      return false;
+    };
+
+    if (!checkElectron()) {
+      const interval = setInterval(() => {
+        if (checkElectron()) clearInterval(interval);
+      }, 100);
+      const timeout = setTimeout(() => clearInterval(interval), 2000);
+      return () => {
+        clearInterval(interval);
+        clearTimeout(timeout);
+      };
+    }
+  }, []);
 
   const [state, setState] = useState<ThermalPrinterState>({
     connected: false,
@@ -54,6 +75,7 @@ export function useThermalPrinter() {
   });
 
   const [electronPrinters, setElectronPrinters] = useState<any[]>([]);
+  const [loadingElectron, setLoadingElectron] = useState(false);
 
   const [autoPrint, setAutoPrint] = useState(false);
   const [baudRate, setBaudRate] = useState<number>(9600);
@@ -106,12 +128,17 @@ export function useThermalPrinter() {
 
   const refreshPrinters = useCallback(async () => {
     if (isElectron && window.electronAPI) {
+      setLoadingElectron(true);
       try {
+        console.log("Fetching printers from Electron...");
         const printers = await window.electronAPI.getPrinters();
-        setElectronPrinters(printers);
+        console.log("Printers found:", printers);
+        setElectronPrinters(printers || []);
         return printers;
       } catch (err) {
         console.error("Erro ao listar impressoras Electron:", err);
+      } finally {
+        setLoadingElectron(false);
       }
     }
     return [];
@@ -284,6 +311,12 @@ export function useThermalPrinter() {
     setAutoPrint(false);
     toast.info("Impressora desconectada");
   }, [closePort, savePrinterPreference]);
+
+  useEffect(() => {
+    if (isElectron) {
+      refreshPrinters();
+    }
+  }, [isElectron, refreshPrinters]);
 
   useEffect(() => {
     if (!store) return;
@@ -527,6 +560,7 @@ export function useThermalPrinter() {
     electronPrinters,
     autoPrint,
     baudRate,
+    loadingElectron,
     connect,
     connectSystemDriver,
     connectElectronPrinter,

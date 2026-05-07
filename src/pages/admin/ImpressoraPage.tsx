@@ -248,10 +248,16 @@ export default function ImpressoraPage() {
             </CardHeader>
             <CardContent className="p-0">
               <div className="divide-y divide-primary/5">
-                {printer.electronPrinters.length === 0 ? (
+                {printer.loadingElectron ? (
                   <div className="p-8 text-center">
                     <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary/40 mb-2" />
                     <p className="text-sm text-muted-foreground">Buscando impressoras instaladas...</p>
+                  </div>
+                ) : printer.electronPrinters.length === 0 ? (
+                  <div className="p-8 text-center">
+                    <Printer className="h-8 w-8 mx-auto text-muted-foreground/40 mb-2" />
+                    <p className="text-sm text-muted-foreground">Nenhuma impressora do Windows encontrada.</p>
+                    <Button variant="link" onClick={() => printer.refreshPrinters()} className="mt-2">Tentar novamente</Button>
                   </div>
                 ) : (
                   printer.electronPrinters.map((p) => (
@@ -337,7 +343,15 @@ export default function ImpressoraPage() {
           </Card>
         )}
 
-        <Card className={printer.isElectron ? "opacity-60 grayscale-[0.5] hover:grayscale-0 transition-all border-dashed" : "shadow-md"}>
+        <Card className={printer.isElectron ? "opacity-40 grayscale pointer-events-none relative overflow-hidden" : "shadow-md"}>
+          {printer.isElectron && (
+            <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/20 backdrop-blur-[1px]">
+              <div className="bg-background border shadow-lg p-3 rounded-lg text-center max-w-[250px]">
+                <Info className="h-5 w-5 mx-auto mb-2 text-primary" />
+                <p className="text-xs font-medium">No Modo Desktop (EXE), utilize a seção "Modo Desktop Ativo" acima para melhor performance.</p>
+              </div>
+            </div>
+          )}
           <CardHeader>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center gap-2">
