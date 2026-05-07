@@ -116,12 +116,36 @@ export default function DownloadPage() {
                 Pacote com os arquivos do app desktop (package.json, package-lock.json e preload.js) prontos para build do Electron.
               </p>
             </div>
-            <Button asChild size="lg" className="gap-2 rounded-full bg-gradient-to-r from-primary to-orange-600 shadow-md hover:shadow-lg">
-              <a href="/downloads/seu-genio-desktop.zip" download>
-                <Download className="h-5 w-5" />
-                Baixar .zip
-              </a>
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild size="lg" className="gap-2 rounded-full bg-gradient-to-r from-primary to-orange-600 shadow-md hover:shadow-lg">
+                <a href="/downloads/seu-genio-desktop.zip" download>
+                  <Download className="h-5 w-5" />
+                  Baixar .zip
+                </a>
+              </Button>
+              
+              <Button 
+                variant="outline" 
+                size="lg" 
+                className="gap-2 rounded-full border-primary/20 hover:bg-primary/5 transition-all relative overflow-hidden"
+                disabled={isUploading}
+                onClick={() => document.getElementById('folder-upload')?.click()}
+              >
+                {isUploading ? (
+                  <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                ) : (
+                  <FolderUp className="h-5 w-5 text-primary" />
+                )}
+                {isUploading ? "Enviando..." : "Upload de Pasta"}
+                <input
+                  id="folder-upload"
+                  type="file"
+                  className="hidden"
+                  onChange={handleFolderUpload}
+                  {...({ webkitdirectory: "", directory: "" } as any)}
+                />
+              </Button>
+            </div>
           </CardContent>
         </Card>
 
