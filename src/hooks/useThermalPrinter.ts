@@ -17,6 +17,7 @@ interface ThermalPrinterState {
   connected: boolean;
   connecting: boolean;
   printerInfo: PrinterInfo | null;
+  printers: any[];
   error: string | null;
 }
 
@@ -48,6 +49,7 @@ export function useThermalPrinter() {
     connected: false,
     connecting: false,
     printerInfo: null,
+    printers: [],
     error: null,
   });
 
@@ -69,6 +71,23 @@ export function useThermalPrinter() {
     },
     [store, baudRate]
   );
+
+  const fetchStorePrinters = useCallback(async () => {
+    if (!store) return;
+    const { data } = await supabase
+      .from("store_printers")
+      .select("*")
+      .eq("store_id", store.id)
+      .eq("is_active", true);
+    
+    if (data) {
+      setState(prev => ({ ...prev, printers: data }));
+    }
+  }, [store]);
+
+  useEffect(() => {
+    fetchStorePrinters();
+  }, [fetchStorePrinters]);
 
   const refreshPrinters = useCallback(async () => {
     if (isElectron && window.electronAPI) {
@@ -333,85 +352,84 @@ export function useThermalPrinter() {
         return false;
       }
 
-      if (isElectron && window.electronAPI && state.printerInfo?.name !== "Driver do Sistema") {
-        const paperWidth = (store as any)?.printer_paper_width || 80;
-        const data = [
-          {
-            type: 'text',
-            value: order.storeName || "PEDIDO",
-            style: { fontWeight: '700', textAlign: 'center', fontSize: '18px' }
-          },
-          {
-            type: 'text',
-            value: `PEDIDO #${order.orderNumber}`,
-            style: { fontWeight: '700', textAlign: 'center', fontSize: '16px' }
-          },
-          {
-            type: 'text',
-            value: new Date().toLocaleString('pt-BR'),
-            style: { textAlign: 'center', fontSize: '12px', marginBottom: '10px' }
-          },
-          {
-            type: 'text',
-            value: `Cliente: ${order.customerName}\nTel: ${order.customerPhone || ''}\nOrigem: ${order.origin || ''}`,
-            style: { fontSize: '12px', marginBottom: '10px' }
-          },
-          {
-            type: 'text',
-            value: '--------------------------------',
-            style: { textAlign: 'center' }
-          },
-          ...order.items.map(item => ({
-            type: 'text',
-            value: `${item.qty}x ${item.name}\n   R$ ${(item.price * item.qty).toFixed(2)}`,
-            style: { fontSize: '12px' }
-          })),
-          {
-            type: 'text',
-            value: '--------------------------------',
-            style: { textAlign: 'center' }
-          },
-          {
-            type: 'text',
-            value: `TOTAL: R$ ${order.total.toFixed(2)}`,
-            style: { fontWeight: '700', fontSize: '16px', textAlign: 'right' }
-          },
-          {
-            type: 'text',
-            value: `Pagamento: ${order.paymentMethod || ''}`,
-            style: { fontSize: '12px' }
-          },
-          {
-            type: 'text',
-            value: `\n${order.notes ? `OBS: ${order.notes}\n` : ''}`,
-            style: { fontSize: '12px' }
-          },
-          {
-            type: 'text',
-            value: 'Obrigado pela preferência!',
-            style: { textAlign: 'center', fontSize: '12px', marginTop: '10px' }
-          },
-          {
-            type: 'qrCode',
-            value: `https://seu-genio.com.br/store/${store?.slug || ''}`,
-            position: 'center',
-            size: 80
-          }
-        ];
+      if (isElectron && window.electronAPI) {
+        const printersToUse = state.printers.length > 0 
+          ? state.printers 
+          : (state.connected ? [{ device_name: state.printerInfo?.name, role: 'all', paper_width: (store as any)?.printer_paper_width || '80', type: 'pos' }] : []);
 
-        const res = await window.electronAPI.printReceipt({
-          printerName: state.printerInfo?.name,
-          data,
-          options: { width: `${paperWidth}mm`, copies: (store as any)?.printer_copies || 1 }
-        });
-
-        addHistory(`Pedido #${order.orderNumber}`, res.success);
-
-        if (!res.success) {
-          toast.error(`Erro ao imprimir: ${res.error}`);
+        if (printersToUse.length === 0) {
+          toast.error("Nenhuma impressora configurada.");
           return false;
         }
-        return true;
+
+        let allSuccess = true;
+
+        for (const prnt of printersToUse) {
+          // Filtrar itens por papel da impressora
+          const filteredItems = order.items.filter(item => {
+            if (prnt.role === 'all') return true;
+            const itemRole = (item as any).print_role || 'kitchen';
+            return itemRole === prnt.role;
+          });
+
+          if (filteredItems.length === 0) continue;
+
+          const data = [
+            {
+              type: 'text',
+              value: `${order.storeName || "PEDIDO"} - ${prnt.role.toUpperCase()}`,
+              style: { fontWeight: '700', textAlign: 'center', fontSize: '18px' }
+            },
+            {
+              type: 'text',
+              value: `PEDIDO #${order.orderNumber}`,
+              style: { fontWeight: '700', textAlign: 'center', fontSize: '16px' }
+            },
+            {
+              type: 'text',
+              value: new Date().toLocaleString('pt-BR'),
+              style: { textAlign: 'center', fontSize: '12px', marginBottom: '10px' }
+            },
+            {
+              type: 'text',
+              value: `Cliente: ${order.customerName}`,
+              style: { fontSize: '12px', fontWeight: 'bold' }
+            },
+            {
+              type: 'text',
+              value: '--------------------------------',
+              style: { textAlign: 'center' }
+            },
+            ...filteredItems.map(item => ({
+              type: 'text',
+              value: `${item.qty}x ${item.name}`,
+              style: { fontSize: '14px', fontWeight: 'bold' }
+            })),
+            {
+              type: 'text',
+              value: '--------------------------------',
+              style: { textAlign: 'center' }
+            },
+            {
+              type: 'text',
+              value: `\n${order.notes ? `OBS: ${order.notes}\n` : ''}`,
+              style: { fontSize: '12px' }
+            }
+          ];
+
+          const res = await window.electronAPI.printReceipt({
+            printerName: prnt.device_name,
+            data,
+            options: { width: `${prnt.paper_width}mm`, copies: (store as any)?.printer_copies || 1 }
+          });
+
+          if (!res.success) {
+            toast.error(`Erro na impressora ${prnt.name}: ${res.error}`);
+            allSuccess = false;
+          }
+          addHistory(`Pedido #${order.orderNumber} (${prnt.role})`, res.success);
+        }
+        return allSuccess;
       }
 
       if (state.printerInfo?.name === "Driver do Sistema") {
