@@ -31,6 +31,7 @@ interface Product {
   is_active: boolean;
   category_id: string | null;
   promotional_tag?: string | null;
+  print_role?: string | null;
   is_featured?: boolean;
 }
 
@@ -86,6 +87,7 @@ export default function ProductFormDialog({
   const [formFeatured, setFormFeatured] = useState(false);
   const [formCategoryId, setFormCategoryId] = useState<string>("none");
   const [formTag, setFormTag] = useState("");
+  const [formPrintRole, setFormPrintRole] = useState<string>("kitchen");
   const [formImageUrl, setFormImageUrl] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -105,6 +107,7 @@ export default function ProductFormDialog({
         setFormFeatured(editing.is_featured ?? false);
         setFormCategoryId(editing.category_id || "none");
         setFormTag(editing.promotional_tag || "");
+        setFormPrintRole(editing.print_role || "kitchen");
         setFormImageUrl(editing.image_url || null);
         fetchAddons(editing.id);
       } else {
@@ -115,6 +118,7 @@ export default function ProductFormDialog({
         setFormFeatured(false);
         setFormCategoryId("none");
         setFormTag("");
+        setFormPrintRole("kitchen");
         setFormImageUrl(null);
         setAddons([]);
       }
@@ -259,6 +263,7 @@ export default function ProductFormDialog({
       is_featured: formFeatured,
       category_id: formCategoryId === "none" ? null : formCategoryId,
       promotional_tag: formTag || null,
+      print_role: formPrintRole,
       image_url: formImageUrl,
     };
 
@@ -402,6 +407,21 @@ export default function ProductFormDialog({
                 )}
               </button>
             )}
+          </div>
+
+          {/* Roteamento de Impressão */}
+          <div className="space-y-1.5">
+            <Label className="font-semibold">Destino de Impressão (Roteamento)</Label>
+            <Select value={formPrintRole} onValueChange={setFormPrintRole}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="kitchen">Cozinha (Pratos/Pizzas)</SelectItem>
+                <SelectItem value="bar">Bar (Bebidas/Drinks)</SelectItem>
+                <SelectItem value="all">Geral (Imprime em todas)</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
           {/* Tag Promocional */}
