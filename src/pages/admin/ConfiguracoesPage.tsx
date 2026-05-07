@@ -1423,15 +1423,15 @@ export default function ConfiguracoesPage() {
                       <p className="text-[10px] text-muted-foreground">Recomendado se o USB direto não funcionar</p>
                     </div>
                   </div>
-                  <Button 
-                    variant={printer.printerInfo?.name === "Driver do System" ? "secondary" : "outline"} 
-                    size="sm" 
-                    onClick={printer.connectSystemDriver} 
-                    className="text-xs"
-                    disabled={printer.printerInfo?.name === "Driver do Sistema"}
-                  >
-                    {printer.printerInfo?.name === "Driver do Sistema" ? "Ativo" : "Ativar"}
-                  </Button>
+                   <Button 
+                     variant={printer.printerInfo?.name === "Driver do Sistema" ? "secondary" : "outline"} 
+                     size="sm" 
+                     onClick={printer.connectSystemDriver} 
+                     className="text-xs"
+                     disabled={printer.printerInfo?.name === "Driver do Sistema"}
+                   >
+                     {printer.printerInfo?.name === "Driver do Sistema" ? "Ativo" : "Ativar"}
+                   </Button>
                 </div>
 
                 {printer.error && (

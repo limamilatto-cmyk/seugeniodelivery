@@ -432,23 +432,10 @@ export function useThermalPrinter() {
         if (!success) allSuccess = false;
       }
     }
-    return allSuccess;
-
-      if (state.printerInfo?.name === "Driver do Sistema") {
-        printReceiptHTML(order);
-        return true;
-      }
-
-      if (!writerRef.current) {
-        toast.error("Cabo USB da impressora desconectado.");
-        return false;
-      }
-
-      const data = buildOrderReceipt(order);
-      return writeToPort(data);
-    },
-    [state.connected, state.printerInfo, writeToPort]
-  );
+     return allSuccess;
+   },
+   [state.connected, state.printerInfo, state.printers, paperWidth, isElectron, store, addHistory, writeToPort]
+ );
 
   const printTest = useCallback(async (): Promise<boolean> => {
     if (!state.connected) {
