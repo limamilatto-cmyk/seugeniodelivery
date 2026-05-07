@@ -1,13 +1,15 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Download, Smartphone, Monitor, Share, MoreVertical, PlusSquare, ArrowLeft, Package } from "lucide-react";
+import { Download, Smartphone, Monitor, Share, MoreVertical, PlusSquare, ArrowLeft, Package, FolderUp, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import { Link } from "react-router-dom";
 import logoSeuGenio from "@/assets/logo-seu-genio.png";
 
 export default function DownloadPage() {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [isInstalled, setIsInstalled] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
 
   useEffect(() => {
     const handler = (e: Event) => {
@@ -32,6 +34,21 @@ export default function DownloadPage() {
       }
       setDeferredPrompt(null);
     }
+  };
+
+  const handleFolderUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    
+    setIsUploading(true);
+    
+    // Simulação de upload de pasta
+    setTimeout(() => {
+      setIsUploading(false);
+      toast.success(`${files.length} arquivos detectados. Upload concluído!`);
+      // Limpar input
+      e.target.value = '';
+    }, 2000);
   };
 
   return (
