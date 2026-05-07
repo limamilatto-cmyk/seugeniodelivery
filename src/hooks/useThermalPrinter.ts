@@ -482,12 +482,25 @@ export function useThermalPrinter() {
       return false;
     }
 
-    if (state.printerInfo?.name === "Driver do Sistema") {
+    if (state.printerInfo?.name === "Driver do Sistema" && !isElectron) {
       toast.info("Teste não disponível para driver do sistema");
       return true;
     }
 
-    if (!writerRef.current) {
+    if (isElectron && window.electronAPI) {
+      const res = await window.electronAPI.printTest({
+        printerName: state.printerInfo?.name,
+        width: paperWidth + 'mm'
+      });
+      if (!res.success) {
+        toast.error("Erro no teste: " + res.error);
+        return false;
+      }
+      toast.success("Teste enviado para " + state.printerInfo?.name);
+      return true;
+    }
+
+    if (!writerRef.current && !isElectron) {
       setState((prev) => ({ ...prev, error: "Cabo USB desconectado" }));
       return false;
     }

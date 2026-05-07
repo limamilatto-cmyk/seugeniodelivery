@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Printer, RefreshCw, Unplug, Loader2, Settings, Monitor, CheckCircle2, Pencil, Plus, ChevronDown, Trash2, Cpu, Signal, Wifi, Info, History, Clock, Utensils, Beer, Layout, HelpCircle, Bike, UtensilsCrossed, ShoppingBag } from "lucide-react";
+import { Printer, RefreshCw, Unplug, Loader2, Settings, Monitor, CheckCircle2, Pencil, Plus, ChevronDown, Trash2, Cpu, Signal, Wifi, Info, History, Clock, Utensils, Beer, Layout, HelpCircle, Bike, UtensilsCrossed, ShoppingBag, TestTube } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
@@ -277,63 +277,72 @@ export default function ImpressoraPage() {
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
-                        {printer.printerInfo?.name === p.name ? (
-                          <Button size="sm" variant="outline" className="text-green-600 border-green-200 bg-green-50 pointer-events-none gap-1.5">
-                            <CheckCircle2 className="h-3.5 w-3.5" />
-                            Conectado
-                          </Button>
-                        ) : (
-                        <Dialog>
-                          <DialogTrigger asChild>
-                            <Button size="sm" className="gap-1.5 shadow-sm">
-                              Configurar Rota
+                        <div className="flex items-center gap-1.5">
+                          {printer.printerInfo?.name === p.name && (
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              onClick={() => printer.printTest()} 
+                              className="h-8 text-primary border-primary/20 hover:bg-primary/5 gap-1.5"
+                            >
+                              <TestTube className="h-3.5 w-3.5" />
+                              Teste
                             </Button>
-                          </DialogTrigger>
-                          <DialogContent>
-                            <DialogHeader>
-                              <DialogTitle>Configurar Rota: {p.name}</DialogTitle>
-                            </DialogHeader>
-                            <div className="space-y-4 py-4">
-                              <div className="grid gap-2">
-                                <Label>Setor de Impressão</Label>
-                                <Select value={printerRole} onValueChange={(v: any) => setPrinterRole(v)}>
-                                  <SelectTrigger>
-                                    <SelectValue />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    <SelectItem value="all">Geral (Tudo)</SelectItem>
-                                    <SelectItem value="kitchen">Cozinha</SelectItem>
-                                    <SelectItem value="bar">Bar / Bebidas</SelectItem>
-                                  </SelectContent>
-                                </Select>
-                              </div>
-                              <div className="grid gap-2">
-                                <Label>Largura do Papel</Label>
-                                <Select value={cfg.paperWidth} onValueChange={(v) => setCfg({...cfg, paperWidth: v})}>
-                                  <SelectTrigger>
-                                    <SelectValue />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    <SelectItem value="58">58mm</SelectItem>
-                                    <SelectItem value="80">80mm</SelectItem>
-                                  </SelectContent>
-                                </Select>
-                              </div>
-                            </div>
-                            <DialogFooter>
-                              <Button onClick={() => {
-                                setSelectedDevice(p.name);
-                                handleAddPrinter();
-                              }}>Salvar Configuração</Button>
-                            </DialogFooter>
-                          </DialogContent>
-                        </Dialog>
-                        )}
-                        {printer.printerInfo?.name === p.name && (
-                          <Button variant="ghost" size="icon" onClick={() => printer.printTest()} className="text-primary hover:bg-primary/10">
-                            <RefreshCw className="h-4 w-4" />
-                          </Button>
-                        )}
+                          )}
+
+                          {printer.printerInfo?.name === p.name ? (
+                            <Button size="sm" variant="outline" className="h-8 text-green-600 border-green-200 bg-green-50 pointer-events-none gap-1.5">
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                              Conectado
+                            </Button>
+                          ) : (
+                            <Dialog>
+                              <DialogTrigger asChild>
+                                <Button size="sm" className="h-8 gap-1.5 shadow-sm">
+                                  Configurar Rota
+                                </Button>
+                              </DialogTrigger>
+                              <DialogContent>
+                                <DialogHeader>
+                                  <DialogTitle>Configurar Rota: {p.name}</DialogTitle>
+                                </DialogHeader>
+                                <div className="space-y-4 py-4">
+                                  <div className="grid gap-2">
+                                    <Label>Setor de Impressão</Label>
+                                    <Select value={printerRole} onValueChange={(v: any) => setPrinterRole(v)}>
+                                      <SelectTrigger>
+                                        <SelectValue />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        <SelectItem value="all">Geral (Tudo)</SelectItem>
+                                        <SelectItem value="kitchen">Cozinha</SelectItem>
+                                        <SelectItem value="bar">Bar / Bebidas</SelectItem>
+                                      </SelectContent>
+                                    </Select>
+                                  </div>
+                                  <div className="grid gap-2">
+                                    <Label>Largura do Papel</Label>
+                                    <Select value={cfg.paperWidth} onValueChange={(v) => setCfg({...cfg, paperWidth: v})}>
+                                      <SelectTrigger>
+                                        <SelectValue />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        <SelectItem value="58">58mm</SelectItem>
+                                        <SelectItem value="80">80mm</SelectItem>
+                                      </SelectContent>
+                                    </Select>
+                                  </div>
+                                </div>
+                                <DialogFooter>
+                                  <Button onClick={() => {
+                                    setSelectedDevice(p.name);
+                                    handleAddPrinter();
+                                  }}>Salvar Configuração</Button>
+                                </DialogFooter>
+                              </DialogContent>
+                            </Dialog>
+                          )}
+                        </div>
                       </div>
                     </div>
                   ))
