@@ -156,9 +156,9 @@ export function AdminLayout() {
             </div>
           </header>
           <div className="p-6">
-            <PageTransition>
-              <Outlet context={{ store }} />
-            </PageTransition>
+             <PageTransition>
+               <Outlet context={{ store, refetch }} />
+             </PageTransition>
           </div>
         </main>
       </div>
