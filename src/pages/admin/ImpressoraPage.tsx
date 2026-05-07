@@ -212,6 +212,21 @@ export default function ImpressoraPage() {
               onCheckedChange={printer.toggleAutoPrint} 
             />
           </div>
+          <div className="p-4 bg-muted/20">
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="w-full text-destructive hover:text-destructive hover:bg-destructive/5 gap-2 border-dashed"
+              onClick={() => {
+                if (confirm("Tem certeza que deseja redefinir todas as configurações de impressão para os padrões? Isso limpará a impressora selecionada e preferências locais.")) {
+                  printer.resetToDefaults();
+                }
+              }}
+            >
+              <RefreshCw className="h-4 w-4" />
+              Redefinir para Padrões do Sistema
+            </Button>
+          </div>
         </CardContent>
       </Card>
 
