@@ -90,7 +90,7 @@ export interface ReceiptOrder {
   orderNumber: number;
   customerName: string;
   customerPhone?: string;
-  items: Array<{ name: string; qty: number; price: number }>;
+  items: Array<{ name: string; qty: number; price: number; print_role?: string }>;
   subtotal: number;
   deliveryFee: number;
   discount: number;
