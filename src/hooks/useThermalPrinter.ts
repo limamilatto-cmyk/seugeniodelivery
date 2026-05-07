@@ -256,13 +256,14 @@ export function useThermalPrinter() {
 
     if (!savedPrinterName || savedPrinterName === "") return;
 
-    if (savedPrinterName === "Driver do Sistema") {
+    if (savedPrinterName === "Driver do Sistema" || (isElectron && savedPrinterName)) {
       setState({
         connected: true,
         connecting: false,
-        printerInfo: { name: "Driver do Sistema" },
+        printerInfo: { name: savedPrinterName },
         error: null,
       });
+      if (isElectron) refreshPrinters();
       return;
     }
 
