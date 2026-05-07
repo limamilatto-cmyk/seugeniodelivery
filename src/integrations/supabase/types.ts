@@ -495,6 +495,7 @@ export type Database = {
           id: string
           is_active: boolean
           name: string
+          print_role: string | null
           sort_order: number
           store_id: string
         }
@@ -505,6 +506,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           name: string
+          print_role?: string | null
           sort_order?: number
           store_id: string
         }
@@ -515,6 +517,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           name?: string
+          print_role?: string | null
           sort_order?: number
           store_id?: string
         }
