@@ -506,6 +506,7 @@ export function useThermalPrinter() {
     disconnect,
     toggleAutoPrint,
     changeBaudRate,
+    changePaperWidth,
     printOrder,
     printTest,
   };
