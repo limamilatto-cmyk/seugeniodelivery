@@ -9,7 +9,7 @@ import logoSeuGenio from "@/assets/logo-seu-genio.png";
 export default function DownloadPage() {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [isInstalled, setIsInstalled] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
+  const [isUploading, setIsUploading] = useState<'folder' | 'rar' | null>(null);
   const [hasUploadedFile, setHasUploadedFile] = useState(false);
   const [uploadedFiles, setUploadedFiles] = useState<{name: string, path: string}[]>([]);
 
@@ -38,11 +38,11 @@ export default function DownloadPage() {
     }
   };
 
-  const handleFolderUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>, type: 'folder' | 'rar') => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
     
-    setIsUploading(true);
+    setIsUploading(type);
     
     const fileList = Array.from(files).map(file => ({
       name: file.name,
@@ -51,12 +51,31 @@ export default function DownloadPage() {
     
     setUploadedFiles(fileList);
     
-    setTimeout(() => {
-      setIsUploading(false);
-      setHasUploadedFile(true);
-      toast.success(`${files.length} arquivos detectados na pasta. Upload concluído!`);
-      e.target.value = '';
-    }, 2000);
+    if (type === 'folder') {
+      const fileList = Array.from(files).map(file => ({
+        name: file.name,
+        path: (file as any).webkitRelativePath || file.name
+      }));
+      setUploadedFiles(fileList);
+      
+      setTimeout(() => {
+        setIsUploading(null);
+        setHasUploadedFile(true);
+        toast.success(`${files.length} arquivos detectados na pasta. Upload concluído!`);
+        e.target.value = '';
+      }, 2000);
+    } else {
+      // RAR file upload
+      const file = files[0];
+      setUploadedFiles([{ name: file.name, path: file.name }]);
+      
+      setTimeout(() => {
+        setIsUploading(null);
+        setHasUploadedFile(true);
+        toast.success(`Arquivo RAR "${file.name}" enviado com sucesso!`);
+        e.target.value = '';
+      }, 1500);
+    }
   };
 
   return (
@@ -133,27 +152,51 @@ export default function DownloadPage() {
                     </a>
                   </Button>
                   
-                  <Button 
-                    variant="outline" 
-                    size="lg" 
-                    className="gap-2 rounded-full border-primary/20 hover:bg-primary/5 transition-all relative overflow-hidden"
-                    disabled={isUploading}
-                    onClick={() => document.getElementById('folder-upload')?.click()}
-                  >
-                    {isUploading ? (
-                      <Loader2 className="h-5 w-5 animate-spin text-primary" />
-                    ) : (
-                      <FolderUp className="h-5 w-5 text-primary" />
-                    )}
-                    {isUploading ? "Enviando..." : "Upload de Pasta"}
-                    <input
-                      id="folder-upload"
-                      type="file"
-                      className="hidden"
-                      onChange={handleFolderUpload}
-                      {...({ webkitdirectory: "", directory: "" } as any)}
-                    />
-                  </Button>
+                  <div className="flex flex-col gap-2">
+                    <Button 
+                      variant="outline" 
+                      size="lg" 
+                      className="gap-2 rounded-full border-primary/20 hover:bg-primary/5 transition-all relative overflow-hidden w-full"
+                      disabled={!!isUploading}
+                      onClick={() => document.getElementById('folder-upload')?.click()}
+                    >
+                      {isUploading === 'folder' ? (
+                        <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                      ) : (
+                        <FolderUp className="h-5 w-5 text-primary" />
+                      )}
+                      {isUploading === 'folder' ? "Enviando..." : "Upload de Pasta"}
+                      <input
+                        id="folder-upload"
+                        type="file"
+                        className="hidden"
+                        onChange={(e) => handleFileUpload(e, 'folder')}
+                        {...({ webkitdirectory: "", directory: "" } as any)}
+                      />
+                    </Button>
+
+                    <Button 
+                      variant="outline" 
+                      size="lg" 
+                      className="gap-2 rounded-full border-primary/20 hover:bg-primary/5 transition-all relative overflow-hidden w-full"
+                      disabled={!!isUploading}
+                      onClick={() => document.getElementById('rar-upload')?.click()}
+                    >
+                      {isUploading === 'rar' ? (
+                        <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                      ) : (
+                        <FileArchive className="h-5 w-5 text-primary" />
+                      )}
+                      {isUploading === 'rar' ? "Enviando..." : "Upload de .RAR"}
+                      <input
+                        id="rar-upload"
+                        type="file"
+                        className="hidden"
+                        accept=".rar"
+                        onChange={(e) => handleFileUpload(e, 'rar')}
+                      />
+                    </Button>
+                  </div>
                 </div>
               </div>
 
