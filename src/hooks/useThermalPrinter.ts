@@ -106,12 +106,13 @@ export function useThermalPrinter() {
     setState((prev) => ({ ...prev, connecting: true }));
     try {
       await savePrinterPreference(printerName, autoPrint);
-      setState({
+      setState(prev => ({
+        ...prev,
         connected: true,
         connecting: false,
         printerInfo: { name: printerName },
         error: null,
-      });
+      }));
       toast.success(`Impressora "${printerName}" conectada!`);
     } catch (err: any) {
       setState((prev) => ({ ...prev, connecting: false, error: err.message }));
@@ -193,12 +194,13 @@ export function useThermalPrinter() {
 
   const connectSystemDriver = useCallback(async () => {
     await savePrinterPreference("Driver do Sistema", autoPrint);
-    setState({
+    setState(prev => ({
+      ...prev,
       connected: true,
       connecting: false,
       printerInfo: { name: "Driver do Sistema" },
       error: null,
-    });
+    }));
     toast.success("Driver do sistema ativado");
   }, [savePrinterPreference, autoPrint]);
 
@@ -224,7 +226,8 @@ export function useThermalPrinter() {
 
       if (success) {
         const printerName = `USB ${info.usbVendorId || ""}:${info.usbProductId || ""}`.trim();
-        setState({
+        setState(prev => ({
+          ...prev,
           connected: true,
           connecting: false,
           printerInfo: {
@@ -233,7 +236,7 @@ export function useThermalPrinter() {
             productId: info.usbProductId,
           },
           error: null,
-        });
+        }));
         await savePrinterPreference(printerName, autoPrint);
         toast.success("Impressora conectada com sucesso!");
       } else {
@@ -254,12 +257,13 @@ export function useThermalPrinter() {
 
   const disconnect = useCallback(async () => {
     await closePort();
-    setState({
+    setState(prev => ({
+      ...prev,
       connected: false,
       connecting: false,
       printerInfo: null,
       error: null,
-    });
+    }));
     await savePrinterPreference("", false);
     setAutoPrint(false);
     toast.info("Impressora desconectada");
@@ -277,12 +281,13 @@ export function useThermalPrinter() {
     if (!savedPrinterName || savedPrinterName === "") return;
 
     if (savedPrinterName === "Driver do Sistema" || (isElectron && savedPrinterName)) {
-      setState({
+      setState(prev => ({
+        ...prev,
         connected: true,
         connecting: false,
         printerInfo: { name: savedPrinterName },
         error: null,
-      });
+      }));
       if (isElectron) refreshPrinters();
       return;
     }
@@ -308,16 +313,17 @@ export function useThermalPrinter() {
         if (success) {
           const info = targetPort.getInfo();
           const printerName = `USB ${info.usbVendorId || ""}:${info.usbProductId || ""}`.trim();
-          setState({
-            connected: true,
-            connecting: false,
-            printerInfo: {
-              name: printerName,
-              vendorId: info.usbVendorId,
-              productId: info.usbProductId,
-            },
-            error: null,
-          });
+        setState(prev => ({
+          ...prev,
+          connected: true,
+          connecting: false,
+          printerInfo: {
+            name: printerName,
+            vendorId: info.usbVendorId,
+            productId: info.usbProductId,
+          },
+          error: null,
+        }));
         }
       } catch (err) {
         console.warn("Não foi possível reconectar:", err);
@@ -489,12 +495,13 @@ export function useThermalPrinter() {
       }
       toast.info(`Baud rate alterado para ${newRate}. Reconecte a impressora.`);
       await closePort();
-      setState({
+      setState(prev => ({
+        ...prev,
         connected: false,
         connecting: false,
         printerInfo: null,
         error: null,
-      });
+      }));
     },
     [store, closePort]
   );
