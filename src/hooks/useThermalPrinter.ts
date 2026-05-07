@@ -494,16 +494,6 @@ export function useThermalPrinter() {
       return false;
     }
 
-    if (isElectron && window.electronAPI && state.printerInfo?.name !== "Driver do Sistema") {
-      const paperWidth = (store as any)?.printer_paper_width || 80;
-      const res = await window.electronAPI.printTest({
-        printerName: state.printerInfo?.name,
-        width: `${paperWidth}mm`
-      });
-      addHistory('Impressão de Teste', res.success);
-      return res.success;
-    }
-
     if (state.printerInfo?.name === "Driver do Sistema") {
       toast.info("Teste não disponível para driver do sistema");
       return true;
