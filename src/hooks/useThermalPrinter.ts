@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback, useEffect, useRef, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentStore } from "./useCurrentStore";
 import { toast } from "sonner";
@@ -25,10 +25,23 @@ type BaudRate = typeof BAUD_RATES[number];
 
 export { BAUD_RATES };
 
+declare global {
+  interface Window {
+    electronAPI?: {
+      platform: string;
+      getPrinters: () => Promise<any[]>;
+      printReceipt: (payload: any) => Promise<{ success: boolean; error?: string }>;
+      printTest: (payload: any) => Promise<{ success: boolean; error?: string }>;
+    };
+  }
+}
+
 export function useThermalPrinter() {
   const { store } = useCurrentStore();
   const portRef = useRef<SerialPort | null>(null);
   const writerRef = useRef<WritableStreamDefaultWriter<Uint8Array> | null>(null);
+
+  const isElectron = useMemo(() => !!window.electronAPI, []);
 
   const [state, setState] = useState<ThermalPrinterState>({
     connected: false,
@@ -36,6 +49,37 @@ export function useThermalPrinter() {
     printerInfo: null,
     error: null,
   });
+
+  const [electronPrinters, setElectronPrinters] = useState<any[]>([]);
+
+  const refreshPrinters = useCallback(async () => {
+    if (isElectron && window.electronAPI) {
+      try {
+        const printers = await window.electronAPI.getPrinters();
+        setElectronPrinters(printers);
+        return printers;
+      } catch (err) {
+        console.error("Erro ao listar impressoras Electron:", err);
+      }
+    }
+    return [];
+  }, [isElectron]);
+
+  const connectElectronPrinter = useCallback(async (printerName: string) => {
+    setState((prev) => ({ ...prev, connecting: true }));
+    try {
+      await savePrinterPreference(printerName, autoPrint);
+      setState({
+        connected: true,
+        connecting: false,
+        printerInfo: { name: printerName },
+        error: null,
+      });
+      toast.success(`Impressora "${printerName}" conectada!`);
+    } catch (err: any) {
+      setState((prev) => ({ ...prev, connecting: false, error: err.message }));
+    }
+  }, [savePrinterPreference, autoPrint]);
 
   const [autoPrint, setAutoPrint] = useState(false);
   const [baudRate, setBaudRate] = useState<number>(9600);
@@ -341,10 +385,14 @@ export function useThermalPrinter() {
   return {
     ...state,
     isSupported,
+    isElectron,
+    electronPrinters,
     autoPrint,
     baudRate,
     connect,
     connectSystemDriver,
+    connectElectronPrinter,
+    refreshPrinters,
     disconnect,
     toggleAutoPrint,
     changeBaudRate,
