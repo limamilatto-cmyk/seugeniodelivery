@@ -404,13 +404,19 @@ export function useThermalPrinter() {
     let allSuccess = true;
 
     for (const prnt of printersToUse) {
+      const isKitchen = prnt.role === 'kitchen';
+      const isBar = prnt.role === 'bar';
+      const isAll = prnt.role === 'all';
+
       const filteredItems = order.items.filter(item => {
-        if (prnt.role === 'all') return true;
-        const itemRole = (item as any).print_role || 'kitchen';
+        if (isAll) return true;
+        const itemRole = item.print_role || 'kitchen';
         return itemRole === prnt.role;
       });
 
-      if (filteredItems.length === 0 && prnt.role !== 'all') continue;
+      // Special case: if it's the main printer (often role 'all' or fallback), and it's the only one, print everything.
+      // But here we are iterating through specific configured printers.
+      if (filteredItems.length === 0) continue;
 
       const escPosData = buildOrderReceipt({
         ...order,

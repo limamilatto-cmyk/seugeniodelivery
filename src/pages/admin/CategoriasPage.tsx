@@ -193,11 +193,19 @@ export default function CategoriasPage() {
     if (!formName.trim()) return;
     setSaving(true);
 
+    const categoryData = {
+      name: formName.trim(),
+      emoji: formEmoji,
+      is_active: formActive,
+      allow_half: formAllowHalf,
+      print_role: formPrintRole,
+    };
+
     if (editing) {
-       const { error } = await supabase
-         .from("store_categories")
-          .update({ name: formName.trim(), emoji: formEmoji, is_active: formActive, allow_half: formAllowHalf, print_role: formPrintRole } as any)
-         .eq("id", editing.id);
+      const { error } = await supabase
+        .from("store_categories")
+        .update(categoryData as any)
+        .eq("id", editing.id);
       if (error) {
         toast({ title: "Erro ao atualizar", description: error.message, variant: "destructive" });
       } else {
@@ -207,15 +215,11 @@ export default function CategoriasPage() {
       const nextOrder = categories.length > 0
         ? Math.max(...categories.map((c) => c.sort_order)) + 1
         : 0;
-       const { error } = await supabase.from("store_categories").insert([{
-         store_id: store.id,
-         name: formName.trim(),
-         emoji: formEmoji,
-         is_active: formActive,
-         allow_half: formAllowHalf,
-          print_role: formPrintRole,
-          sort_order: nextOrder,
-        }] as any);
+      const { error } = await supabase.from("store_categories").insert([{
+        ...categoryData,
+        store_id: store.id,
+        sort_order: nextOrder,
+      }] as any);
       if (error) {
         toast({ title: "Erro ao criar", description: error.message, variant: "destructive" });
       } else {
