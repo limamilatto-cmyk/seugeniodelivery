@@ -14,7 +14,8 @@ function createWindow() {
       contextIsolation: true,
       preload: path.join(__dirname, 'preload.cjs'),
     },
-    title: "Sistema PDV",
+    title: "Seu Gênio - Gestor de Pedidos",
+    icon: path.join(__dirname, '..', 'public', 'logo-seu-genio.png'),
   });
 
   if (isDev) {
