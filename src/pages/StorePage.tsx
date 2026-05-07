@@ -84,6 +84,7 @@ interface CartItem {
   secondFlavor?: SecondFlavor;
   sizeName?: string;
   category?: string;
+  print_role?: string;
 }
 export default function StorePage() {
   const {
@@ -347,6 +348,7 @@ export default function StorePage() {
         secondFlavor,
         sizeName: selectedSize?.name,
         category: product.category_name || undefined,
+        print_role: product.print_role,
       }];
     });
   };
