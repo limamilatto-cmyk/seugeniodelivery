@@ -10,6 +10,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useSortOrder } from "@/hooks/useSortOrder";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   DndContext,
   closestCenter,
   KeyboardSensor,
@@ -206,16 +213,9 @@ export default function CategoriasPage() {
          emoji: formEmoji,
          is_active: formActive,
          allow_half: formAllowHalf,
-         print_role: formPrintRole,
-         sort_order: nextOrder,
- import {
-   Select,
-   SelectContent,
-   SelectItem,
-   SelectTrigger,
-   SelectValue,
- } from "@/components/ui/select";
-       }] as any);
+          print_role: formPrintRole,
+          sort_order: nextOrder,
+        }] as any);
       if (error) {
         toast({ title: "Erro ao criar", description: error.message, variant: "destructive" });
       } else {
