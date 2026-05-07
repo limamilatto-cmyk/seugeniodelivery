@@ -318,6 +318,12 @@ export function useThermalPrinter() {
     [savePrinterPreference, state.printerInfo]
   );
 
+  const addHistory = useCallback((title: string, success: boolean) => {
+    const history = JSON.parse(localStorage.getItem('print_history') || '[]');
+    const newEntry = { title, success, timestamp: new Date().toISOString() };
+    localStorage.setItem('print_history', JSON.stringify([newEntry, ...history].slice(0, 10)));
+  }, []);
+
   const printOrder = useCallback(
     async (order: OrderToPrint): Promise<boolean> => {
       if (!state.connected) {
@@ -391,6 +397,8 @@ export function useThermalPrinter() {
           options: { width: `${paperWidth}mm`, copies: (store as any)?.printer_copies || 1 }
         });
 
+        addHistory(`Pedido #${order.orderNumber}`, res.success);
+
         if (!res.success) {
           toast.error(`Erro ao imprimir: ${res.error}`);
           return false;
@@ -426,6 +434,7 @@ export function useThermalPrinter() {
         printerName: state.printerInfo?.name,
         width: `${paperWidth}mm`
       });
+      addHistory('Impressão de Teste', res.success);
       return res.success;
     }
 
