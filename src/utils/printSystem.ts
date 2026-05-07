@@ -2,6 +2,54 @@
  
  export function printReceiptHTML(order: ReceiptOrder) {
    const now = new Date().toLocaleString("pt-BR");
+    
+    // If in Electron, use the silent print API
+    if ((window as any).electronAPI?.printHTML) {
+      // We'll pass the HTML to a hidden window in Electron
+      (window as any).electronAPI.printHTML({ 
+        html: `
+          <style>
+            @page { margin: 0; size: 58mm auto; }
+            body { 
+              font-family: 'Courier New', Courier, monospace; 
+              width: 58mm; 
+              margin: 0; 
+              padding: 2mm;
+              font-size: 11px;
+            }
+            .center { text-align: center; }
+            .bold { font-weight: bold; }
+            .large { font-size: 14px; }
+            .dashed { border-top: 1px dashed black; margin: 5px 0; }
+            .flex { display: flex; justify-content: space-between; }
+          </style>
+          <div class="center bold large">${order.storeName || "PEDIDO"}</div>
+          <div class="dashed"></div>
+          <div class="center bold">PEDIDO #${order.orderNumber}</div>
+          <div class="center">${now}</div>
+          <div class="dashed"></div>
+          <div class="bold">Cliente: ${order.customerName}</div>
+          ${order.customerPhone ? `<div>Tel: ${order.customerPhone}</div>` : ''}
+          <div class="dashed"></div>
+          <div class="bold">ITENS:</div>
+          ${order.items.map(item => `
+            <div class="flex">
+              <span>${item.qty}x ${item.name.split('\n')[0]}</span>
+              <span>R$ ${(item.price * item.qty).toFixed(2)}</span>
+            </div>
+          `).join('')}
+          <div class="dashed"></div>
+          <div class="flex bold">
+            <span>TOTAL:</span>
+            <span>R$ ${order.total.toFixed(2)}</span>
+          </div>
+          <div class="dashed"></div>
+          <div class="center">Obrigado!</div>
+        `
+      });
+      return;
+    }
+
    const html = `
      <html>
        <head>
