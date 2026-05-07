@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Download, Smartphone, Monitor, Share, MoreVertical, PlusSquare, ArrowLeft, Package, FolderUp, Loader2 } from "lucide-react";
+import { Download, Smartphone, Monitor, Share, MoreVertical, PlusSquare, ArrowLeft, Package, FolderUp, Loader2, FileArchive } from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
 import logoSeuGenio from "@/assets/logo-seu-genio.png";
@@ -10,6 +10,7 @@ export default function DownloadPage() {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [isInstalled, setIsInstalled] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [hasUploadedFile, setHasUploadedFile] = useState(false);
 
   useEffect(() => {
     const handler = (e: Event) => {
@@ -45,6 +46,7 @@ export default function DownloadPage() {
     // Simulação de upload de pasta
     setTimeout(() => {
       setIsUploading(false);
+      setHasUploadedFile(true);
       toast.success(`${files.length} arquivos detectados. Upload concluído!`);
       // Limpar input
       e.target.value = '';
