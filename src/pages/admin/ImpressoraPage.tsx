@@ -307,9 +307,51 @@ export default function ImpressoraPage() {
                             Conectado
                           </Button>
                         ) : (
-                          <Button size="sm" onClick={() => printer.connectElectronPrinter(p.name)} className="gap-1.5 shadow-sm">
-                            Conectar
-                          </Button>
+                        <Dialog>
+                          <DialogTrigger asChild>
+                            <Button size="sm" className="gap-1.5 shadow-sm">
+                              Configurar Rota
+                            </Button>
+                          </DialogTrigger>
+                          <DialogContent>
+                            <DialogHeader>
+                              <DialogTitle>Configurar Rota: {p.name}</DialogTitle>
+                            </DialogHeader>
+                            <div className="space-y-4 py-4">
+                              <div className="grid gap-2">
+                                <Label>Setor de Impressão</Label>
+                                <Select value={printerRole} onValueChange={(v: any) => setPrinterRole(v)}>
+                                  <SelectTrigger>
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="all">Geral (Tudo)</SelectItem>
+                                    <SelectItem value="kitchen">Cozinha</SelectItem>
+                                    <SelectItem value="bar">Bar / Bebidas</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                              <div className="grid gap-2">
+                                <Label>Largura do Papel</Label>
+                                <Select value={cfg.paperWidth} onValueChange={(v) => setCfg({...cfg, paperWidth: v})}>
+                                  <SelectTrigger>
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="58">58mm</SelectItem>
+                                    <SelectItem value="80">80mm</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                            </div>
+                            <DialogFooter>
+                              <Button onClick={() => {
+                                setSelectedDevice(p.name);
+                                handleAddPrinter();
+                              }}>Salvar Configuração</Button>
+                            </DialogFooter>
+                          </DialogContent>
+                        </Dialog>
                         )}
                         {printer.printerInfo?.name === p.name && (
                           <Button variant="ghost" size="icon" onClick={() => printer.printTest()} className="text-primary hover:bg-primary/10">
