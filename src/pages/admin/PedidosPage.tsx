@@ -290,17 +290,22 @@ const ORIGIN_LABELS: Record<string, string> = {
       orderNumber: order.order_number,
       customerName: order.customer_name,
       customerPhone: order.customer_phone || undefined,
-      items: (order.items as any[]).map((i: any) => {
-        let itemName = i.name;
-        if (i.description) {
-          itemName += `\n(${i.description})`;
-        }
-        const addonsText = (i.addons || [])
-          .map((a: any) => `  + ${a.name}${a.qty > 1 ? ` x${a.qty}` : ""}`)
-          .join("\n");
-        if (addonsText) itemName += "\n" + addonsText;
-        return { name: itemName, qty: i.qty, price: i.price };
-      }),
+       items: (order.items as any[]).map((i: any) => {
+         let itemName = i.name;
+         if (i.description) {
+           itemName += `\n(${i.description})`;
+         }
+         const addonsText = (i.addons || [])
+           .map((a: any) => `  + ${a.name}${a.qty > 1 ? ` x${a.qty}` : ""}`)
+           .join("\n");
+         if (addonsText) itemName += "\n" + addonsText;
+         return { 
+           name: itemName, 
+           qty: i.qty, 
+           price: i.price,
+           print_role: i.print_role || 'kitchen'
+         };
+       }),
       subtotal: order.subtotal,
       deliveryFee: order.delivery_fee,
       discount: order.discount,

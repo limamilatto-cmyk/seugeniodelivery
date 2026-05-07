@@ -25,12 +25,13 @@ interface Product {
   price: number;
   emoji: string | null;
   image_url: string | null;
-  is_active: boolean;
-  category_id: string | null;
-  category_name?: string;
-  promotional_tag?: string | null;
-  is_featured?: boolean;
-}
+   is_active: boolean;
+   category_id: string | null;
+   category_name?: string;
+   promotional_tag?: string | null;
+   is_featured?: boolean;
+   print_role?: string | null;
+ }
 
 export default function ProdutosPage() {
   const { store } = useOutletContext<{store: CurrentStore;}>();
