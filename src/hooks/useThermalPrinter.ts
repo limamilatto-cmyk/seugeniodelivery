@@ -388,6 +388,12 @@ export function useThermalPrinter() {
             type: 'text',
             value: 'Obrigado pela preferência!',
             style: { textAlign: 'center', fontSize: '12px', marginTop: '10px' }
+          },
+          {
+            type: 'qrCode',
+            value: `https://seu-genio.com.br/store/${store?.slug || ''}`,
+            position: 'center',
+            size: 80
           }
         ];
 
