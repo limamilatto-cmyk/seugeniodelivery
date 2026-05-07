@@ -5,4 +5,5 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getPrinters: () => ipcRenderer.invoke('get-printers'),
   printReceipt: (payload) => ipcRenderer.invoke('print-receipt', payload),
   printTest: (payload) => ipcRenderer.invoke('print-test', payload),
+  printHTML: (payload) => ipcRenderer.invoke('print-html', payload),
 });

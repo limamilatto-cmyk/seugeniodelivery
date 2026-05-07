@@ -93,6 +93,24 @@ app.whenReady().then(() => {
       return { success: false, error: error.message };
     }
   });
+
+  ipcMain.handle('print-html', async (event, { html, printerName }) => {
+    const workerWin = new BrowserWindow({ show: false });
+    workerWin.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+    
+    return new Promise((resolve) => {
+      workerWin.webContents.on('did-finish-load', () => {
+        workerWin.webContents.print({
+          silent: true,
+          printBackground: true,
+          deviceName: printerName || ''
+        }, (success, failureReason) => {
+          workerWin.close();
+          resolve({ success, error: failureReason });
+        });
+      });
+    });
+  });
 });
 
 app.on('window-all-closed', () => {
