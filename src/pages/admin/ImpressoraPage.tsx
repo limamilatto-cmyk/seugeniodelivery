@@ -91,6 +91,13 @@ export default function ImpressoraPage() {
   const [addingPrinter, setAddingPrinter] = useState(false);
   const [selectedDevice, setSelectedDevice] = useState("");
 
+  // Sincronizar o estado local com o printer hook
+  useEffect(() => {
+    if (store?.printer_paper_width) {
+      setCfg(prev => ({ ...prev, paperWidth: String(store.printer_paper_width) }));
+    }
+  }, [store?.printer_paper_width]);
+
   const handleAddPrinter = async () => {
     if (!selectedDevice) return;
     
@@ -246,13 +253,9 @@ export default function ImpressoraPage() {
                 <p className="text-xs text-muted-foreground">Imprime automaticamente os pedidos assim que chegam no sistema</p>
               </div>
             </div>
-            <Switch
-               checked={(store as any)?.auto_print || false}
-               onCheckedChange={async (v) => {
-                 await supabase.from("stores").update({ auto_print: v } as any).eq("id", store.id);
-                 await refetch();
-                 toast({ title: "Configuração salva" });
-               }}
+            <Switch 
+              checked={printer.autoPrint} 
+              onCheckedChange={printer.toggleAutoPrint} 
             />
           </div>
         </CardContent>
