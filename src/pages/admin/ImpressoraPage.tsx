@@ -5,50 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Printer, RefreshCw, Unplug, Loader2, Settings, Monitor, CheckCircle2, Pencil, Plus, ChevronDown, Trash2, Cpu, Signal, Wifi, Info, History, Clock, Utensils, Beer, Layout } from "lucide-react";
-  const [printHistory, setPrintHistory] = useState<any[]>([]);
-
-  useEffect(() => {
-    const savedHistory = localStorage.getItem('print_history');
-    if (savedHistory) setPrintHistory(JSON.parse(savedHistory));
-  }, []);
-
-        <Card>
-          <CardHeader className="border-b bg-muted/30">
-            <div className="flex items-center gap-2">
-              <History className="h-5 w-5 text-muted-foreground" />
-              <div>
-                <CardTitle className="text-base font-display">Histórico Recente</CardTitle>
-                <p className="text-xs text-muted-foreground mt-0.5">Últimas impressões realizadas</p>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent className="p-0">
-            {printHistory.length === 0 ? (
-              <div className="p-8 text-center text-sm text-muted-foreground">
-                Nenhuma impressão registrada recentemente.
-              </div>
-            ) : (
-              <div className="divide-y">
-                {printHistory.map((h, i) => (
-                  <div key={i} className="flex items-center justify-between p-3 text-sm">
-                    <div className="flex items-center gap-3">
-                      <Clock className="h-4 w-4 text-muted-foreground" />
-                      <div>
-                        <p className="font-medium">{h.title}</p>
-                        <p className="text-[10px] text-muted-foreground">{new Date(h.timestamp).toLocaleString()}</p>
-                      </div>
-                    </div>
-                    <span className={`text-[10px] px-2 py-0.5 rounded-full ${h.success ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                      {h.success ? 'Sucesso' : 'Erro'}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
+import { Printer, RefreshCw, Unplug, Loader2, Settings, Monitor, CheckCircle2, Pencil, Plus, ChevronDown, Trash2, Cpu, Signal, Wifi, Info, History, Clock, Utensils, Beer, Layout, HelpCircle, Bike, UtensilsCrossed, ShoppingBag } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
