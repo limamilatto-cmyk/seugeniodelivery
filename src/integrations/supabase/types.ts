@@ -1090,6 +1090,53 @@ export type Database = {
           },
         ]
       }
+      store_printers: {
+        Row: {
+          created_at: string
+          device_name: string
+          id: string
+          is_active: boolean | null
+          name: string
+          paper_width: string | null
+          role: string
+          store_id: string
+          type: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          device_name: string
+          id?: string
+          is_active?: boolean | null
+          name: string
+          paper_width?: string | null
+          role?: string
+          store_id: string
+          type?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          device_name?: string
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          paper_width?: string | null
+          role?: string
+          store_id?: string
+          type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_printers_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       store_product_addons: {
         Row: {
           created_at: string
@@ -1202,6 +1249,7 @@ export type Database = {
           is_featured: boolean
           name: string
           price: number
+          print_role: string | null
           promotional_tag: string | null
           sort_order: number
           stock_quantity: number | null
@@ -1219,6 +1267,7 @@ export type Database = {
           is_featured?: boolean
           name: string
           price?: number
+          print_role?: string | null
           promotional_tag?: string | null
           sort_order?: number
           stock_quantity?: number | null
@@ -1236,6 +1285,7 @@ export type Database = {
           is_featured?: boolean
           name?: string
           price?: number
+          print_role?: string | null
           promotional_tag?: string | null
           sort_order?: number
           stock_quantity?: number | null

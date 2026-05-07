@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Printer, RefreshCw, Unplug, Loader2, Settings, Monitor, CheckCircle2, Pencil, Plus, ChevronDown, Trash2, Cpu, Signal, Wifi, Info, History, Clock } from "lucide-react";
+import { Printer, RefreshCw, Unplug, Loader2, Settings, Monitor, CheckCircle2, Pencil, Plus, ChevronDown, Trash2, Cpu, Signal, Wifi, Info, History, Clock, Utensils, Beer, Layout } from "lucide-react";
   const [printHistory, setPrintHistory] = useState<any[]>([]);
 
   useEffect(() => {
@@ -50,7 +50,7 @@ import { Printer, RefreshCw, Unplug, Loader2, Settings, Monitor, CheckCircle2, P
         </Card>
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { HelpCircle, Bike, UtensilsCrossed, ShoppingBag } from "lucide-react";
@@ -87,6 +87,72 @@ export default function ImpressoraPage() {
   };
   const [editOpen, setEditOpen] = useState(false);
   const [cfg, setCfg] = useState(defaultConfig);
+  const [printerRole, setPrinterRole] = useState<'all' | 'kitchen' | 'bar'>('all');
+  const [addingPrinter, setAddingPrinter] = useState(false);
+  const [selectedDevice, setSelectedDevice] = useState("");
+
+  const handleAddPrinter = async () => {
+    if (!selectedDevice) return;
+    
+    const { error } = await supabase.from('store_printers').insert({
+      store_id: store.id,
+      name: selectedDevice,
+      device_name: selectedDevice,
+      role: printerRole,
+      paper_width: cfg.paperWidth
+    });
+
+    if (error) {
+      toast({ title: "Erro ao adicionar impressora", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Impressora adicionada!" });
+      setAddingPrinter(false);
+      // refresh done via useEffect in hook
+    }
+  };
+        <Card className="border-primary/20 bg-muted/30">
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <Layout className="h-5 w-5 text-primary" />
+              <div>
+                <CardTitle className="text-base font-display">Impressoras Configuradas</CardTitle>
+                <p className="text-xs text-muted-foreground mt-0.5">Roteamento por setor (Cozinha/Bar)</p>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="p-0">
+            {printer.printers.length === 0 ? (
+              <div className="p-8 text-center text-sm text-muted-foreground">
+                Nenhuma impressora configurada para roteamento.
+              </div>
+            ) : (
+              <div className="divide-y">
+                {printer.printers.map((p) => (
+                  <div key={p.id} className="flex items-center justify-between p-4">
+                    <div className="flex items-center gap-3">
+                      <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                        {p.role === 'kitchen' ? <Utensils className="h-5 w-5 text-primary" /> : 
+                         p.role === 'bar' ? <Beer className="h-5 w-5 text-primary" /> : 
+                         <Printer className="h-5 w-5 text-primary" />}
+                      </div>
+                      <div>
+                        <p className="text-sm font-bold">{p.name}</p>
+                        <p className="text-[10px] text-muted-foreground uppercase">{p.role === 'all' ? 'Geral' : p.role} • {p.paper_width}mm</p>
+                      </div>
+                    </div>
+                    <Button variant="ghost" size="icon" onClick={async () => {
+                      await supabase.from('store_printers').delete().eq('id', p.id);
+                      toast({ title: "Impressora removida" });
+                    }} className="text-destructive">
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
 
   useEffect(() => {
     try {
@@ -241,9 +307,51 @@ export default function ImpressoraPage() {
                             Conectado
                           </Button>
                         ) : (
-                          <Button size="sm" onClick={() => printer.connectElectronPrinter(p.name)} className="gap-1.5 shadow-sm">
-                            Conectar
-                          </Button>
+                        <Dialog>
+                          <DialogTrigger asChild>
+                            <Button size="sm" className="gap-1.5 shadow-sm">
+                              Configurar Rota
+                            </Button>
+                          </DialogTrigger>
+                          <DialogContent>
+                            <DialogHeader>
+                              <DialogTitle>Configurar Rota: {p.name}</DialogTitle>
+                            </DialogHeader>
+                            <div className="space-y-4 py-4">
+                              <div className="grid gap-2">
+                                <Label>Setor de Impressão</Label>
+                                <Select value={printerRole} onValueChange={(v: any) => setPrinterRole(v)}>
+                                  <SelectTrigger>
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="all">Geral (Tudo)</SelectItem>
+                                    <SelectItem value="kitchen">Cozinha</SelectItem>
+                                    <SelectItem value="bar">Bar / Bebidas</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                              <div className="grid gap-2">
+                                <Label>Largura do Papel</Label>
+                                <Select value={cfg.paperWidth} onValueChange={(v) => setCfg({...cfg, paperWidth: v})}>
+                                  <SelectTrigger>
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="58">58mm</SelectItem>
+                                    <SelectItem value="80">80mm</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                            </div>
+                            <DialogFooter>
+                              <Button onClick={() => {
+                                setSelectedDevice(p.name);
+                                handleAddPrinter();
+                              }}>Salvar Configuração</Button>
+                            </DialogFooter>
+                          </DialogContent>
+                        </Dialog>
                         )}
                         {printer.printerInfo?.name === p.name && (
                           <Button variant="ghost" size="icon" onClick={() => printer.printTest()} className="text-primary hover:bg-primary/10">

@@ -43,6 +43,7 @@ interface CheckoutCartItem {
   secondFlavor?: { id: string; name: string; price: number; emoji: string | null };
   category?: string;
   description?: string;
+  print_role?: string;
 }
 
 const PAYMENT_OPTIONS = [
@@ -230,6 +231,7 @@ export default function CheckoutPage() {
       secondFlavor: ci.secondFlavor || null,
       category: ci.category || null,
       description: ci.description || null,
+      print_role: ci.print_role || 'kitchen',
     }));
 
     const orderId = crypto.randomUUID();

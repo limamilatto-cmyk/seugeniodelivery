@@ -20,6 +20,7 @@ interface PDVProduct {
   emoji: string;
   image_url: string | null;
   category_name: string;
+  print_role?: string;
 }
 
 interface PDVCartItem {
@@ -202,7 +203,7 @@ export default function PDVPage() {
 
       const { data: allProducts } = await supabase
         .from("store_products")
-        .select("id, name, price, emoji, image_url, category_id")
+        .select("id, name, price, emoji, image_url, category_id, print_role")
         .eq("store_id", store.id)
         .eq("is_active", true)
         .order("sort_order");
@@ -228,6 +229,7 @@ export default function PDVPage() {
             emoji: p.emoji || "🍽️",
             image_url: p.image_url || null,
             category_name: catNameMap.get(p.category_id) || "Sem categoria",
+            print_role: p.print_role || 'kitchen'
           });
         }
       });
@@ -398,7 +400,7 @@ export default function PDVPage() {
     addPizzaToCart(p.id, p.name, p.price, p.emoji, currentSize.name);
   };
 
-  const addToCart = (product: { id: string; name: string; price: number; emoji: string | null; image_url: string | null, is_lunch?: boolean }) => {
+  const addToCart = (product: { id: string; name: string; price: number; emoji: string | null; image_url: string | null, is_lunch?: boolean, print_role?: string }) => {
     if (product.is_lunch) {
       setSelectedLunch({
         id: product.id,
@@ -418,6 +420,7 @@ export default function PDVPage() {
       emoji: product.emoji || "🍽️",
       image_url: product.image_url,
       category_name: "",
+      print_role: product.print_role,
     };
     setCart((prev) => {
       const exists = prev.find((i) => i.itemKey === key);
@@ -462,6 +465,7 @@ export default function PDVPage() {
       price: i.product.price,
       qty: i.qty,
       emoji: i.product.emoji,
+      print_role: i.product.print_role || 'kitchen',
     }));
 
     const { error } = await supabase.from("store_orders").insert({

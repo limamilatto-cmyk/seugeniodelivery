@@ -145,7 +145,12 @@ const ORIGIN_LABELS: Record<string, string> = {
           .map((a: any) => `  + ${a.name}${a.qty > 1 ? ` x${a.qty}` : ""}`)
           .join("\n");
         if (addonsText) itemName += "\n" + addonsText;
-        return { name: itemName, qty: i.qty, price: i.price };
+        return { 
+          name: itemName, 
+          qty: i.qty, 
+          price: i.price,
+          print_role: i.print_role || 'kitchen'
+        };
       }),
       subtotal: newOrder.subtotal,
       deliveryFee: newOrder.delivery_fee,

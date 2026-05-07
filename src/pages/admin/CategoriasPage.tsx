@@ -10,6 +10,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useSortOrder } from "@/hooks/useSortOrder";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   DndContext,
   closestCenter,
   KeyboardSensor,
@@ -42,6 +49,7 @@ interface Category {
    sort_order: number;
    allow_half: boolean;
    emoji: string | null;
+   print_role?: string;
  }
 
 interface SortableCategoryItemProps {
@@ -126,6 +134,7 @@ export default function CategoriasPage() {
    const [formEmoji, setFormEmoji] = useState("🍽️");
    const [formActive, setFormActive] = useState(true);
    const [formAllowHalf, setFormAllowHalf] = useState(false);
+   const [formPrintRole, setFormPrintRole] = useState("kitchen");
   const [saving, setSaving] = useState(false);
 
   const sensors = useSensors(
@@ -166,6 +175,7 @@ export default function CategoriasPage() {
      setFormEmoji("🍽️");
      setFormActive(true);
      setFormAllowHalf(false);
+     setFormPrintRole("kitchen");
     setDialogOpen(true);
   };
 
@@ -175,6 +185,7 @@ export default function CategoriasPage() {
      setFormEmoji(c.emoji || "🍽️");
      setFormActive(c.is_active);
      setFormAllowHalf(c.allow_half);
+     setFormPrintRole(c.print_role || "kitchen");
     setDialogOpen(true);
   };
 
@@ -185,7 +196,7 @@ export default function CategoriasPage() {
     if (editing) {
        const { error } = await supabase
          .from("store_categories")
-         .update({ name: formName.trim(), emoji: formEmoji, is_active: formActive, allow_half: formAllowHalf } as any)
+          .update({ name: formName.trim(), emoji: formEmoji, is_active: formActive, allow_half: formAllowHalf, print_role: formPrintRole } as any)
          .eq("id", editing.id);
       if (error) {
         toast({ title: "Erro ao atualizar", description: error.message, variant: "destructive" });
@@ -202,8 +213,9 @@ export default function CategoriasPage() {
          emoji: formEmoji,
          is_active: formActive,
          allow_half: formAllowHalf,
-         sort_order: nextOrder,
-       }] as any);
+          print_role: formPrintRole,
+          sort_order: nextOrder,
+        }] as any);
       if (error) {
         toast({ title: "Erro ao criar", description: error.message, variant: "destructive" });
       } else {
@@ -305,6 +317,19 @@ export default function CategoriasPage() {
                    placeholder="Ex: Pizzas, Bebidas, Sobremesas..."
                  />
                </div>
+             </div>
+             <div className="space-y-1.5">
+               <Label className="font-semibold text-slate-700">Destino de Impressão (Padrão para novos produtos)</Label>
+               <Select value={formPrintRole} onValueChange={setFormPrintRole}>
+                 <SelectTrigger className="bg-white">
+                   <SelectValue />
+                 </SelectTrigger>
+                 <SelectContent>
+                   <SelectItem value="kitchen">Cozinha (Pratos/Pizzas)</SelectItem>
+                   <SelectItem value="bar">Bar (Bebidas/Drinks)</SelectItem>
+                   <SelectItem value="all">Geral (Imprime em todas)</SelectItem>
+                 </SelectContent>
+               </Select>
              </div>
             <div className="flex items-center gap-3">
               <Switch checked={formActive} onCheckedChange={setFormActive} />

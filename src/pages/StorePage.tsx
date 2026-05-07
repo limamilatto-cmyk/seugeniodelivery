@@ -53,6 +53,7 @@ interface ProductData {
   allow_half: boolean;
   minSizePrice?: number;
   is_lunch_product?: boolean;
+  print_role?: string;
 }
 interface SelectedAddon {
   id: string;
@@ -83,6 +84,7 @@ interface CartItem {
   secondFlavor?: SecondFlavor;
   sizeName?: string;
   category?: string;
+  print_role?: string;
 }
 export default function StorePage() {
   const {
@@ -237,6 +239,7 @@ export default function StorePage() {
         category_id: p.category_id,
         allow_half: p.category_id ? halfCatIds.has(p.category_id) : false,
         minSizePrice: minPriceMap.get(p.id),
+        print_role: p.print_role || 'kitchen',
       }));
       setProducts(mappedProducts);
 
@@ -345,6 +348,7 @@ export default function StorePage() {
         secondFlavor,
         sizeName: selectedSize?.name,
         category: product.category_name || undefined,
+        print_role: product.print_role,
       }];
     });
   };
