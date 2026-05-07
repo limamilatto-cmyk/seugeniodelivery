@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback, useEffect, useRef, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentStore } from "./useCurrentStore";
 import { toast } from "sonner";
@@ -25,10 +25,23 @@ type BaudRate = typeof BAUD_RATES[number];
 
 export { BAUD_RATES };
 
+declare global {
+  interface Window {
+    electronAPI?: {
+      platform: string;
+      getPrinters: () => Promise<any[]>;
+      printReceipt: (payload: any) => Promise<{ success: boolean; error?: string }>;
+      printTest: (payload: any) => Promise<{ success: boolean; error?: string }>;
+    };
+  }
+}
+
 export function useThermalPrinter() {
   const { store } = useCurrentStore();
   const portRef = useRef<SerialPort | null>(null);
   const writerRef = useRef<WritableStreamDefaultWriter<Uint8Array> | null>(null);
+
+  const isElectron = useMemo(() => !!window.electronAPI, []);
 
   const [state, setState] = useState<ThermalPrinterState>({
     connected: false,
@@ -36,6 +49,8 @@ export function useThermalPrinter() {
     printerInfo: null,
     error: null,
   });
+
+  const [electronPrinters, setElectronPrinters] = useState<any[]>([]);
 
   const [autoPrint, setAutoPrint] = useState(false);
   const [baudRate, setBaudRate] = useState<number>(9600);
@@ -53,6 +68,35 @@ export function useThermalPrinter() {
     },
     [store, baudRate]
   );
+
+  const refreshPrinters = useCallback(async () => {
+    if (isElectron && window.electronAPI) {
+      try {
+        const printers = await window.electronAPI.getPrinters();
+        setElectronPrinters(printers);
+        return printers;
+      } catch (err) {
+        console.error("Erro ao listar impressoras Electron:", err);
+      }
+    }
+    return [];
+  }, [isElectron]);
+
+  const connectElectronPrinter = useCallback(async (printerName: string) => {
+    setState((prev) => ({ ...prev, connecting: true }));
+    try {
+      await savePrinterPreference(printerName, autoPrint);
+      setState({
+        connected: true,
+        connecting: false,
+        printerInfo: { name: printerName },
+        error: null,
+      });
+      toast.success(`Impressora "${printerName}" conectada!`);
+    } catch (err: any) {
+      setState((prev) => ({ ...prev, connecting: false, error: err.message }));
+    }
+  }, [savePrinterPreference, autoPrint]);
 
   // Write raw bytes to the serial port
   const writeToPort = useCallback(async (data: Uint8Array): Promise<boolean> => {
@@ -274,11 +318,98 @@ export function useThermalPrinter() {
     [savePrinterPreference, state.printerInfo]
   );
 
+  const addHistory = useCallback((title: string, success: boolean) => {
+    const history = JSON.parse(localStorage.getItem('print_history') || '[]');
+    const newEntry = { title, success, timestamp: new Date().toISOString() };
+    localStorage.setItem('print_history', JSON.stringify([newEntry, ...history].slice(0, 10)));
+  }, []);
+
   const printOrder = useCallback(
     async (order: OrderToPrint): Promise<boolean> => {
       if (!state.connected) {
         toast.error("Impressora não conectada.");
         return false;
+      }
+
+      if (isElectron && window.electronAPI && state.printerInfo?.name !== "Driver do Sistema") {
+        const paperWidth = (store as any)?.printer_paper_width || 80;
+        const data = [
+          {
+            type: 'text',
+            value: order.storeName || "PEDIDO",
+            style: { fontWeight: '700', textAlign: 'center', fontSize: '18px' }
+          },
+          {
+            type: 'text',
+            value: `PEDIDO #${order.orderNumber}`,
+            style: { fontWeight: '700', textAlign: 'center', fontSize: '16px' }
+          },
+          {
+            type: 'text',
+            value: new Date().toLocaleString('pt-BR'),
+            style: { textAlign: 'center', fontSize: '12px', marginBottom: '10px' }
+          },
+          {
+            type: 'text',
+            value: `Cliente: ${order.customerName}\nTel: ${order.customerPhone || ''}\nOrigem: ${order.origin || ''}`,
+            style: { fontSize: '12px', marginBottom: '10px' }
+          },
+          {
+            type: 'text',
+            value: '--------------------------------',
+            style: { textAlign: 'center' }
+          },
+          ...order.items.map(item => ({
+            type: 'text',
+            value: `${item.qty}x ${item.name}\n   R$ ${(item.price * item.qty).toFixed(2)}`,
+            style: { fontSize: '12px' }
+          })),
+          {
+            type: 'text',
+            value: '--------------------------------',
+            style: { textAlign: 'center' }
+          },
+          {
+            type: 'text',
+            value: `TOTAL: R$ ${order.total.toFixed(2)}`,
+            style: { fontWeight: '700', fontSize: '16px', textAlign: 'right' }
+          },
+          {
+            type: 'text',
+            value: `Pagamento: ${order.paymentMethod || ''}`,
+            style: { fontSize: '12px' }
+          },
+          {
+            type: 'text',
+            value: `\n${order.notes ? `OBS: ${order.notes}\n` : ''}`,
+            style: { fontSize: '12px' }
+          },
+          {
+            type: 'text',
+            value: 'Obrigado pela preferência!',
+            style: { textAlign: 'center', fontSize: '12px', marginTop: '10px' }
+          },
+          {
+            type: 'qrCode',
+            value: `https://seu-genio.com.br/store/${store?.slug || ''}`,
+            position: 'center',
+            size: 80
+          }
+        ];
+
+        const res = await window.electronAPI.printReceipt({
+          printerName: state.printerInfo?.name,
+          data,
+          options: { width: `${paperWidth}mm`, copies: (store as any)?.printer_copies || 1 }
+        });
+
+        addHistory(`Pedido #${order.orderNumber}`, res.success);
+
+        if (!res.success) {
+          toast.error(`Erro ao imprimir: ${res.error}`);
+          return false;
+        }
+        return true;
       }
 
       if (state.printerInfo?.name === "Driver do Sistema") {
@@ -301,6 +432,16 @@ export function useThermalPrinter() {
     if (!state.connected) {
       setState((prev) => ({ ...prev, error: "Impressora não conectada" }));
       return false;
+    }
+
+    if (isElectron && window.electronAPI && state.printerInfo?.name !== "Driver do Sistema") {
+      const paperWidth = (store as any)?.printer_paper_width || 80;
+      const res = await window.electronAPI.printTest({
+        printerName: state.printerInfo?.name,
+        width: `${paperWidth}mm`
+      });
+      addHistory('Impressão de Teste', res.success);
+      return res.success;
     }
 
     if (state.printerInfo?.name === "Driver do Sistema") {
@@ -341,10 +482,14 @@ export function useThermalPrinter() {
   return {
     ...state,
     isSupported,
+    isElectron,
+    electronPrinters,
     autoPrint,
     baudRate,
     connect,
     connectSystemDriver,
+    connectElectronPrinter,
+    refreshPrinters,
     disconnect,
     toggleAutoPrint,
     changeBaudRate,

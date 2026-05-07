@@ -5,7 +5,50 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Printer, RefreshCw, Unplug, Loader2, Settings, Monitor, CheckCircle2, Pencil, Plus, ChevronDown, Trash2 } from "lucide-react";
+import { Printer, RefreshCw, Unplug, Loader2, Settings, Monitor, CheckCircle2, Pencil, Plus, ChevronDown, Trash2, Cpu, Signal, Wifi, Info, History, Clock } from "lucide-react";
+  const [printHistory, setPrintHistory] = useState<any[]>([]);
+
+  useEffect(() => {
+    const savedHistory = localStorage.getItem('print_history');
+    if (savedHistory) setPrintHistory(JSON.parse(savedHistory));
+  }, []);
+
+        <Card>
+          <CardHeader className="border-b bg-muted/30">
+            <div className="flex items-center gap-2">
+              <History className="h-5 w-5 text-muted-foreground" />
+              <div>
+                <CardTitle className="text-base font-display">Histórico Recente</CardTitle>
+                <p className="text-xs text-muted-foreground mt-0.5">Últimas impressões realizadas</p>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="p-0">
+            {printHistory.length === 0 ? (
+              <div className="p-8 text-center text-sm text-muted-foreground">
+                Nenhuma impressão registrada recentemente.
+              </div>
+            ) : (
+              <div className="divide-y">
+                {printHistory.map((h, i) => (
+                  <div key={i} className="flex items-center justify-between p-3 text-sm">
+                    <div className="flex items-center gap-3">
+                      <Clock className="h-4 w-4 text-muted-foreground" />
+                      <div>
+                        <p className="font-medium">{h.title}</p>
+                        <p className="text-[10px] text-muted-foreground">{new Date(h.timestamp).toLocaleString()}</p>
+                      </div>
+                    </div>
+                    <span className={`text-[10px] px-2 py-0.5 rounded-full ${h.success ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                      {h.success ? 'Sucesso' : 'Erro'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -20,6 +63,12 @@ export default function ImpressoraPage() {
   const { store, refetch } = useOutletContext<{ store: CurrentStore; refetch: () => Promise<void> }>();
   const { toast } = useToast();
   const printer = useThermalPrinter();
+
+  useEffect(() => {
+    if (printer.isElectron) {
+      printer.refreshPrinters();
+    }
+  }, [printer.isElectron]);
 
   const STORAGE_KEY = `printer_edit_config_${store?.id || "default"}`;
   const defaultConfig = {
@@ -143,83 +192,119 @@ export default function ImpressoraPage() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader className="border-b bg-muted/30">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
-              <Printer className="h-5 w-5 text-muted-foreground" />
-              <div>
-                <CardTitle className="text-base font-display">Suas Impressoras</CardTitle>
-                <p className="text-xs text-muted-foreground mt-0.5">Gerencie as impressoras vinculadas ao sistema</p>
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={printer.connectSystemDriver}
-                className="border-primary text-primary hover:bg-primary/5"
-              >
-                <Monitor className="mr-2 h-4 w-4" />
-                Usar Driver do Sistema (Recomendado para Executável)
-              </Button>
-              <Button
-                size="sm"
-                onClick={printer.connect}
-                disabled={printer.connecting}
-                className="bg-primary hover:bg-primary/90"
-              >
-                {printer.connecting ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                  <Plus className="mr-2 h-4 w-4" />
-                )}
-                Conectar Impressora USB
-              </Button>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent className="p-0">
-          {printer.error && (
-            <p className="text-xs text-destructive p-4 bg-destructive/5 border-b">{printer.error}</p>
-          )}
-          {printer.connected ? (
-            <div className="flex items-center justify-between p-4">
-              <div className="flex items-center gap-3">
-                <div className="h-12 w-12 rounded-lg bg-muted flex items-center justify-center">
-                  <Printer className="h-6 w-6 text-muted-foreground" />
-                </div>
-                <div>
-                  <p className="font-bold text-sm">{printer.printerInfo?.name || "Impressora USB"}</p>
-                  <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                    <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded bg-muted text-muted-foreground">
-                      📄 {(store as any)?.printer_paper_width || 58}mm
-                    </span>
+      <div className="grid gap-6">
+        {printer.isElectron && (
+          <Card className="border-primary/20 bg-gradient-to-br from-background to-primary/5 shadow-lg overflow-hidden">
+            <CardHeader className="pb-3 border-b border-primary/10">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Cpu className="h-5 w-5 text-primary animate-pulse" />
+                  <div>
+                    <CardTitle className="text-lg font-display">Modo Desktop Ativo</CardTitle>
+                    <p className="text-xs text-muted-foreground">Impressoras do Windows detectadas</p>
                   </div>
                 </div>
+                <Button variant="outline" size="sm" onClick={() => printer.refreshPrinters()} className="gap-2">
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Atualizar Lista
+                </Button>
               </div>
-              <div className="flex items-center gap-1">
-                {printer.printerInfo?.name !== "Driver do Sistema" && (
-                  <Button variant="ghost" size="icon" onClick={() => printer.printTest()} title="Imprimir teste">
-                    <Printer className="h-4 w-4" />
-                  </Button>
+            </CardHeader>
+            <CardContent className="p-0">
+              <div className="divide-y divide-primary/5">
+                {printer.electronPrinters.length === 0 ? (
+                  <div className="p-8 text-center">
+                    <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary/40 mb-2" />
+                    <p className="text-sm text-muted-foreground">Buscando impressoras instaladas...</p>
+                  </div>
+                ) : (
+                  printer.electronPrinters.map((p) => (
+                    <div key={p.name} className="flex items-center justify-between p-4 hover:bg-primary/5 transition-colors">
+                      <div className="flex items-center gap-3">
+                        <div className={`h-10 w-10 rounded-full flex items-center justify-center ${p.isDefault ? 'bg-primary/20 text-primary' : 'bg-muted text-muted-foreground'}`}>
+                          <Printer className="h-5 w-5" />
+                        </div>
+                        <div>
+                          <p className="text-sm font-semibold flex items-center gap-2">
+                            {p.name}
+                            {p.isDefault && <span className="text-[10px] bg-primary/20 text-primary px-1.5 py-0.5 rounded-full">Padrão</span>}
+                          </p>
+                          <p className="text-[10px] text-muted-foreground flex items-center gap-1">
+                            <Signal className="h-2.5 w-2.5" /> {p.status === 0 ? 'Online' : 'Offline'} • Windows Driver
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {printer.printerInfo?.name === p.name ? (
+                          <Button size="sm" variant="outline" className="text-green-600 border-green-200 bg-green-50 pointer-events-none gap-1.5">
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            Conectado
+                          </Button>
+                        ) : (
+                          <Button size="sm" onClick={() => printer.connectElectronPrinter(p.name)} className="gap-1.5 shadow-sm">
+                            Conectar
+                          </Button>
+                        )}
+                        {printer.printerInfo?.name === p.name && (
+                          <Button variant="ghost" size="icon" onClick={() => printer.printTest()} className="text-primary hover:bg-primary/10">
+                            <RefreshCw className="h-4 w-4" />
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  ))
                 )}
-                <Button variant="ghost" size="icon" title="Editar" onClick={() => setEditOpen(true)}>
-                  <Pencil className="h-4 w-4" />
-                </Button>
-                <Button variant="ghost" size="icon" onClick={printer.disconnect} className="text-destructive hover:text-destructive" title="Desconectar">
-                  <Trash2 className="h-4 w-4" />
-                </Button>
               </div>
+            </CardContent>
+          </Card>
+        )}
+
+        <Card className={printer.isElectron ? "opacity-60 grayscale-[0.5] hover:grayscale-0 transition-all border-dashed" : "shadow-md"}>
+          <CardHeader>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-2">
+                <Wifi className="h-5 w-5 text-muted-foreground" />
+                <div>
+                  <CardTitle className="text-base font-display">Impressora USB Direta</CardTitle>
+                  <p className="text-xs text-muted-foreground">Web Serial API (Navegador)</p>
+                </div>
+              </div>
+              {!printer.isElectron && (
+                <Button size="sm" onClick={printer.connect} disabled={printer.connecting} className="gap-2">
+                   {printer.connecting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+                   Conectar USB
+                </Button>
+              )}
             </div>
-          ) : (
-            <div className="p-8 text-center text-sm text-muted-foreground">
-              <Printer className="h-10 w-10 mx-auto mb-2 opacity-30" />
-              Nenhuma impressora vinculada. Se estiver usando o aplicativo, clique em "Usar Driver do Sistema".
-            </div>
-          )}
-        </CardContent>
-      </Card>
+          </CardHeader>
+          <CardContent>
+             {!printer.isElectron && printer.connected && printer.printerInfo?.name !== "Driver do Sistema" ? (
+               <div className="flex items-center justify-between p-3 border rounded-lg bg-muted/20">
+                  <div className="flex items-center gap-3">
+                    <Printer className="h-5 w-5 text-primary" />
+                    <div>
+                      <p className="text-sm font-bold">{printer.printerInfo?.name}</p>
+                      <p className="text-[10px] text-muted-foreground">Conectada via USB</p>
+                    </div>
+                  </div>
+                  <Button variant="ghost" size="sm" onClick={printer.disconnect} className="text-destructive">
+                    Desconectar
+                  </Button>
+               </div>
+             ) : !printer.isElectron && (
+                <div className="text-center py-4">
+                  <Info className="h-8 w-8 mx-auto text-muted-foreground/30 mb-2" />
+                  <p className="text-sm text-muted-foreground">Nenhuma impressora USB conectada pelo navegador.</p>
+                </div>
+             )}
+             {printer.isElectron && (
+               <p className="text-xs text-muted-foreground italic text-center">
+                 No modo Desktop, prefira usar a lista acima para melhor compatibilidade.
+               </p>
+             )}
+          </CardContent>
+        </Card>
+      </div>
 
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
         <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
