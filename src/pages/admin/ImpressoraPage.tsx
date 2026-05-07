@@ -50,7 +50,7 @@ import { Printer, RefreshCw, Unplug, Loader2, Settings, Monitor, CheckCircle2, P
         </Card>
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { HelpCircle, Bike, UtensilsCrossed, ShoppingBag } from "lucide-react";
