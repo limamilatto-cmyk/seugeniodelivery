@@ -53,6 +53,7 @@ interface ProductData {
   allow_half: boolean;
   minSizePrice?: number;
   is_lunch_product?: boolean;
+  print_role?: string;
 }
 interface SelectedAddon {
   id: string;
