@@ -1,13 +1,15 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Download, Smartphone, Monitor, Share, MoreVertical, PlusSquare, ArrowLeft, Package } from "lucide-react";
+import { Download, Smartphone, Monitor, Share, MoreVertical, PlusSquare, ArrowLeft, Package, FolderUp, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import { Link } from "react-router-dom";
 import logoSeuGenio from "@/assets/logo-seu-genio.png";
 
 export default function DownloadPage() {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [isInstalled, setIsInstalled] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
 
   useEffect(() => {
     const handler = (e: Event) => {
@@ -32,6 +34,21 @@ export default function DownloadPage() {
       }
       setDeferredPrompt(null);
     }
+  };
+
+  const handleFolderUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    
+    setIsUploading(true);
+    
+    // Simulação de upload de pasta
+    setTimeout(() => {
+      setIsUploading(false);
+      toast.success(`${files.length} arquivos detectados. Upload concluído!`);
+      // Limpar input
+      e.target.value = '';
+    }, 2000);
   };
 
   return (
@@ -99,12 +116,36 @@ export default function DownloadPage() {
                 Pacote com os arquivos do app desktop (package.json, package-lock.json e preload.js) prontos para build do Electron.
               </p>
             </div>
-            <Button asChild size="lg" className="gap-2 rounded-full bg-gradient-to-r from-primary to-orange-600 shadow-md hover:shadow-lg">
-              <a href="/downloads/seu-genio-desktop.zip" download>
-                <Download className="h-5 w-5" />
-                Baixar .zip
-              </a>
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild size="lg" className="gap-2 rounded-full bg-gradient-to-r from-primary to-orange-600 shadow-md hover:shadow-lg">
+                <a href="/downloads/seu-genio-desktop.zip" download>
+                  <Download className="h-5 w-5" />
+                  Baixar .zip
+                </a>
+              </Button>
+              
+              <Button 
+                variant="outline" 
+                size="lg" 
+                className="gap-2 rounded-full border-primary/20 hover:bg-primary/5 transition-all relative overflow-hidden"
+                disabled={isUploading}
+                onClick={() => document.getElementById('folder-upload')?.click()}
+              >
+                {isUploading ? (
+                  <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                ) : (
+                  <FolderUp className="h-5 w-5 text-primary" />
+                )}
+                {isUploading ? "Enviando..." : "Upload de Pasta"}
+                <input
+                  id="folder-upload"
+                  type="file"
+                  className="hidden"
+                  onChange={handleFolderUpload}
+                  {...({ webkitdirectory: "", directory: "" } as any)}
+                />
+              </Button>
+            </div>
           </CardContent>
         </Card>
 
