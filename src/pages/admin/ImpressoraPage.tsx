@@ -70,51 +70,7 @@ export default function ImpressoraPage() {
       setAddingPrinter(false);
       // refresh done via useEffect in hook
     }
-  };
-        <Card className="border-primary/20 bg-muted/30">
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <Layout className="h-5 w-5 text-primary" />
-              <div>
-                <CardTitle className="text-base font-display">Impressoras Configuradas</CardTitle>
-                <p className="text-xs text-muted-foreground mt-0.5">Roteamento por setor (Cozinha/Bar)</p>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent className="p-0">
-            {printer.printers.length === 0 ? (
-              <div className="p-8 text-center text-sm text-muted-foreground">
-                Nenhuma impressora configurada para roteamento.
-              </div>
-            ) : (
-              <div className="divide-y">
-                {printer.printers.map((p) => (
-                  <div key={p.id} className="flex items-center justify-between p-4">
-                    <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                        {p.role === 'kitchen' ? <Utensils className="h-5 w-5 text-primary" /> : 
-                         p.role === 'bar' ? <Beer className="h-5 w-5 text-primary" /> : 
-                         <Printer className="h-5 w-5 text-primary" />}
-                      </div>
-                      <div>
-                        <p className="text-sm font-bold">{p.name}</p>
-                        <p className="text-[10px] text-muted-foreground uppercase">{p.role === 'all' ? 'Geral' : p.role} • {p.paper_width}mm</p>
-                      </div>
-                    </div>
-                    <Button variant="ghost" size="icon" onClick={async () => {
-                      await supabase.from('store_printers').delete().eq('id', p.id);
-                      toast({ title: "Impressora removida" });
-                    }} className="text-destructive">
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-
+   };
   useEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -230,7 +186,49 @@ export default function ImpressoraPage() {
         </CardContent>
       </Card>
 
-      <div className="grid gap-6">
+       <div className="grid gap-6">
+         <Card className="border-primary/20 bg-muted/30">
+           <CardHeader>
+             <div className="flex items-center gap-2">
+               <Layout className="h-5 w-5 text-primary" />
+               <div>
+                 <CardTitle className="text-base font-display">Impressoras Configuradas</CardTitle>
+                 <p className="text-xs text-muted-foreground mt-0.5">Roteamento por setor (Cozinha/Bar)</p>
+               </div>
+             </div>
+           </CardHeader>
+           <CardContent className="p-0">
+             {printer.printers.length === 0 ? (
+               <div className="p-8 text-center text-sm text-muted-foreground">
+                 Nenhuma impressora configurada para roteamento.
+               </div>
+             ) : (
+               <div className="divide-y">
+                 {printer.printers.map((p) => (
+                   <div key={p.id} className="flex items-center justify-between p-4">
+                     <div className="flex items-center gap-3">
+                       <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                         {p.role === 'kitchen' ? <Utensils className="h-5 w-5 text-primary" /> : 
+                          p.role === 'bar' ? <Beer className="h-5 w-5 text-primary" /> : 
+                          <Printer className="h-5 w-5 text-primary" />}
+                       </div>
+                       <div>
+                         <p className="text-sm font-bold">{p.name}</p>
+                         <p className="text-[10px] text-muted-foreground uppercase">{p.role === 'all' ? 'Geral' : p.role} • {p.paper_width}mm</p>
+                       </div>
+                     </div>
+                     <Button variant="ghost" size="icon" onClick={async () => {
+                       await supabase.from('store_printers').delete().eq('id', p.id);
+                       toast({ title: "Impressora removida" });
+                     }} className="text-destructive">
+                       <Trash2 className="h-4 w-4" />
+                     </Button>
+                   </div>
+                 ))}
+               </div>
+             )}
+           </CardContent>
+         </Card>
         {printer.isElectron && (
           <Card className="border-primary/20 bg-gradient-to-br from-background to-primary/5 shadow-lg overflow-hidden">
             <CardHeader className="pb-3 border-b border-primary/10">
