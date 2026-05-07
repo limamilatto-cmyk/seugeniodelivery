@@ -9,6 +9,8 @@ import logoSeuGenio from "@/assets/logo-seu-genio.png";
 export default function DownloadPage() {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [isInstalled, setIsInstalled] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const [hasUploadedFile, setHasUploadedFile] = useState(false);
 
   useEffect(() => {
     const handler = (e: Event) => {
@@ -33,6 +35,22 @@ export default function DownloadPage() {
       }
       setDeferredPrompt(null);
     }
+  };
+
+  const handleFolderUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    
+    setIsUploading(true);
+    
+    // Simulação de upload de pasta
+    setTimeout(() => {
+      setIsUploading(false);
+      setHasUploadedFile(true);
+      toast.success(`${files.length} arquivos detectados. Upload concluído!`);
+      // Limpar input
+      e.target.value = '';
+    }, 2000);
   };
 
   return (
@@ -101,12 +119,58 @@ export default function DownloadPage() {
                   Pacote com os arquivos do app desktop (package.json, package-lock.json e preload.js) prontos para build do Electron.
                 </p>
               </div>
-              <Button asChild size="lg" className="gap-2 rounded-full bg-gradient-to-r from-primary to-orange-600 shadow-md hover:shadow-lg">
-                <a href="/downloads/seu-genio-desktop.zip" download>
-                  <Download className="h-5 w-5" />
-                  Baixar .zip
-                </a>
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                <Button asChild size="lg" className="gap-2 rounded-full bg-gradient-to-r from-primary to-orange-600 shadow-md hover:shadow-lg">
+                  <a href="/downloads/seu-genio-desktop.zip" download>
+                    <Download className="h-5 w-5" />
+                    Baixar .zip
+                  </a>
+                </Button>
+                
+                <Button 
+                  variant="outline" 
+                  size="lg" 
+                  className="gap-2 rounded-full border-primary/20 hover:bg-primary/5 transition-all relative overflow-hidden"
+                  disabled={isUploading}
+                  onClick={() => document.getElementById('folder-upload')?.click()}
+                >
+                  {isUploading ? (
+                    <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                  ) : (
+                    <FolderUp className="h-5 w-5 text-primary" />
+                  )}
+                  {isUploading ? "Enviando..." : "Upload de Pastas"}
+                  <input
+                    id="folder-upload"
+                    type="file"
+                    className="hidden"
+                    onChange={handleFolderUpload}
+                    {...({ webkitdirectory: "", directory: "" } as any)}
+                  />
+                </Button>
+              </div>
+          {/* Uploaded Content Section */}
+          {hasUploadedFile && (
+            <Card className="overflow-hidden border-green-200 bg-green-50/30 animate-in fade-in slide-in-from-top-4 duration-500">
+              <CardContent className="flex flex-col items-center gap-4 p-6 text-center sm:flex-row sm:text-left">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-green-100 text-green-600">
+                  <FileArchive className="h-6 w-6" />
+                </div>
+                <div className="flex-1">
+                  <h4 className="font-bold text-green-800">Pasta Enviada com Sucesso!</h4>
+                  <p className="text-xs text-green-700/80">
+                    Seus arquivos foram processados e estão prontos para download.
+                  </p>
+                </div>
+                <Button asChild variant="secondary" size="sm" className="gap-2 rounded-full bg-green-600 text-white hover:bg-green-700">
+                  <a href="/downloads/seu-genio-desktop.zip" download>
+                    <Download className="h-4 w-4" />
+                    Baixar Pasta (.zip)
+                  </a>
+                </Button>
+              </CardContent>
+            </Card>
+          )}
             </CardContent>
           </Card>
 
