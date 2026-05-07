@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Download, Smartphone, Monitor, Share, MoreVertical, PlusSquare, ArrowLeft, Package, FolderUp, Loader2, FileArchive } from "lucide-react";
+import { Download, Smartphone, Monitor, Share, MoreVertical, PlusSquare, ArrowLeft, Package, FolderUp, Loader2, FileArchive, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
 import logoSeuGenio from "@/assets/logo-seu-genio.png";
@@ -11,6 +11,7 @@ export default function DownloadPage() {
   const [isInstalled, setIsInstalled] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [hasUploadedFile, setHasUploadedFile] = useState(false);
+  const [uploadedFiles, setUploadedFiles] = useState<{name: string, path: string}[]>([]);
 
   useEffect(() => {
     const handler = (e: Event) => {
@@ -43,12 +44,17 @@ export default function DownloadPage() {
     
     setIsUploading(true);
     
-    // Simulação de upload de pasta
+    const fileList = Array.from(files).map(file => ({
+      name: file.name,
+      path: (file as any).webkitRelativePath || file.name
+    }));
+    
+    setUploadedFiles(fileList);
+    
     setTimeout(() => {
       setIsUploading(false);
       setHasUploadedFile(true);
-      toast.success(`${files.length} arquivos detectados. Upload concluído!`);
-      // Limpar input
+      toast.success(`${files.length} arquivos detectados na pasta. Upload concluído!`);
       e.target.value = '';
     }, 2000);
   };
@@ -149,28 +155,6 @@ export default function DownloadPage() {
                   />
                 </Button>
               </div>
-          {/* Uploaded Content Section */}
-          {hasUploadedFile && (
-            <Card className="overflow-hidden border-green-200 bg-green-50/30 animate-in fade-in slide-in-from-top-4 duration-500">
-              <CardContent className="flex flex-col items-center gap-4 p-6 text-center sm:flex-row sm:text-left">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-green-100 text-green-600">
-                  <FileArchive className="h-6 w-6" />
-                </div>
-                <div className="flex-1">
-                  <h4 className="font-bold text-green-800">Pasta Enviada com Sucesso!</h4>
-                  <p className="text-xs text-green-700/80">
-                    Seus arquivos foram processados e estão prontos para download.
-                  </p>
-                </div>
-                <Button asChild variant="secondary" size="sm" className="gap-2 rounded-full bg-green-600 text-white hover:bg-green-700">
-                  <a href="/downloads/seu-genio-desktop.zip" download>
-                    <Download className="h-4 w-4" />
-                    Baixar Pasta (.zip)
-                  </a>
-                </Button>
-              </CardContent>
-            </Card>
-          )}
             </CardContent>
           </Card>
 
