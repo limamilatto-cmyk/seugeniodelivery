@@ -425,14 +425,7 @@ export default function ImpressoraPage() {
           <div className="space-y-4 py-4">
              <div className="grid gap-2">
               <Label>Largura do Papel (mm)</Label>
-              <Select
-                value={String((store as any)?.printer_paper_width || 58)}
-                onValueChange={async (v) => {
-                  await supabase.from("stores").update({ printer_paper_width: parseInt(v) } as any).eq("id", store.id);
-                  await refetch();
-                  toast({ title: "Configuração salva" });
-                }}
-              >
+              <Select value={cfg.paperWidth} onValueChange={(v) => printer.changePaperWidth(v)}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
