@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Download, Smartphone, Monitor, Share, MoreVertical, PlusSquare, ArrowLeft } from "lucide-react";
+import { Download, Smartphone, Monitor, Share, MoreVertical, PlusSquare, ArrowLeft, Package } from "lucide-react";
 import { Link } from "react-router-dom";
 import logoSeuGenio from "@/assets/logo-seu-genio.png";
 
@@ -86,6 +86,27 @@ export default function DownloadPage() {
             </div>
           </div>
         )}
+
+        {/* Desktop EXE download */}
+        <Card className="mb-12 overflow-hidden border-primary/20 bg-gradient-to-br from-primary/5 to-orange-100/30">
+          <CardContent className="flex flex-col items-center gap-4 p-8 text-center sm:flex-row sm:text-left">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-orange-600 text-white shadow-lg">
+              <Package className="h-8 w-8" />
+            </div>
+            <div className="flex-1">
+              <h3 className="text-lg font-bold text-foreground">Aplicativo Desktop (Windows)</h3>
+              <p className="text-sm text-muted-foreground">
+                Pacote com os arquivos do app desktop (package.json, package-lock.json e preload.js) prontos para build do Electron.
+              </p>
+            </div>
+            <Button asChild size="lg" className="gap-2 rounded-full bg-gradient-to-r from-primary to-orange-600 shadow-md hover:shadow-lg">
+              <a href="/downloads/seu-genio-desktop.zip" download>
+                <Download className="h-5 w-5" />
+                Baixar .zip
+              </a>
+            </Button>
+          </CardContent>
+        </Card>
 
         {/* Instructions */}
         <div className="grid gap-6 md:grid-cols-2">
