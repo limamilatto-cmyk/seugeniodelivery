@@ -237,6 +237,7 @@ export default function StorePage() {
         category_id: p.category_id,
         allow_half: p.category_id ? halfCatIds.has(p.category_id) : false,
         minSizePrice: minPriceMap.get(p.id),
+        print_role: p.print_role || 'kitchen',
       }));
       setProducts(mappedProducts);
 
