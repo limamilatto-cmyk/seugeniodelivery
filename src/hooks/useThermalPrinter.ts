@@ -75,6 +75,7 @@ export function useThermalPrinter() {
   });
 
   const [electronPrinters, setElectronPrinters] = useState<any[]>([]);
+  const [loadingElectron, setLoadingElectron] = useState(false);
 
   const [autoPrint, setAutoPrint] = useState(false);
   const [baudRate, setBaudRate] = useState<number>(9600);
@@ -127,12 +128,17 @@ export function useThermalPrinter() {
 
   const refreshPrinters = useCallback(async () => {
     if (isElectron && window.electronAPI) {
+      setLoadingElectron(true);
       try {
+        console.log("Fetching printers from Electron...");
         const printers = await window.electronAPI.getPrinters();
-        setElectronPrinters(printers);
+        console.log("Printers found:", printers);
+        setElectronPrinters(printers || []);
         return printers;
       } catch (err) {
         console.error("Erro ao listar impressoras Electron:", err);
+      } finally {
+        setLoadingElectron(false);
       }
     }
     return [];
