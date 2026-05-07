@@ -59,6 +59,45 @@ export function useThermalPrinter() {
   const [baudRate, setBaudRate] = useState<number>(9600);
   const [paperWidth, setPaperWidth] = useState<string>("80");
 
+  const resetToDefaults = useCallback(async () => {
+    if (!store) return;
+    
+    // 1. Limpar localStorage
+    localStorage.removeItem(`printer_pref_${store.id}`);
+    localStorage.removeItem(`printer_edit_config_${store.id}`);
+    
+    // 2. Resetar estados locais
+    setAutoPrint(false);
+    setBaudRate(9600);
+    setPaperWidth("80");
+    
+    // 3. Desconectar se estiver conectado
+    if (state.connected) {
+      await closePort();
+      setState(prev => ({
+        ...prev,
+        connected: false,
+        printerInfo: null,
+        error: null
+      }));
+    }
+    
+    // 4. Resetar no Supabase
+    await supabase
+      .from("stores")
+      .update({ 
+        printer_name: null, 
+        auto_print: false, 
+        printer_baud_rate: 9600,
+        printer_paper_width: 80,
+        printer_copies: 1,
+        printer_multi_computer: false
+      } as any)
+      .eq("id", store.id);
+      
+    toast.success("Configurações resetadas com sucesso!");
+  }, [store, state.connected, closePort]);
+
   const isSupported = typeof navigator !== "undefined" && "serial" in navigator;
 
   // Save printer preference to DB
@@ -509,5 +548,6 @@ export function useThermalPrinter() {
     changePaperWidth,
     printOrder,
     printTest,
+    resetToDefaults,
   };
 }
