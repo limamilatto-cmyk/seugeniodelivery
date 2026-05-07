@@ -43,6 +43,7 @@ interface CheckoutCartItem {
   secondFlavor?: { id: string; name: string; price: number; emoji: string | null };
   category?: string;
   description?: string;
+  print_role?: string;
 }
 
 const PAYMENT_OPTIONS = [
