@@ -492,6 +492,41 @@ export function useThermalPrinter() {
     [store, closePort]
   );
 
+  const resetToDefaults = useCallback(async () => {
+    if (!store) return;
+    
+    localStorage.removeItem(`printer_pref_${store.id}`);
+    localStorage.removeItem(`printer_edit_config_${store.id}`);
+    
+    setAutoPrint(false);
+    setBaudRate(9600);
+    setPaperWidth("80");
+    
+    if (state.connected) {
+      await closePort();
+      setState(prev => ({
+        ...prev,
+        connected: false,
+        printerInfo: null,
+        error: null
+      }));
+    }
+    
+    await supabase
+      .from("stores")
+      .update({ 
+        printer_name: null, 
+        auto_print: false, 
+        printer_baud_rate: 9600,
+        printer_paper_width: 80,
+        printer_copies: 1,
+        printer_multi_computer: false
+      } as any)
+      .eq("id", store.id);
+      
+    toast.success("Configurações resetadas com sucesso!");
+  }, [store, state.connected, closePort]);
+
   return {
     ...state,
     isSupported,
@@ -509,5 +544,6 @@ export function useThermalPrinter() {
     changePaperWidth,
     printOrder,
     printTest,
+    resetToDefaults,
   };
 }
