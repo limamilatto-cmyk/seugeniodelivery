@@ -1,7 +1,7 @@
 {
   "name": "vite_react_shadcn_ts",
   "private": true,
-  "version": "0.0.0",
+    "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,12 +12,14 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "electron:dev": "concurrently \"vite\" \"wait-on http://localhost:5173 && electron .\"",
-    "electron:build": "vite build && electron-builder"
+    "electron:build": "vite build && electron-builder",
+    "electron:install": "vite build && electron-builder --win nsis"
   },
   "main": "electron/main.cjs",
   "build": {
-    "appId": "com.pdv.app",
-    "productName": "Sistema PDV",
+    "appId": "com.seugenio.app",
+    "productName": "Seu Gênio - Gestor de Pedidos",
+    "copyright": "Copyright © 2026 Seu Gênio",
     "directories": {
       "output": "dist-electron"
     },
@@ -26,8 +28,17 @@
       "electron/**/*"
     ],
     "win": {
-      "target": "portable",
-      "icon": "public/favicon.ico"
+      "target": [
+        "nsis"
+      ],
+      "icon": "public/logo-seu-genio.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "Seu Gênio",
+      "artifactName": "${productName} Setup ${version}.${ext}",
+      "uninstallDisplayName": "Desinstalar Seu Gênio"
     }
   },
   "dependencies": {
