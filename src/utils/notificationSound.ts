@@ -3,8 +3,14 @@
  * No external audio file needed — generates a pleasant two-tone chime.
  */
 export function playOrderNotificationSound() {
+  // Audio context needs to be resumed or created on user interaction usually, 
+  // but in Electron or after first click it works fine.
   try {
     const ctx = new AudioContext();
+    
+    if (ctx.state === 'suspended') {
+      ctx.resume();
+    }
 
     const playTone = (frequency: number, startTime: number, duration: number) => {
       const oscillator = ctx.createOscillator();
