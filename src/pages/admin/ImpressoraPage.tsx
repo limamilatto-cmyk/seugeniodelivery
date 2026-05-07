@@ -248,10 +248,16 @@ export default function ImpressoraPage() {
             </CardHeader>
             <CardContent className="p-0">
               <div className="divide-y divide-primary/5">
-                {printer.electronPrinters.length === 0 ? (
+                {printer.loadingElectron ? (
                   <div className="p-8 text-center">
                     <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary/40 mb-2" />
                     <p className="text-sm text-muted-foreground">Buscando impressoras instaladas...</p>
+                  </div>
+                ) : printer.electronPrinters.length === 0 ? (
+                  <div className="p-8 text-center">
+                    <Printer className="h-8 w-8 mx-auto text-muted-foreground/40 mb-2" />
+                    <p className="text-sm text-muted-foreground">Nenhuma impressora do Windows encontrada.</p>
+                    <Button variant="link" onClick={() => printer.refreshPrinters()} className="mt-2">Tentar novamente</Button>
                   </div>
                 ) : (
                   printer.electronPrinters.map((p) => (
