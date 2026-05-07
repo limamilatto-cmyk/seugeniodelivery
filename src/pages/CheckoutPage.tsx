@@ -230,6 +230,7 @@ export default function CheckoutPage() {
       secondFlavor: ci.secondFlavor || null,
       category: ci.category || null,
       description: ci.description || null,
+      print_role: ci.print_role || 'kitchen',
     }));
 
     const orderId = crypto.randomUUID();
