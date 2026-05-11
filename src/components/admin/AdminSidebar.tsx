@@ -179,11 +179,14 @@ interface RowProps {
 }
 
 function NavRow({ item, isPinned, onTogglePin, badge, compact }: RowProps) {
+  const { slug } = useParams();
+  const isDashboard = item.url === "/admin" || item.url === `/${slug}/editar`;
+
   return (
     <div className="group/row relative flex items-center">
        <NavLink
          to={item.url}
-         end={item.url === "/admin"}
+         end={isDashboard}
          className={cn(
            "group flex flex-1 items-center gap-3 rounded-lg px-3 text-sm font-medium text-slate-300 dark:text-slate-300 light:text-slate-600 transition-all hover:bg-white/5 dark:hover:bg-white/5 light:hover:bg-slate-200/50 hover:text-white dark:hover:text-white light:hover:text-slate-900",
            compact ? "py-2" : "py-2.5"
