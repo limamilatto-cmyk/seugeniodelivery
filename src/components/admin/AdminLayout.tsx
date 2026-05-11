@@ -80,7 +80,7 @@ export function AdminLayout() {
               </Button>
             </div>
           )}
-           <header className="sticky top-0 z-20 flex h-16 items-center gap-2 sm:gap-4 border-b border-slate-800 dark:border-slate-800 light:border-slate-200 bg-slate-900 dark:bg-slate-900 light:bg-slate-50 px-4 sm:px-8 transition-all duration-300">
+           <header className="sticky top-0 z-20 flex h-16 items-center gap-2 sm:gap-4 bg-slate-900 dark:bg-slate-900 light:bg-slate-50 px-4 sm:px-8 transition-all duration-300">
              <SidebarTrigger className="text-slate-400 hover:text-white dark:text-slate-400 dark:hover:text-white light:text-slate-500 light:hover:text-slate-900" />
             <div className="flex items-center gap-2 sm:gap-4">
               {pendingCalls.length > 0 && (
