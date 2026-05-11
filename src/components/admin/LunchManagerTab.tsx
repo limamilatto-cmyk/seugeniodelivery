@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Trash2, GripVertical, Utensils, Check, Pencil, Copy, ListFilter } from "lucide-react";
+import { Plus, Trash2, GripVertical, Utensils, Check, Pencil, Copy, ListFilter, Upload, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Settings2 } from "lucide-react";
@@ -21,6 +21,7 @@ interface LunchProduct {
   name: string;
   price: number;
   is_active: boolean;
+  image_url?: string | null;
 }
 
 interface LunchSetting {
@@ -42,6 +43,8 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
   const [newCategory, setNewCategory] = useState<"acompanhamento" | "carne" | "salada">("acompanhamento");
   const [newProductName, setNewProductName] = useState("");
   const [newProductPrice, setNewProductPrice] = useState("");
+  const [uploading, setUploading] = useState<string | null>(null);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
   const [configProduct, setConfigProduct] = useState<LunchProduct | null>(null);
@@ -97,7 +100,8 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
         store_id: storeId,
         name: newProductName.trim(),
         price: parseFloat(newProductPrice.replace(",", ".")),
-        sort_order: products.length
+        sort_order: products.length,
+        is_active: true
       })
       .select()
       .single();
@@ -128,6 +132,50 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
     
     if (!error) {
       setProducts(prev => prev.map(p => p.id === product.id ? { ...p, is_active: !p.is_active } : p));
+    }
+  };
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>, productId: string) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploading(productId);
+    const ext = file.name.split(".").pop();
+    const filePath = `${storeId}/lunch/${crypto.randomUUID()}.${ext}`;
+
+    const { error } = await supabase.storage.from("product-images").upload(filePath, file);
+    if (error) {
+      toast({ title: "Erro no upload", description: error.message, variant: "destructive" });
+      setUploading(null);
+      return;
+    }
+
+    const { data: urlData } = supabase.storage.from("product-images").getPublicUrl(filePath);
+    const publicUrl = urlData.publicUrl;
+
+    const { error: updateError } = await supabase
+      .from("store_lunch_products")
+      .update({ image_url: publicUrl })
+      .eq("id", productId);
+
+    if (updateError) {
+      toast({ title: "Erro ao salvar", description: updateError.message, variant: "destructive" });
+    } else {
+      setProducts(prev => prev.map(p => p.id === productId ? { ...p, image_url: publicUrl } : p));
+      toast({ title: "Foto atualizada!" });
+    }
+    setUploading(null);
+  };
+
+  const removeImage = async (productId: string) => {
+    const { error } = await supabase
+      .from("store_lunch_products")
+      .update({ image_url: null })
+      .eq("id", productId);
+
+    if (!error) {
+      setProducts(prev => prev.map(p => p.id === productId ? { ...p, image_url: null } : p));
+      toast({ title: "Foto removida!" });
     }
   };
 
@@ -317,24 +365,54 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {products.map(prod => (
-            <div key={prod.id} className={`flex items-center justify-between p-4 rounded-xl border bg-white shadow-sm transition-all ${!prod.is_active && 'opacity-60 bg-slate-50'}`}>
-              <div className="flex flex-col">
-                <span className="font-bold text-slate-700">{prod.name}</span>
-                <span className="text-sm font-bold text-emerald-600">R$ {Number(prod.price).toFixed(2)}</span>
+            <div key={prod.id} className={`flex flex-col p-4 rounded-xl border bg-white shadow-sm transition-all ${!prod.is_active && 'opacity-60 bg-slate-50'}`}>
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-3">
+                  <div className="relative h-12 w-12 rounded-lg bg-slate-100 overflow-hidden border border-slate-200 group">
+                    {prod.image_url ? (
+                      <>
+                        <img src={prod.image_url} alt={prod.name} className="h-full w-full object-cover" />
+                        <button 
+                          onClick={() => removeImage(prod.id)}
+                          className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                          <X className="h-4 w-4 text-white" />
+                        </button>
+                      </>
+                    ) : (
+                      <label className="h-full w-full flex items-center justify-center cursor-pointer hover:bg-slate-200 transition-colors">
+                        {uploading === prod.id ? (
+                          <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                        ) : (
+                          <Upload className="h-5 w-5 text-slate-400" />
+                        )}
+                        <input 
+                          type="file" 
+                          className="hidden" 
+                          accept="image/*"
+                          onChange={(e) => handleImageUpload(e, prod.id)} 
+                        />
+                      </label>
+                    )}
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="font-bold text-slate-700">{prod.name}</span>
+                    <span className="text-sm font-bold text-emerald-600">R$ {Number(prod.price).toFixed(2)}</span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1">
+                  <Button variant="ghost" size="sm" onClick={() => setConfigProduct(prod)} className="h-8 w-8 p-0 text-slate-400 hover:text-emerald-600" title="Configurar Itens Visíveis">
+                    <ListFilter className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={() => handleDuplicateProduct(prod)} className="h-8 w-8 p-0 text-slate-400 hover:text-emerald-600" title="Duplicar">
+                    <Copy className="h-3.5 w-3.5" />
+                  </Button>
+                  <Switch checked={prod.is_active} onCheckedChange={() => handleToggleProductActive(prod)} className="scale-75" />
+                  <Button variant="ghost" size="sm" onClick={() => handleDeleteProduct(prod.id)} className="h-8 w-8 p-0 text-slate-400 hover:text-red-500">
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
               </div>
-              <div className="flex items-center gap-1">
-                <Button variant="ghost" size="sm" onClick={() => setConfigProduct(prod)} className="h-8 w-8 p-0 text-slate-400 hover:text-emerald-600" title="Configurar Itens Visíveis">
-                  <ListFilter className="h-3.5 w-3.5" />
-                </Button>
-                <Button variant="ghost" size="sm" onClick={() => handleDuplicateProduct(prod)} className="h-8 w-8 p-0 text-slate-400 hover:text-emerald-600" title="Duplicar">
-                  <Copy className="h-3.5 w-3.5" />
-                </Button>
-                <Switch checked={prod.is_active} onCheckedChange={() => handleToggleProductActive(prod)} className="scale-75" />
-                <Button variant="ghost" size="sm" onClick={() => handleDeleteProduct(prod.id)} className="h-8 w-8 p-0 text-slate-400 hover:text-red-500">
-                  <Trash2 className="h-3.5 w-3.5" />
-                </Button>
-              </div>
-            </div>
           ))}
           {products.length === 0 && (
             <div className="col-span-full py-8 text-center border-2 border-dashed border-slate-200 rounded-xl text-slate-400 text-sm italic">
