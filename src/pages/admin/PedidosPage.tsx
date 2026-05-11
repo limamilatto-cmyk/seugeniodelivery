@@ -340,38 +340,39 @@ const ORIGIN_LABELS: Record<string, string> = {
     }
   };
 
-  const handleSendWhatsApp = (order: StoreOrder) => {
+  const handleSendWhatsApp = (order: StoreOrder, customMessage?: string) => {
     const motoboy = motoboys.find((m) => m.id === order.motoboy_id);
-    if (!motoboy) {
-      toast({ title: "Selecione um motoboy primeiro", variant: "destructive" });
-      return;
-    }
 
-    const itemsList = (order.items as any[])
-      .map((i: any) => {
-        let line = `${i.qty}× ${i.name}`;
-        if (i.description) {
-          line += `\n   _${i.description}_`;
-        }
-        if (i.addons && i.addons.length > 0) {
-          line += "\n" + i.addons.map((a: any) => `   + ${a.name}${a.qty > 1 ? ` x${a.qty}` : ""}`).join("\n");
-        }
-        return line;
-      })
-      .join("\n");
+    const message = customMessage || (() => {
+      const itemsList = (order.items as any[])
+        .map((i: any) => {
+          let line = `${i.qty}× ${i.name}`;
+          if (i.description) line += `\n   📝 _${i.description}_`;
+          if (i.addons && i.addons.length > 0) {
+            line += "\n" + i.addons.map((a: any) => `   ﹂+ ${a.name}${a.qty > 1 ? ` x${a.qty}` : ""}`).join("\n");
+          }
+          return line;
+        })
+        .join("\n");
 
-    const message = `🛵 *PEDIDO #${order.order_number}*\n\n` +
-      `👤 *Cliente:* ${order.customer_name}\n` +
-      (order.customer_phone ? `📱 *Tel:* ${order.customer_phone}\n` : "") +
-      (order.customer_address ? `📍 *Endereço:* ${order.customer_address}\n` : "") +
-      `\n📦 *Itens:*\n${itemsList}\n` +
-      `\n💰 *Total:* R$ ${order.total.toFixed(2)}` +
-      (order.payment_method ? `\n💳 *Pagamento:* ${order.payment_method}` : "") +
-      (order.notes ? `\n📝 *Obs:* ${order.notes}` : "");
+      return `🛵 *PEDIDO #${order.order_number}*\n\n` +
+        `👤 *Cliente:* ${order.customer_name}\n` +
+        (order.customer_phone ? `📱 *Tel:* ${order.customer_phone}\n` : "") +
+        (order.customer_address ? `📍 *Endereço:* ${order.customer_address}\n` : "") +
+        `\n📦 *Itens:*\n${itemsList}\n` +
+        `\n💰 *Total:* R$ ${order.total.toFixed(2)}` +
+        (order.payment_method ? `\n💳 *Pagamento:* ${order.payment_method}` : "") +
+        (order.notes ? `\n📝 *Obs:* ${order.notes}` : "");
+    })();
 
-    const phone = motoboy.phone.replace(/\D/g, "");
-    const fullPhone = phone.startsWith("55") ? phone : `55${phone}`;
-    const url = `https://wa.me/${fullPhone}?text=${encodeURIComponent(message)}`;
+    // If there's a motoboy assigned, send to them. Otherwise, open just the message for general sharing/preview.
+    const phone = motoboy ? motoboy.phone.replace(/\D/g, "") : "";
+    const fullPhone = phone ? (phone.startsWith("55") ? phone : `55${phone}`) : "";
+    
+    const url = fullPhone 
+      ? `https://wa.me/${fullPhone}?text=${encodeURIComponent(message)}`
+      : `https://wa.me/?text=${encodeURIComponent(message)}`;
+      
     window.open(url, "_blank");
   };
 

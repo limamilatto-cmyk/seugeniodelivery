@@ -1,6 +1,16 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Plus, Minus } from "lucide-react";
+import { Plus, Minus, MessageSquare, Copy } from "lucide-react";
+import { useState } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/hooks/use-toast";
 import {
   Select,
   SelectContent,
@@ -65,7 +75,7 @@ interface OrderDetailPanelProps {
   onCancelOrder: (order: StoreOrder) => void;
   onPrintOrder: (order: StoreOrder) => void;
   onAssignMotoboy: (orderId: string, motoboyId: string | null) => void;
-  onSendWhatsApp: (order: StoreOrder) => void;
+  onSendWhatsApp: (order: StoreOrder, message?: string) => void;
   onEditOrder?: (order: StoreOrder) => void;
   onAddItems?: (order: StoreOrder) => void;
   onUpdateItemQty?: (order: StoreOrder, itemIndex: number, newQty: number) => void;
@@ -83,6 +93,44 @@ export function OrderDetailPanel({
   onAddItems,
   onUpdateItemQty
 }: OrderDetailPanelProps) {
+  const { toast } = useToast();
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [whatsappMessage, setWhatsappMessage] = useState("");
+
+  const buildMessage = () => {
+    let msg = `🛒 *Novo Pedido #${order.order_number}*\n\n`;
+    msg += `👤 *Cliente:* ${order.customer_name}\n`;
+    if (order.customer_phone) msg += `📞 *Telefone:* ${order.customer_phone}\n`;
+    if (order.customer_address) msg += `📍 *Endereço:* ${order.customer_address}\n\n`;
+
+    msg += `📦 *Itens:*\n`;
+    (order.items as any[]).forEach((item) => {
+      msg += `• ${item.qty}x *${item.name}* — R$ ${(item.price * item.qty).toFixed(2)}\n`;
+      if (item.description) msg += `   📝 _${item.description.trim()}_\n`;
+      if (item.addons && item.addons.length > 0) {
+        item.addons.forEach((addon: any) => {
+          msg += `   ﹂+ ${addon.name}${addon.qty > 1 ? ` x${addon.qty}` : ""}${addon.price > 0 ? ` R$ ${(addon.price * addon.qty).toFixed(2)}` : " (Grátis)"}\n`;
+        });
+      }
+    });
+
+    msg += `\n💰 *Total: R$ ${order.total.toFixed(2)}*`;
+    if (order.payment_method) msg += `\n💳 *Pagamento:* ${order.payment_method}`;
+    if (order.notes) msg += `\n📝 *Obs:* ${order.notes}`;
+
+    return msg;
+  };
+
+  const handlePreviewWhatsApp = () => {
+    setWhatsappMessage(buildMessage());
+    setIsPreviewOpen(true);
+  };
+
+  const copyToClipboard = () => {
+    navigator.clipboard.writeText(whatsappMessage);
+    toast({ title: "Copiado!", description: "Mensagem copiada para a área de transferência." });
+  };
+
   const isEditable = order.status !== "cancelado" && order.status !== "entregue";
   return (
     <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
@@ -147,14 +195,22 @@ export function OrderDetailPanel({
               Adicionar Itens
             </Button>
           }
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => onPrintOrder(order)}>
-
-            <Printer className="mr-1 h-3.5 w-3.5" />
-            Imprimir
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handlePreviewWhatsApp}>
+              <MessageSquare className="mr-1 h-3.5 w-3.5" />
+              WhatsApp
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => onPrintOrder(order)}>
+              <Printer className="mr-1 h-3.5 w-3.5" />
+              Imprimir
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -336,6 +392,46 @@ export function OrderDetailPanel({
           }
         </fieldset>
       </div>
+      {/* WhatsApp Preview Dialog */}
+      <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <MessageCircle className="h-5 w-5 text-green-500" />
+              Prévia da Mensagem
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <Textarea
+              value={whatsappMessage}
+              onChange={(e) => setWhatsappMessage(e.target.value)}
+              className="min-h-[300px] text-sm font-mono bg-muted/30"
+            />
+            <p className="text-[10px] text-muted-foreground italic">
+              * Você pode editar o texto acima antes de enviar ou copiar.
+            </p>
+          </div>
+          <DialogFooter className="flex gap-2 sm:justify-between">
+            <Button variant="ghost" onClick={copyToClipboard} className="gap-2">
+              <Copy className="h-4 w-4" /> Copiar
+            </Button>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={() => setIsPreviewOpen(false)}>
+                Fechar
+              </Button>
+              <Button 
+                className="bg-green-600 hover:bg-green-700 text-white gap-2"
+                onClick={() => {
+                  onSendWhatsApp(order, whatsappMessage);
+                  setIsPreviewOpen(false);
+                }}
+              >
+                <MessageSquare className="h-4 w-4" /> Enviar
+              </Button>
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>);
 
 }
