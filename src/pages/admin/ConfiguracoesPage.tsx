@@ -434,16 +434,15 @@ export default function ConfiguracoesPage() {
   };
 
   return (
-    <div className="space-y-6 -mt-6">
-      <div className="h-2 w-full bg-[#00a884] -mx-8 mb-6" />
-      <div className="flex items-center justify-between border-b pb-4 px-2">
-        <div className="flex items-start gap-3">
-          <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-            <Settings className="h-6 w-6 text-primary" />
+    <div className="space-y-6">
+      <div className="flex items-center justify-between bg-white dark:bg-white/5 p-6 rounded-2xl border border-slate-200 dark:border-white/10 shadow-sm">
+        <div className="flex items-center gap-4">
+          <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 border border-primary/20 shadow-inner">
+            <Settings className="h-6 w-6 text-primary animate-pulse-slow" />
           </div>
           <div>
-            <h1 className="font-display text-2xl font-bold">Configurações</h1>
-            <p className="text-sm text-muted-foreground">Configure todos os parâmetros do seu restaurante de forma personalizada e fácil</p>
+            <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">Configurações</h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400">Gerencie todos os parâmetros do seu estabelecimento</p>
           </div>
         </div>
         <Button variant="outline" size="icon" className="rounded-full h-10 w-10 border-primary text-primary">
@@ -451,57 +450,17 @@ export default function ConfiguracoesPage() {
         </Button>
       </div>
 
-      <Tabs defaultValue="horarios" className="w-full space-y-4">
-        <div className="bg-[#f3f4f6] p-1.5 rounded-lg border border-[#e5e7eb] shadow-sm">
-          <TabsList className="w-full justify-start bg-transparent h-auto p-0 gap-2">
-            <TabsTrigger
-              value="horarios"
-              className="rounded-lg data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-md px-6 py-2.5 text-sm font-semibold transition-all border border-transparent data-[state=active]:border-[#e5e7eb]"
-            >
-              Horários
-            </TabsTrigger>
-            <TabsTrigger
-              value="geral"
-              className="rounded-lg data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-md px-6 py-2.5 text-sm font-semibold transition-all border border-transparent data-[state=active]:border-[#e5e7eb]"
-            >
-              Informações do Estabelecimento
-            </TabsTrigger>
-            <TabsTrigger
-              value="pedidos"
-              className="rounded-lg data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-md px-6 py-2.5 text-sm font-semibold transition-all border border-transparent data-[state=active]:border-[#e5e7eb]"
-            >
-              Pedidos
-            </TabsTrigger>
-            <TabsTrigger
-              value="agendamentos"
-              className="rounded-lg data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-md px-6 py-2.5 text-sm font-semibold transition-all border border-transparent data-[state=active]:border-[#e5e7eb]"
-            >
-              Agendamentos
-            </TabsTrigger>
-            <TabsTrigger
-              value="tema"
-              className="rounded-lg data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-md px-6 py-2.5 text-sm font-semibold transition-all border border-transparent data-[state=active]:border-[#e5e7eb]"
-            >
-              Temas
-            </TabsTrigger>
-             <TabsTrigger
-                value="notificacoes"
-                className="rounded-lg data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-md px-6 py-2.5 text-sm font-semibold transition-all border border-transparent data-[state=active]:border-[#e5e7eb]"
-              >
-                Notificações (FCM)
-              </TabsTrigger>
-             <TabsTrigger
-               value="impressao"
-               className="rounded-lg data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-md px-6 py-2.5 text-sm font-semibold transition-all border border-transparent data-[state=active]:border-[#e5e7eb]"
-             >
-               Impressão
-             </TabsTrigger>
-             <TabsTrigger
-               value="painel"
-               className="rounded-lg data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-md px-6 py-2.5 text-sm font-semibold transition-all border border-transparent data-[state=active]:border-[#e5e7eb]"
-             >
-               Painel
-             </TabsTrigger>
+      <Tabs defaultValue="horarios" className="w-full space-y-6">
+        <div className="bg-white dark:bg-slate-900 p-1.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-x-auto">
+          <TabsList className="flex w-max sm:w-full justify-start bg-transparent h-auto p-0 gap-2">
+            <TabsTrigger value="horarios" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md px-4 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm font-bold transition-all">Horários</TabsTrigger>
+            <TabsTrigger value="geral" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md px-4 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm font-bold transition-all">Informações</TabsTrigger>
+            <TabsTrigger value="pedidos" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md px-4 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm font-bold transition-all">Pedidos</TabsTrigger>
+            <TabsTrigger value="agendamentos" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md px-4 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm font-bold transition-all">Agenda</TabsTrigger>
+            <TabsTrigger value="tema" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md px-4 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm font-bold transition-all">Personalizar</TabsTrigger>
+            <TabsTrigger value="notificacoes" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md px-4 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm font-bold transition-all">Alertas</TabsTrigger>
+            <TabsTrigger value="impressao" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md px-4 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm font-bold transition-all">Impressão</TabsTrigger>
+            <TabsTrigger value="painel" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md px-4 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm font-bold transition-all">Config</TabsTrigger>
           </TabsList>
         </div>
 

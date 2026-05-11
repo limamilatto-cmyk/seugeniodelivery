@@ -203,15 +203,17 @@ export default function ProdutosPage() {
   );
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-slate-800 flex items-center gap-2">
+      <div className="bg-white dark:bg-white/5 p-6 rounded-2xl border border-slate-200 dark:border-white/10 shadow-sm flex items-center justify-between gap-4 flex-wrap">
+        <div className="flex items-center gap-4">
+          <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 border border-primary/20 shadow-inner">
             <ShoppingBag className="h-6 w-6 text-primary" />
-            Editor de Produtos
-          </h1>
-          <p className="text-sm text-slate-500 mt-0.5">Escolha e configure seus produtos</p>
+          </div>
+          <div>
+            <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">Editor de Produtos</h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400">Escolha e configure seus produtos e categorias</p>
+          </div>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="bg-white border-slate-200 text-slate-600 hover:bg-slate-50 shadow-sm">
@@ -234,17 +236,17 @@ export default function ProdutosPage() {
         onImported={refetchData}
       />
 
-      <Tabs defaultValue="pizzas" className="w-full">
-        <TabsList className="w-full justify-start bg-slate-100/50 p-1 mb-6 overflow-x-auto overflow-y-hidden">
-          <TabsTrigger value="pizzas" className="flex items-center gap-2 flex-1 sm:flex-none py-2.5">
+      <Tabs defaultValue="pizzas" className="w-full space-y-6">
+        <TabsList className="inline-flex w-auto justify-start bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-1 rounded-xl shadow-sm overflow-x-auto overflow-y-hidden">
+          <TabsTrigger value="pizzas" className="flex items-center gap-2 px-6 py-2.5 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all">
             <Pizza className="h-4 w-4" />
             Pizza
           </TabsTrigger>
-          <TabsTrigger value="almoco" className="flex items-center gap-2 flex-1 sm:flex-none py-2.5">
+          <TabsTrigger value="almoco" className="flex items-center gap-2 px-6 py-2.5 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all">
             <Utensils className="h-4 w-4" />
             Almoço
           </TabsTrigger>
-          <TabsTrigger value="geral" className="flex items-center gap-2 flex-1 sm:flex-none py-2.5">
+          <TabsTrigger value="geral" className="flex items-center gap-2 px-6 py-2.5 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all">
             <LayoutGrid className="h-4 w-4" />
             Cardápio Geral
           </TabsTrigger>
@@ -274,8 +276,8 @@ export default function ProdutosPage() {
 
         <TabsContent value="geral" className="space-y-6 outline-none">
           {/* Toolbar: New category + search (only for general) */}
-          <div className="flex items-center gap-3 flex-wrap">
-            <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3 flex-wrap bg-white dark:bg-white/5 p-4 rounded-xl border border-slate-200 dark:border-white/10 shadow-sm">
+            <div className="flex items-center gap-2 bg-slate-50 dark:bg-white/5 p-1 rounded-lg border border-slate-200 dark:border-white/10">
               <Input
                 value={newCategoryName}
                 onChange={(e) => setNewCategoryName(e.target.value)}

@@ -395,18 +395,27 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
-          {!isMobile && (
+          <div className="flex items-center gap-1">
+            {!isMobile && (
+              <button
+                onClick={() => setSidebarPinned(!sidebarPinned)}
+                title={sidebarPinned ? "Recolher barra lateral" : "Manter barra lateral fixa"}
+                className={cn(
+                  "flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-800 hover:text-white",
+                  sidebarPinned && "bg-slate-800 text-primary"
+                )}
+              >
+                {sidebarPinned ? <Pin className="h-3.5 w-3.5 fill-primary" /> : <PinOff className="h-3.5 w-3.5" />}
+              </button>
+            )}
             <button
-              onClick={() => setSidebarPinned(!sidebarPinned)}
-              title={sidebarPinned ? "Recolher barra lateral" : "Manter barra lateral fixa"}
-              className={cn(
-                "flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-800 hover:text-white",
-                sidebarPinned && "bg-slate-800 text-primary"
-              )}
+              onClick={toggleSidebar}
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
+              title="Recolher Menu"
             >
-              {sidebarPinned ? <Pin className="h-3.5 w-3.5 fill-primary" /> : <PinOff className="h-3.5 w-3.5" />}
+              {state === "expanded" ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
             </button>
-          )}
+          </div>
         </div>
       </SidebarHeader>
 
