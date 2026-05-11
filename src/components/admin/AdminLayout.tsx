@@ -59,8 +59,6 @@ export function AdminLayout() {
   return (
     <SidebarProvider defaultOpen={true}>
       <div className="flex h-screen w-full overflow-hidden bg-background">
-        <AdminSidebar storeName={store?.name} />
-        
         <div className="flex flex-1 flex-col min-w-0 overflow-hidden">
           {isOverride && (
             <div className="flex items-center justify-between bg-primary px-4 py-2 text-primary-foreground shrink-0">
@@ -161,6 +159,7 @@ export function AdminLayout() {
             </div>
           </main>
         </div>
+        <AdminSidebar storeName={store?.name} />
       </div>
       <WhatsAppFab />
     </SidebarProvider>
