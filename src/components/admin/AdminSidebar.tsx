@@ -181,14 +181,14 @@ interface RowProps {
 function NavRow({ item, isPinned, onTogglePin, badge, compact }: RowProps) {
   return (
     <div className="group/row relative flex items-center">
-      <NavLink
-        to={item.url}
-        end={item.url === "/admin"}
-        className={cn(
-          "group flex flex-1 items-center gap-3 rounded-lg px-3 text-sm font-medium text-slate-300 transition-all hover:bg-white/5 hover:text-white",
-          compact ? "py-2" : "py-2.5"
-        )}
-         activeClassName="bg-primary/15 text-white ring-1 ring-inset ring-primary/30"
+       <NavLink
+         to={item.url}
+         end={item.url === "/admin"}
+         className={cn(
+           "group flex flex-1 items-center gap-3 rounded-lg px-3 text-sm font-medium text-slate-300 dark:text-slate-300 light:text-slate-600 transition-all hover:bg-white/5 dark:hover:bg-white/5 light:hover:bg-slate-200/50 hover:text-white dark:hover:text-white light:hover:text-slate-900",
+           compact ? "py-2" : "py-2.5"
+         )}
+          activeClassName="bg-primary/15 dark:bg-primary/15 light:bg-primary/10 text-white dark:text-white light:text-primary ring-1 ring-inset ring-primary/30"
          aria-label={item.title}
          title={item.title}
        >
@@ -341,9 +341,9 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
 
   const pinnedNavItems = pinnedItems.map((url) => ITEM_BY_URL[url]).filter(Boolean) as NavItem[];
 
-  return (
-    <Sidebar className="border-r-0 bg-slate-900 [&>div]:bg-slate-900">
-      <SidebarHeader className="border-b border-slate-800 px-4 py-4">
+   return (
+     <Sidebar className="border-r-0 bg-slate-900 dark:bg-slate-900 light:bg-slate-50 [&>div]:bg-slate-900 dark:[&>div]:bg-slate-900 light:[&>div]:bg-slate-50 transition-colors duration-300">
+       <SidebarHeader className="border-b border-slate-800 dark:border-slate-800 light:border-slate-200 px-4 py-4">
         <div className="flex items-center justify-between gap-2">
           <TooltipProvider>
             <Tooltip>
@@ -384,7 +384,7 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
         </div>
       </SidebarHeader>
 
-      <SidebarContent className="scrollbar-hide bg-slate-900 px-3 py-4">
+       <SidebarContent className="scrollbar-hide bg-slate-900 dark:bg-slate-900 light:bg-slate-50 px-3 py-4">
         {/* Favoritos / Pinados */}
         <div className="mb-2">
           <div className="mb-2 flex items-center gap-1.5 px-3">
@@ -458,7 +458,7 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
         )}
       </SidebarContent>
 
-      <SidebarFooter className="border-t border-slate-800 bg-slate-900 p-4">
+       <SidebarFooter className="border-t border-slate-800 dark:border-slate-800 light:border-slate-200 bg-slate-900 dark:bg-slate-900 light:bg-slate-50 p-4">
         <div className="flex items-center gap-3">
           {!footerLogoError ? (
             <img 
@@ -472,10 +472,10 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
               <span className="text-[10px] font-bold text-primary">SG</span>
             </div>
           )}
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-bold text-white uppercase tracking-wider">{storeName || "DeliveryApp"}</p>
-            <p className="text-[10px] text-slate-500 font-medium">Gestão Seu Gênio</p>
-          </div>
+           <div className="min-w-0 flex-1">
+             <p className="truncate text-xs font-bold text-white dark:text-white light:text-slate-900 uppercase tracking-wider">{storeName || "DeliveryApp"}</p>
+             <p className="text-[10px] text-slate-500 font-medium">Gestão Seu Gênio</p>
+           </div>
         </div>
       </SidebarFooter>
     </Sidebar>

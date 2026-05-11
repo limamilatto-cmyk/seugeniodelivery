@@ -56,9 +56,9 @@ export function AdminLayout() {
     return <Navigate to="/criar-loja" replace />;
   }
 
-  return (
-    <SidebarProvider>
-      <div className="flex min-h-screen w-full">
+   return (
+     <SidebarProvider>
+       <div className="flex min-h-screen w-full bg-background transition-colors duration-300">
         <AdminSidebar storeName={store?.name} />
         <main className="flex-1 overflow-auto">
           {isOverride && (
