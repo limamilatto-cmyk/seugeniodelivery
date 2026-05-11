@@ -566,7 +566,7 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
                 </Button>
               </div>
                 </div>
-              ))}
+              )}
             </div>
           </div>
           }
