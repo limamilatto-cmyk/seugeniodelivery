@@ -367,7 +367,7 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
    return (
      <Sidebar 
        collapsible="icon"
-       className="border-r-0 bg-slate-900 dark:bg-slate-900 light:bg-slate-50 [&>div]:bg-slate-900 dark:[&>div]:bg-slate-900 light:[&>div]:bg-slate-50 transition-colors duration-300"
+        className="border-r-0 bg-slate-50 dark:bg-slate-900 transition-colors duration-300"
      >
        <SidebarHeader className="px-4 py-4">
         <div className="flex items-center justify-between gap-2">
@@ -419,7 +419,7 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
         </div>
       </SidebarHeader>
 
-       <SidebarContent className="scrollbar-hide bg-slate-900 dark:bg-slate-900 light:bg-slate-50 px-3 py-4">
+       <SidebarContent className="scrollbar-hide bg-slate-50 dark:bg-slate-900 px-3 py-4">
         {/* Favoritos / Pinados */}
         <div className="mb-2">
           <div className="mb-2 flex items-center gap-1.5 px-3">
