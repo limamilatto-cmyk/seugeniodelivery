@@ -101,13 +101,11 @@ export function AdminLayout() {
                   </span>
                 </button>
               )}
-               {store && (
-                 <div className="hidden items-center gap-2 text-[13px] font-medium text-slate-400 dark:text-slate-400 light:text-slate-500 md:flex">
-                   <span className="h-4 w-[1px] bg-slate-800 dark:bg-slate-800 light:bg-slate-200" />
-                   <span className="opacity-60">seugenio.com/</span>
-                   <span className="text-slate-200 dark:text-slate-200 light:text-slate-900">{store.slug}</span>
-                 </div>
-               )}
+               <div className="hidden items-center gap-2 text-[13px] font-medium text-slate-400 dark:text-slate-400 light:text-slate-500 md:flex">
+                 <span className="h-4 w-[1px] bg-slate-800 dark:bg-slate-800 light:bg-slate-200" />
+                 <span className="opacity-60">seugenio.com/</span>
+                 <span className="text-slate-200 dark:text-slate-200 light:text-slate-900">{store?.slug || "carregando..."}</span>
+               </div>
             </div>
             <div className="ml-auto flex items-center gap-2 sm:gap-6">
               <div className="hidden items-center gap-2 sm:gap-4 lg:flex">
