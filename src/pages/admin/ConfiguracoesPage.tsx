@@ -31,6 +31,7 @@ interface StoreForm {
 export default function ConfiguracoesPage() {
   const { store } = useOutletContext<{ store: CurrentStore }>();
   const { toast } = useToast();
+   const { theme, setTheme } = useTheme();
 
   const [form, setForm] = useState<StoreForm>({
     name: store?.name || "",
