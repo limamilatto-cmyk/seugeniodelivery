@@ -276,8 +276,8 @@ export default function ProdutosPage() {
 
         <TabsContent value="geral" className="space-y-6 outline-none">
           {/* Toolbar: New category + search (only for general) */}
-          <div className="flex items-center gap-3 flex-wrap">
-            <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3 flex-wrap bg-white dark:bg-white/5 p-4 rounded-xl border border-slate-200 dark:border-white/10 shadow-sm">
+            <div className="flex items-center gap-2 bg-slate-50 dark:bg-white/5 p-1 rounded-lg border border-slate-200 dark:border-white/10">
               <Input
                 value={newCategoryName}
                 onChange={(e) => setNewCategoryName(e.target.value)}
