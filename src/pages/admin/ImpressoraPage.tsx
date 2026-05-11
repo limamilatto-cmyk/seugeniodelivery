@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Printer, RefreshCw, Unplug, Loader2, Settings, Monitor, CheckCircle2, Pencil, Plus, ChevronDown, Trash2, Cpu, Signal, Wifi, Info, History, Clock, Utensils, Beer, Layout, HelpCircle, Bike, UtensilsCrossed, ShoppingBag, TestTube } from "lucide-react";
+import { Printer, RefreshCw, Loader2, Settings, Monitor, CheckCircle2, Plus, ChevronDown, Trash2, Signal, Info, Utensils, Beer, Layout, TestTube, Search, Cpu, Wifi } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
@@ -44,6 +44,11 @@ export default function ImpressoraPage() {
   const [printerRole, setPrinterRole] = useState<'all' | 'kitchen' | 'bar'>('all');
   const [addingPrinter, setAddingPrinter] = useState(false);
   const [selectedDevice, setSelectedDevice] = useState("");
+  const [printWhen, setPrintWhen] = useState<string>(() => localStorage.getItem("printer_when") || "on_receive");
+
+  useEffect(() => {
+    localStorage.setItem("printer_when", printWhen);
+  }, [printWhen]);
 
   // Sincronizar o estado local com o printer hook
   useEffect(() => {
@@ -52,13 +57,14 @@ export default function ImpressoraPage() {
     }
   }, [store?.printer_paper_width]);
 
-  const handleAddPrinter = async () => {
-    if (!selectedDevice) return;
-    
+  const handleAddPrinter = async (deviceName?: string) => {
+    const name = deviceName || selectedDevice;
+    if (!name) return;
+
     const { error } = await supabase.from('store_printers').insert({
       store_id: store.id,
-      name: selectedDevice,
-      device_name: selectedDevice,
+      name,
+      device_name: name,
       role: printerRole,
       paper_width: cfg.paperWidth
     });
@@ -66,11 +72,19 @@ export default function ImpressoraPage() {
     if (error) {
       toast({ title: "Erro ao adicionar impressora", description: error.message, variant: "destructive" });
     } else {
-      toast({ title: "Impressora adicionada!" });
+      // Conecta automaticamente se for Electron
+      if (printer.isElectron) {
+        try { await printer.connectElectronPrinter(name); } catch {}
+      }
+      // Liga impressão automática
+      if (!printer.autoPrint) {
+        try { await printer.toggleAutoPrint(true); } catch {}
+      }
+      toast({ title: "Impressora adicionada!", description: "Impressão automática ativada." });
       setAddingPrinter(false);
-      // refresh done via useEffect in hook
+      setSelectedDevice("");
     }
-   };
+  };
   useEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -165,9 +179,27 @@ export default function ImpressoraPage() {
             </div>
             <Switch 
               checked={printer.autoPrint} 
-              onCheckedChange={printer.toggleAutoPrint} 
+              onCheckedChange={(v) => printer.toggleAutoPrint(v)} 
             />
           </div>
+          {printer.autoPrint && (
+            <div className="flex items-center justify-between p-4 pl-12 bg-muted/10">
+              <div>
+                <p className="font-semibold text-sm">Quando imprimir os pedidos</p>
+                <p className="text-xs text-muted-foreground">Defina em qual momento o pedido deve ser impresso.</p>
+              </div>
+              <Select value={printWhen} onValueChange={setPrintWhen}>
+                <SelectTrigger className="w-[240px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="on_receive">No recebimento do pedido</SelectItem>
+                  <SelectItem value="on_approve">Após aprovação</SelectItem>
+                  <SelectItem value="on_ready">Quando estiver pronto</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
           <div className="p-4 bg-muted/20">
             <Button 
               variant="outline" 
@@ -189,12 +221,25 @@ export default function ImpressoraPage() {
        <div className="grid gap-6">
          <Card className="border-primary/20 bg-muted/30">
            <CardHeader>
-             <div className="flex items-center gap-2">
-               <Layout className="h-5 w-5 text-primary" />
-               <div>
-                 <CardTitle className="text-base font-display">Impressoras Configuradas</CardTitle>
-                 <p className="text-xs text-muted-foreground mt-0.5">Roteamento por setor (Cozinha/Bar)</p>
+             <div className="flex items-center justify-between gap-2">
+               <div className="flex items-center gap-2">
+                 <Printer className="h-5 w-5 text-primary" />
+                 <div>
+                   <CardTitle className="text-base font-display">Suas Impressoras</CardTitle>
+                   <p className="text-xs text-muted-foreground mt-0.5">Gerencie as impressoras vinculadas ao sistema</p>
+                 </div>
                </div>
+               <Button
+                 size="sm"
+                 className="gap-2"
+                 onClick={async () => {
+                   if (printer.isElectron) await printer.refreshPrinters();
+                   setAddingPrinter(true);
+                 }}
+               >
+                 <Plus className="h-4 w-4" />
+                 Adicionar Impressora
+               </Button>
              </div>
            </CardHeader>
            <CardContent className="p-0">
@@ -406,6 +451,143 @@ export default function ImpressoraPage() {
           </CardContent>
         </Card>
       </div>
+
+      <Dialog open={addingPrinter} onOpenChange={setAddingPrinter}>
+        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Plus className="h-5 w-5 text-primary" />
+              Adicionar Impressora
+            </DialogTitle>
+            <p className="text-xs text-muted-foreground mt-1">
+              Selecione uma impressora conectada ao seu computador. Recomendamos impressoras térmicas (ESC/POS) para melhor performance.
+            </p>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-1.5">
+                <Label className="text-xs">Setor</Label>
+                <Select value={printerRole} onValueChange={(v: any) => setPrinterRole(v)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Geral (Tudo)</SelectItem>
+                    <SelectItem value="kitchen">Cozinha</SelectItem>
+                    <SelectItem value="bar">Bar / Bebidas</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid gap-1.5">
+                <Label className="text-xs">Largura do Papel</Label>
+                <Select value={cfg.paperWidth} onValueChange={(v) => setCfg({ ...cfg, paperWidth: v })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="58">58mm</SelectItem>
+                    <SelectItem value="80">80mm</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between">
+              <Label className="text-xs uppercase tracking-wide text-muted-foreground">
+                Impressoras detectadas no computador
+              </Label>
+              {printer.isElectron && (
+                <Button variant="ghost" size="sm" onClick={() => printer.refreshPrinters()} className="h-7 gap-1.5 text-xs">
+                  <RefreshCw className="h-3 w-3" /> Atualizar
+                </Button>
+              )}
+            </div>
+
+            <div className="border rounded-lg divide-y max-h-[320px] overflow-y-auto">
+              {printer.isElectron ? (
+                printer.loadingElectron ? (
+                  <div className="p-6 text-center">
+                    <Loader2 className="h-6 w-6 animate-spin mx-auto text-primary/60 mb-2" />
+                    <p className="text-xs text-muted-foreground">Buscando impressoras...</p>
+                  </div>
+                ) : printer.electronPrinters.length === 0 ? (
+                  <div className="p-6 text-center">
+                    <Printer className="h-8 w-8 mx-auto text-muted-foreground/30 mb-2" />
+                    <p className="text-sm text-muted-foreground">Nenhuma impressora encontrada no Windows.</p>
+                    <p className="text-xs text-muted-foreground mt-1">Verifique se está instalada e ligada.</p>
+                  </div>
+                ) : (
+                  printer.electronPrinters.map((p) => {
+                    const nameLower = p.name.toLowerCase();
+                    const isThermal = /thermal|term|pos|escpos|tm-|mp-|i9|elgin|bematech|epson tm|generic.*text/i.test(nameLower);
+                    return (
+                      <button
+                        key={p.name}
+                        onClick={() => handleAddPrinter(p.name)}
+                        className="w-full flex items-center justify-between p-3 hover:bg-primary/5 transition-colors text-left"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className={`h-10 w-10 rounded-lg flex items-center justify-center ${isThermal ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>
+                            <Printer className="h-5 w-5" />
+                          </div>
+                          <div>
+                            <p className="text-sm font-semibold flex items-center gap-2">
+                              {p.name}
+                              {isThermal && (
+                                <span className="text-[9px] font-bold bg-primary/15 text-primary px-1.5 py-0.5 rounded-full uppercase">
+                                  Térmica
+                                </span>
+                              )}
+                              {p.isDefault && (
+                                <span className="text-[9px] bg-muted px-1.5 py-0.5 rounded-full uppercase">Padrão</span>
+                              )}
+                            </p>
+                            <p className="text-[10px] text-muted-foreground flex items-center gap-1">
+                              <Signal className="h-2.5 w-2.5" />
+                              {p.status === 0 ? 'Online' : 'Offline'} • Windows Driver
+                            </p>
+                          </div>
+                        </div>
+                        <Plus className="h-4 w-4 text-primary" />
+                      </button>
+                    );
+                  })
+                )
+              ) : (
+                <div className="p-6 text-center space-y-3">
+                  <Wifi className="h-8 w-8 mx-auto text-muted-foreground/30" />
+                  <div>
+                    <p className="text-sm font-medium">Conecte via USB pelo navegador</p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Para listar todas as impressoras do PC automaticamente, use o aplicativo Desktop (.exe).
+                    </p>
+                  </div>
+                  <Button
+                    size="sm"
+                    onClick={async () => {
+                      await printer.connect();
+                      setAddingPrinter(false);
+                    }}
+                    disabled={printer.connecting}
+                    className="gap-2"
+                  >
+                    {printer.connecting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+                    Conectar Impressora USB
+                  </Button>
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-lg bg-primary/5 border border-primary/10 p-3 flex gap-2">
+              <Info className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+              <p className="text-xs text-muted-foreground">
+                Ao selecionar uma impressora, a <strong>impressão automática</strong> será ativada e os pedidos serão impressos no momento configurado.
+              </p>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAddingPrinter(false)}>Cancelar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
         <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
