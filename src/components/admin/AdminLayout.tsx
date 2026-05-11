@@ -1,8 +1,6 @@
- import { Navigate, Outlet, Link, useNavigate } from "react-router-dom";
+import { Navigate, Outlet, Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { WhatsAppFab } from "@/components/WhatsAppFab";
-
-console.log("AdminLayout rendering");
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AdminSidebar } from "./AdminSidebar";
 import { PrinterStatus } from "./PrinterStatus";
