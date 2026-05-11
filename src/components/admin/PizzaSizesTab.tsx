@@ -412,7 +412,15 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
               Nenhum tamanho cadastrado. Adicione tamanhos como Média, Família, Maracanã.
             </p> :
 
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between px-2 mb-2">
+              <h3 className="text-sm font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                <LayoutGrid className="h-4 w-4 text-primary" />
+                Tamanhos Cadastrados
+              </h3>
+              <p className="text-[10px] text-slate-400 font-medium uppercase tracking-wider">Clique no nome para editar</p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
               {sizes.map((size, sizeIndex) =>
             <div
               key={size.id}
