@@ -117,8 +117,8 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
         });
         setSizeCatFlavorsMap(scfMap);
 
-          if (sizesData && sizesData.length > 0) {
-            // Fetch prices for ALL pizza products (to support cross-category mixing)
+        if (sizesData && sizesData.length > 0) {
+          // Fetch prices for ALL pizza products (to support cross-category mixing)
           const { data: pricesData } = await supabase
             .from("store_product_prices")
             .select("product_id, size_id, price")
@@ -154,16 +154,6 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
             const catId = product.category_id;
             const catMax = catId ? scfMap.get(`${initialSize.id}__${catId}`) : undefined;
             const mf = catMax ?? (initialSize as any).defaultMaxFlavors ?? 1;
-            setMaxFlavors(mf);
-            setFlavorMode(1);
-          }
-        }
-      }
-
-      // Fetch category-level addons (bordas) for pizza categories
-            const catId = product.category_id;
-            const catMax = catId ? scfMap.get(`${mappedSizes[0].id}__${catId}`) : undefined;
-            const mf = catMax ?? (mappedSizes[0] as any).defaultMaxFlavors ?? 1;
             setMaxFlavors(mf);
             setFlavorMode(1);
           }
