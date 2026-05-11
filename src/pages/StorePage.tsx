@@ -236,7 +236,7 @@ export default function StorePage() {
         description: p.description,
         price: p.price,
         emoji: p.emoji || "🍽️",
-        image_url: p.image_url,
+        image_url: p.image_url || null,
         category_name: p.category_id ? categoryMap.get(p.category_id) || null : null,
         category_id: p.category_id,
         allow_half: p.category_id ? halfCatIds.has(p.category_id) : false,
