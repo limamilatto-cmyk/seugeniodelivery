@@ -71,6 +71,7 @@ interface PizzaSize {
   id: string;
   name: string;
   price: number;
+  sort_order?: number;
 }
 interface CartItem {
   cartKey: string;
