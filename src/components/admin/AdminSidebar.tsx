@@ -472,10 +472,10 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
               <span className="text-[10px] font-bold text-primary">SG</span>
             </div>
           )}
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-bold text-white uppercase tracking-wider">{storeName || "DeliveryApp"}</p>
-            <p className="text-[10px] text-slate-500 font-medium">Gestão Seu Gênio</p>
-          </div>
+           <div className="min-w-0 flex-1">
+             <p className="truncate text-xs font-bold text-white dark:text-white light:text-slate-900 uppercase tracking-wider">{storeName || "DeliveryApp"}</p>
+             <p className="text-[10px] text-slate-500 font-medium">Gestão Seu Gênio</p>
+           </div>
         </div>
       </SidebarFooter>
     </Sidebar>
