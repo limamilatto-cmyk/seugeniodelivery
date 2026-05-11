@@ -89,7 +89,6 @@ const ALL_ITEMS: NavItem[] = [
   { title: "Taxas de Entrega", url: "/admin/taxas", icon: Truck, color: "text-sky-400" },
   { title: "Motoboys", url: "/admin/motoboys", icon: Bike, color: "text-lime-400" },
   { title: "Cupons", url: "/admin/cupons", icon: Ticket, color: "text-yellow-400" },
-  { title: "Fidelidade", url: "/admin/fidelidade", icon: Heart, color: "text-rose-400" },
   { title: "Marketing", url: "/admin/marketing", icon: Megaphone, color: "text-fuchsia-400" },
   { title: "Relatórios", url: "/admin/relatorios", icon: BarChart3, color: "text-teal-400" },
   { title: "Integrações", url: "/admin/integracoes", icon: Plug, color: "text-slate-400" },
@@ -119,16 +118,10 @@ const GROUPS: NavGroup[] = [
     items: [ITEM_BY_URL["/admin/taxas"], ITEM_BY_URL["/admin/motoboys"]],
   },
   {
-    title: "Fidelidade",
-    icon: Heart,
-    color: "text-rose-400",
-    items: [ITEM_BY_URL["/admin/cupons"], ITEM_BY_URL["/admin/fidelidade"]],
-  },
-  {
     title: "Venda+",
     icon: ShoppingCart,
     color: "text-orange-400",
-    items: [ITEM_BY_URL["/admin/marketing"], ITEM_BY_URL["/admin/relatorios"]],
+    items: [ITEM_BY_URL["/admin/cupons"], ITEM_BY_URL["/admin/marketing"], ITEM_BY_URL["/admin/relatorios"]],
   },
   {
     title: "Sistema",
