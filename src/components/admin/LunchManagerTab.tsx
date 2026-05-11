@@ -413,6 +413,7 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
                   </Button>
                 </div>
               </div>
+            </div>
           ))}
           {products.length === 0 && (
             <div className="col-span-full py-8 text-center border-2 border-dashed border-slate-200 rounded-xl text-slate-400 text-sm italic">
