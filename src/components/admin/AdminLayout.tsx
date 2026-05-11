@@ -80,8 +80,8 @@ export function AdminLayout() {
               </Button>
             </div>
           )}
-          <header className="sticky top-0 z-20 flex h-16 items-center gap-2 sm:gap-4 border-b border-border/40 bg-background/60 px-4 sm:px-8 backdrop-blur-xl transition-all duration-300">
-            <SidebarTrigger />
+           <header className="sticky top-0 z-20 flex h-16 items-center gap-2 sm:gap-4 border-b border-slate-800 dark:border-slate-800 light:border-slate-200 bg-slate-900 dark:bg-slate-900 light:bg-slate-50 px-4 sm:px-8 transition-all duration-300">
+             <SidebarTrigger className="text-slate-400 hover:text-white dark:text-slate-400 dark:hover:text-white light:text-slate-500 light:hover:text-slate-900" />
             <div className="flex items-center gap-2 sm:gap-4">
               {pendingCalls.length > 0 && (
                 <button
@@ -100,13 +100,13 @@ export function AdminLayout() {
                   </span>
                 </button>
               )}
-              {store && (
-                <div className="hidden items-center gap-2 text-[13px] font-medium text-muted-foreground md:flex">
-                  <span className="h-4 w-[1px] bg-border" />
-                  <span className="opacity-60">seugenio.com/</span>
-                  <span className="text-foreground">{store.slug}</span>
-                </div>
-              )}
+               {store && (
+                 <div className="hidden items-center gap-2 text-[13px] font-medium text-slate-400 dark:text-slate-400 light:text-slate-500 md:flex">
+                   <span className="h-4 w-[1px] bg-slate-800 dark:bg-slate-800 light:bg-slate-200" />
+                   <span className="opacity-60">seugenio.com/</span>
+                   <span className="text-slate-200 dark:text-slate-200 light:text-slate-900">{store.slug}</span>
+                 </div>
+               )}
             </div>
             <div className="ml-auto flex items-center gap-2 sm:gap-6">
               <div className="hidden items-center gap-2 sm:gap-4 lg:flex">
