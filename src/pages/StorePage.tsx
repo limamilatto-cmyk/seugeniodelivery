@@ -399,9 +399,14 @@ export default function StorePage() {
 
         {/* Search */}
         <div className="mx-auto max-w-5xl px-4 pt-4">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input placeholder="Buscar no cardápio..." className="h-10 rounded-xl border-muted bg-muted/50 pl-10 text-sm" value={search} onChange={e => setSearch(e.target.value)} />
+          <div className="relative group">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors" />
+            <Input 
+              placeholder="Buscar no cardápio..." 
+              className="h-11 rounded-xl border-slate-200 bg-gradient-to-b from-white to-slate-50/50 pl-10 text-sm shadow-sm transition-all focus-visible:bg-white focus-visible:ring-1 focus-visible:ring-primary/20" 
+              value={search} 
+              onChange={e => setSearch(e.target.value)} 
+            />
           </div>
         </div>
 

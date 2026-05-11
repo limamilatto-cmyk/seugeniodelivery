@@ -102,26 +102,26 @@ export function StoreHero({
 
           {/* Quick action buttons */}
           <div className="mt-4 flex items-center gap-6">
-            <button className="flex flex-col items-center gap-1 text-muted-foreground hover:text-foreground transition-colors">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted">
+            <button className="flex flex-col items-center gap-1 text-muted-foreground hover:text-foreground transition-colors group">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-b from-white to-slate-100 group-hover:to-white border border-slate-200/50 shadow-sm transition-all">
                 <CreditCard className="h-4 w-4" />
               </div>
               <span className="text-[11px]">Pagamentos</span>
             </button>
             <button
               onClick={() => setShowPanel(showPanel === "hours" ? null : "hours")}
-              className="flex flex-col items-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
+              className="flex flex-col items-center gap-1 text-muted-foreground hover:text-foreground transition-colors group"
             >
-              <div className={`flex h-10 w-10 items-center justify-center rounded-full ${showPanel === "hours" ? "bg-primary/10 text-primary" : "bg-muted"}`}>
+              <div className={`flex h-10 w-10 items-center justify-center rounded-full transition-all border border-slate-200/50 shadow-sm ${showPanel === "hours" ? "bg-primary/10 text-primary border-primary/20" : "bg-gradient-to-b from-white to-slate-100 group-hover:to-white"}`}>
                 <Clock className="h-4 w-4" />
               </div>
               <span className="text-[11px]">Horários</span>
             </button>
             <button
               onClick={() => setShowPanel(showPanel === "info" ? null : "info")}
-              className="flex flex-col items-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
+              className="flex flex-col items-center gap-1 text-muted-foreground hover:text-foreground transition-colors group"
             >
-              <div className={`flex h-10 w-10 items-center justify-center rounded-full ${showPanel === "info" ? "bg-primary/10 text-primary" : "bg-muted"}`}>
+              <div className={`flex h-10 w-10 items-center justify-center rounded-full transition-all border border-slate-200/50 shadow-sm ${showPanel === "info" ? "bg-primary/10 text-primary border-primary/20" : "bg-gradient-to-b from-white to-slate-100 group-hover:to-white"}`}>
                 <Info className="h-4 w-4" />
               </div>
               <span className="text-[11px]">Informações</span>

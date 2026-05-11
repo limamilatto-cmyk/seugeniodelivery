@@ -94,7 +94,7 @@ export function StoreProductCard({ product, onAdd, disabled, layout = "grid", me
         style={fontFamily ? { fontFamily } : undefined}
         className={`group flex w-full items-center gap-4 ${borderClass} border bg-white p-4 text-left transition-all ${disabled ? "opacity-60 cursor-not-allowed" : "hover:shadow-md"}`}
       >
-        <div className={`relative flex h-16 w-16 shrink-0 items-center justify-center ${borderClass} bg-muted`}>
+        <div className={`relative flex h-16 w-16 shrink-0 items-center justify-center ${borderClass} bg-gradient-to-b from-white to-slate-50 border border-slate-100`}>
           {product.image_url ? (
             <img src={product.image_url} alt={product.name} className={`h-full w-full ${borderClass} object-cover`} />
           ) : (
@@ -123,7 +123,7 @@ export function StoreProductCard({ product, onAdd, disabled, layout = "grid", me
       style={fontFamily ? { fontFamily } : undefined}
       className={`group flex w-full items-center gap-3 ${borderClass} border bg-white p-3 text-left transition-all sm:p-4 ${disabled ? "opacity-60 cursor-not-allowed" : "hover:shadow-md"}`}
     >
-      <div className={`relative flex h-20 w-20 shrink-0 items-center justify-center ${borderClass} bg-muted sm:h-24 sm:w-24`}>
+      <div className={`relative flex h-20 w-20 shrink-0 items-center justify-center ${borderClass} bg-gradient-to-b from-white to-slate-50 border border-slate-100 sm:h-24 sm:w-24`}>
         {product.image_url ? (
           <img src={product.image_url} alt={product.name} className={`h-full w-full ${borderClass} object-cover`} />
         ) : (
