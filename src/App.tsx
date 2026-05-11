@@ -80,24 +80,7 @@ const queryClient = new QueryClient();
                 </Route>
 
                 {/* Admin Panel (protected) - Support both /admin and /:slug/editar */}
-                <Route
-                  path="/admin"
-                  element={
-                    <ProtectedRoute>
-                      <AdminLayout />
-                    </ProtectedRoute>
-                  }
-                >
-                </Route>
-
-                <Route
-                  path="/:slug/editar"
-                  element={
-                    <ProtectedRoute>
-                      <AdminLayout />
-                    </ProtectedRoute>
-                  }
-                >
+                <Route path="/admin" element={<ProtectedRoute><AdminLayout /></ProtectedRoute>}>
                   <Route index element={<DashboardPage />} />
                   <Route path="pdv" element={<PDVPage />} />
                   <Route path="pedidos" element={<PedidosPage />} />
@@ -118,6 +101,9 @@ const queryClient = new QueryClient();
                   <Route path="integracoes" element={<IntegracoesPage />} />
                   <Route path="impressora" element={<ImpressoraPage />} />
                   <Route path="configuracoes" element={<ConfiguracoesPage />} />
+                </Route>
+
+                <Route path="/:slug/editar" element={<ProtectedRoute><AdminLayout /></ProtectedRoute>}>
                   <Route index element={<DashboardPage />} />
                   <Route path="pdv" element={<PDVPage />} />
                   <Route path="pedidos" element={<PedidosPage />} />
