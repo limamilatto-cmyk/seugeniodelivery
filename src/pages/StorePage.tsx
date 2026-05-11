@@ -391,21 +391,22 @@ export default function StorePage() {
       {/* Hero Banner */}
       <StoreHero name={storeData?.name || "Loja"} description={storeData?.description} address={storeData?.address} estimatedPrepTime={storeData?.estimated_prep_time} logoUrl={storeData?.logo_url} bannerUrl={storeData?.banner_url} openingHours={storeData?.opening_hours} deliveryActive={storeData?.delivery_active} pickupActive={storeData?.pickup_active} isStoreActive={storeData?.is_active ?? true} phone={storeData?.phone} />
 
-      {/* Categories */}
-      <div className="mt-4">
-        <StoreCategories categories={categories} selectedCategory={selectedCategory} onSelect={setSelectedCategory} />
-      </div>
-
-      {/* Search */}
-      <div className="mx-auto max-w-5xl px-4 pt-4">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="Buscar no cardápio..." className="h-10 rounded-xl border-muted bg-muted/50 pl-10 text-sm" value={search} onChange={e => setSearch(e.target.value)} />
+      <div className="bg-white min-h-screen">
+        {/* Categories */}
+        <div className="mt-0">
+          <StoreCategories categories={categories} selectedCategory={selectedCategory} onSelect={setSelectedCategory} />
         </div>
-      </div>
 
-      {/* Products */}
-      <div className="mx-auto max-w-5xl px-4 pt-4">
+        {/* Search */}
+        <div className="mx-auto max-w-5xl px-4 pt-4">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input placeholder="Buscar no cardápio..." className="h-10 rounded-xl border-muted bg-muted/50 pl-10 text-sm" value={search} onChange={e => setSearch(e.target.value)} />
+          </div>
+        </div>
+
+        {/* Products */}
+        <div className="mx-auto max-w-5xl px-4 pt-4">
         {/* Pizza category cards in "Todos" view */}
         {selectedCategory === "Todos" && pizzaCategoryNames.size > 0 && (
           <div className="grid gap-3 sm:grid-cols-2 mb-4">
@@ -612,5 +613,6 @@ export default function StorePage() {
           )}
         </div>
       )}
+      </div>
     </div>;
 }

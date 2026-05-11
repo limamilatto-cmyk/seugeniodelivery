@@ -20,7 +20,7 @@ import { Button } from "@/components/ui/button";
     ];
  
    return (
-     <div className="sticky top-[57px] z-10 border-b bg-background/95 backdrop-blur-sm">
+      <div className="sticky top-[57px] z-10 border-b bg-white backdrop-blur-sm">
        <div className="mx-auto max-w-5xl px-4">
          <div className="flex gap-1 overflow-x-auto py-3 scrollbar-hide">
            {allCategories.map((cat) => (
