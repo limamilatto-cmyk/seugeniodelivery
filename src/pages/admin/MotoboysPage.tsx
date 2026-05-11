@@ -124,18 +124,20 @@ export default function MotoboysPage() {
 
   const totalDeliveries = profileOrders.length;
   const totalRevenue = profileOrders.reduce((sum, o) => sum + Number(o.delivery_fee || 0), 0);
+  const totalOrderValue = profileOrders.reduce((sum, o) => sum + Number(o.total || 0), 0);
 
   const breakdown = (() => {
-    const map = new Map<string, { name: string; fee: number; quantity: number; total: number }>();
+    const map = new Map<string, { name: string; fee: number; quantity: number; totalFee: number; totalOrders: number }>();
     for (const order of profileOrders) {
       const addr = (order.customer_address || "").toLowerCase();
       let matched = zones.find((z) => addr.includes(z.name.toLowerCase()));
       const key = matched?.id ?? "outros";
       const name = matched?.name ?? "Sem zona";
       const fee = matched?.fee ?? 0;
-      const prev = map.get(key) ?? { name, fee, quantity: 0, total: 0 };
+      const prev = map.get(key) ?? { name, fee, quantity: 0, totalFee: 0, totalOrders: 0 };
       prev.quantity += 1;
-      prev.total += Number(order.delivery_fee || 0);
+      prev.totalFee += Number(order.delivery_fee || 0);
+      prev.totalOrders += Number(order.total || 0);
       map.set(key, prev);
     }
     return Array.from(map.values()).sort((a, b) => b.quantity - a.quantity);
@@ -148,7 +150,7 @@ export default function MotoboysPage() {
     const rows = breakdown
       .map(
         (b) =>
-          `<tr><td>${b.name}</td><td style="text-align:center">${b.quantity}</td><td style="text-align:right">R$ ${b.fee.toFixed(2)}</td><td style="text-align:right">R$ ${b.total.toFixed(2)}</td></tr>`
+          `<tr><td>${b.name}</td><td style="text-align:center">${b.quantity}</td><td style="text-align:right">R$ ${b.totalFee.toFixed(2)}</td><td style="text-align:right">R$ ${b.totalOrders.toFixed(2)}</td></tr>`
       )
       .join("");
     w.document.write(`
@@ -157,9 +159,12 @@ export default function MotoboysPage() {
       </head><body>
       <h1>${profileMotoboy.name}</h1>
       <p>Período: ${formatBR(period.start)} → ${formatBR(period.end)}</p>
-      <p><strong>Total de Entregas:</strong> ${totalDeliveries}<br/>
-         <strong>Total Faturado:</strong> R$ ${totalRevenue.toFixed(2)}</p>
-      <table><thead><tr><th>Bairro</th><th style="text-align:center">Qtd</th><th style="text-align:right">Taxa</th><th style="text-align:right">Total</th></tr></thead>
+      <div style="margin-bottom: 20px;">
+        <strong>Total de Entregas:</strong> ${totalDeliveries}<br/>
+        <strong>Total Taxas:</strong> R$ ${totalRevenue.toFixed(2)}<br/>
+        <strong>Total Pedidos:</strong> R$ ${totalOrderValue.toFixed(2)}
+      </div>
+      <table><thead><tr><th>Bairro</th><th style="text-align:center">Qtd</th><th style="text-align:right">Taxas</th><th style="text-align:right">Total Pedidos</th></tr></thead>
       <tbody>${rows || '<tr><td colspan="4" style="text-align:center;color:#888">Sem entregas no período</td></tr>'}</tbody></table>
       </body></html>
     `);
@@ -463,15 +468,21 @@ export default function MotoboysPage() {
               </div>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-3">
               <div className="rounded-lg bg-primary p-5 text-center text-primary-foreground">
                 <div className="text-sm font-medium opacity-90">Total de Entregas</div>
                 <div className="mt-1 text-3xl font-bold font-display">{totalDeliveries}</div>
               </div>
               <div className="rounded-lg bg-primary p-5 text-center text-primary-foreground">
-                <div className="text-sm font-medium opacity-90">Total Faturado</div>
+                <div className="text-sm font-medium opacity-90">Total Taxas</div>
                 <div className="mt-1 text-3xl font-bold font-display">
                   R$ {totalRevenue.toFixed(2).replace(".", ",")}
+                </div>
+              </div>
+              <div className="rounded-lg bg-primary p-5 text-center text-primary-foreground">
+                <div className="text-sm font-medium opacity-90">Total Pedidos</div>
+                <div className="mt-1 text-3xl font-bold font-display">
+                  R$ {totalOrderValue.toFixed(2).replace(".", ",")}
                 </div>
               </div>
             </div>
@@ -483,8 +494,8 @@ export default function MotoboysPage() {
                     <TableRow>
                       <TableHead>Bairro</TableHead>
                       <TableHead className="text-center">Quantidade</TableHead>
-                      <TableHead>Taxa</TableHead>
-                      <TableHead>Total</TableHead>
+                      <TableHead>Total Taxas</TableHead>
+                      <TableHead>Total Pedidos</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -505,8 +516,8 @@ export default function MotoboysPage() {
                         <TableRow key={i}>
                           <TableCell className="font-medium">{b.name}</TableCell>
                           <TableCell className="text-center">{b.quantity}</TableCell>
-                          <TableCell>R$ {b.fee.toFixed(2)}</TableCell>
-                          <TableCell>R$ {b.total.toFixed(2)}</TableCell>
+                          <TableCell>R$ {b.totalFee.toFixed(2)}</TableCell>
+                          <TableCell>R$ {b.totalOrders.toFixed(2)}</TableCell>
                         </TableRow>
                       ))
                     )}
