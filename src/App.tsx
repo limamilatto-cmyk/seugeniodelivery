@@ -79,7 +79,7 @@ const queryClient = new QueryClient();
                   <Route path="afiliados" element={<SuperAdminAffiliatesPage />} />
                 </Route>
 
-                {/* Admin Panel (protected) */}
+                {/* Admin Panel (protected) - Support both /admin and /:slug/editar */}
                 <Route
                   path="/admin"
                   element={
@@ -88,6 +88,36 @@ const queryClient = new QueryClient();
                     </ProtectedRoute>
                   }
                 >
+                </Route>
+
+                <Route
+                  path="/:slug/editar"
+                  element={
+                    <ProtectedRoute>
+                      <AdminLayout />
+                    </ProtectedRoute>
+                  }
+                >
+                  <Route index element={<DashboardPage />} />
+                  <Route path="pdv" element={<PDVPage />} />
+                  <Route path="pedidos" element={<PedidosPage />} />
+                  <Route path="produtos" element={<ProdutosPage />} />
+                  <Route path="categorias" element={<CategoriasPage />} />
+                  <Route path="mesas" element={<MesasPage />} />
+                  <Route path="estoque" element={<EstoquePage />} />
+                  <Route path="ingredientes" element={<IngredientesPage />} />
+                  <Route path="financeiro" element={<FinanceiroPage />} />
+                  <Route path="caixa" element={<CaixaPage />} />
+                  <Route path="pagamentos" element={<PagamentosPage />} />
+                  <Route path="taxas" element={<TaxasPage />} />
+                  <Route path="motoboys" element={<MotoboysPage />} />
+                  <Route path="cupons" element={<CuponsPage />} />
+                  <Route path="fidelidade" element={<FidelidadePage />} />
+                  <Route path="marketing" element={<MarketingPage />} />
+                  <Route path="relatorios" element={<RelatoriosPage />} />
+                  <Route path="integracoes" element={<IntegracoesPage />} />
+                  <Route path="impressora" element={<ImpressoraPage />} />
+                  <Route path="configuracoes" element={<ConfiguracoesPage />} />
                   <Route index element={<DashboardPage />} />
                   <Route path="pdv" element={<PDVPage />} />
                   <Route path="pedidos" element={<PedidosPage />} />

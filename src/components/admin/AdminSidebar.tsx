@@ -35,7 +35,7 @@ import { NavLink } from "@/components/NavLink";
 import { Button } from "@/components/ui/button";
 import logoSeuGenio from "@/assets/logo-seu-genio.png";
 import logoSeuGenioFull from "@/assets/logo-seu-genio-full.jpeg";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useNewOrdersCount } from "@/hooks/useNewOrdersCount";
 import { usePendingTableCalls } from "@/hooks/usePendingTableCalls";
@@ -179,11 +179,14 @@ interface RowProps {
 }
 
 function NavRow({ item, isPinned, onTogglePin, badge, compact }: RowProps) {
+  const { slug } = useParams();
+  const isDashboard = item.url === "/admin" || item.url === `/${slug}/editar`;
+
   return (
     <div className="group/row relative flex items-center">
        <NavLink
          to={item.url}
-         end={item.url === "/admin"}
+         end={isDashboard}
          className={cn(
            "group flex flex-1 items-center gap-3 rounded-lg px-3 text-sm font-medium text-slate-300 dark:text-slate-300 light:text-slate-600 transition-all hover:bg-white/5 dark:hover:bg-white/5 light:hover:bg-slate-200/50 hover:text-white dark:hover:text-white light:hover:text-slate-900",
            compact ? "py-2" : "py-2.5"
@@ -314,6 +317,20 @@ interface AdminSidebarProps {
 }
 
 export function AdminSidebar({ storeName }: AdminSidebarProps) {
+  const { slug } = useParams();
+  const { pathname } = useLocation();
+  
+  // Function to rewrite URLs if we are in the context of /:slug/editar
+  const getUrl = (originalUrl: string) => {
+    if (!slug) return originalUrl;
+    
+    // If it's the dashboard (/admin)
+    if (originalUrl === "/admin") return `/${slug}/editar`;
+    
+    // If it's a sub-page (/admin/pedidos -> /:slug/editar/pedidos)
+    return originalUrl.replace("/admin/", `/${slug}/editar/`);
+  };
+
   const [logoError, setLogoError] = useState(false);
   const [footerLogoError, setFooterLogoError] = useState(false);
 
@@ -339,7 +356,11 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
     }
   };
 
-  const pinnedNavItems = pinnedItems.map((url) => ITEM_BY_URL[url]).filter(Boolean) as NavItem[];
+  const pinnedNavItems = pinnedItems.map((url) => {
+    const item = ITEM_BY_URL[url];
+    if (!item) return null;
+    return { ...item, url: getUrl(item.url) };
+  }).filter(Boolean) as NavItem[];
 
    return (
      <Sidebar className="border-r-0 bg-slate-900 dark:bg-slate-900 light:bg-slate-50 [&>div]:bg-slate-900 dark:[&>div]:bg-slate-900 light:[&>div]:bg-slate-50 transition-colors duration-300">
@@ -403,8 +424,14 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
                   key={"fav-" + item.url}
                   item={item}
                   isPinned
-                  onTogglePin={toggle}
-                  badge={getBadge(item.url, newOrdersCount, pendingCalls)}
+                  onTogglePin={() => {
+                    // We need the original /admin URL to toggle the pin in storage
+                    const originalUrl = item.url.startsWith(`/${slug}/editar`) 
+                      ? item.url.replace(`/${slug}/editar`, "/admin").replace("//", "/")
+                      : item.url;
+                    toggle(originalUrl);
+                  }}
+                  badge={getBadge(item.url.startsWith(`/${slug}/editar`) ? item.url.replace(`/${slug}/editar`, "/admin").replace("//", "/") : item.url, newOrdersCount, pendingCalls)}
                   compact
                 />
               ))
@@ -416,32 +443,51 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
 
         {/* Itens principais */}
         <div className="mb-2 space-y-0.5">
-          {TOP_ITEMS.map((item) => (
-            <NavRow
-              key={item.url}
-              item={item}
-              isPinned={isPinned(item.url)}
-              onTogglePin={toggle}
-              badge={getBadge(item.url, newOrdersCount, pendingCalls)}
-            />
-          ))}
+          {TOP_ITEMS.map((item) => {
+            const adjustedItem = { ...item, url: getUrl(item.url) };
+            return (
+              <NavRow
+                key={adjustedItem.url}
+                item={adjustedItem}
+                isPinned={isPinned(item.url)}
+                onTogglePin={toggle}
+                badge={getBadge(item.url, newOrdersCount, pendingCalls)}
+              />
+            );
+          })}
         </div>
 
         <div className="my-3 h-px bg-slate-800" />
 
         {/* Grupos com flyout */}
         <div className="space-y-0.5">
-          {GROUPS.map((group) => (
-            <GroupRow
-              key={group.title}
-              group={group}
-              sidebarPinned={sidebarPinned}
-              isPinned={isPinned}
-              togglePin={toggle}
-              newOrders={newOrdersCount}
-              pendingCalls={pendingCalls}
-            />
-          ))}
+          {GROUPS.map((group) => {
+            const adjustedGroup = {
+              ...group,
+              items: group.items.map(item => ({ ...item, url: getUrl(item.url) }))
+            };
+            return (
+              <GroupRow
+                key={group.title}
+                group={adjustedGroup}
+                sidebarPinned={sidebarPinned}
+                isPinned={(url) => {
+                  const originalUrl = url.startsWith(`/${slug}/editar`) 
+                    ? url.replace(`/${slug}/editar`, "/admin").replace("//", "/")
+                    : url;
+                  return isPinned(originalUrl);
+                }}
+                togglePin={(url) => {
+                  const originalUrl = url.startsWith(`/${slug}/editar`) 
+                    ? url.replace(`/${slug}/editar`, "/admin").replace("//", "/")
+                    : url;
+                  toggle(originalUrl);
+                }}
+                newOrders={newOrdersCount}
+                pendingCalls={pendingCalls}
+              />
+            );
+          })}
         </div>
 
         {isAdmin && (
