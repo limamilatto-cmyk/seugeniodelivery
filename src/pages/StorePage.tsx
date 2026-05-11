@@ -455,13 +455,60 @@ export default function StorePage() {
               onSelectProduct={(p) => !isStoreClosed && setSelectedProduct(p)}
               disabled={isStoreClosed}
             />
-          ) : <div className={
-            storeData?.menu_layout === "list" ? "space-y-2" :
-            storeData?.menu_layout === "compact" ? "space-y-1" :
-            "grid gap-3 sm:grid-cols-2"
-          }>
-            {filtered.map(p => <StoreProductCard key={p.id} product={p} onAdd={() => !isStoreClosed && setSelectedProduct(p)} disabled={isStoreClosed} layout={(storeData?.menu_layout as any) || "grid"} menuColor={storeData?.menu_color || "default"} menuFont={(storeData as any)?.menu_font || "default"} menuBorderRadius={(storeData as any)?.menu_border_radius || "medium"} menuButtonStyle={(storeData as any)?.menu_button_style || "filled"} menuCustomColor={(storeData as any)?.menu_custom_color || undefined} />)}
-          </div>}
+          ) : selectedCategory === "Todos" ? (
+            <div className="space-y-8">
+              {categories.map(cat => {
+                const catProds = filtered.filter(p => p.category_name === cat.name);
+                if (catProds.length === 0) return null;
+                return (
+                  <div key={cat.name} className="space-y-4">
+                    <h2 className="text-lg font-bold text-foreground px-1">{cat.name}</h2>
+                    <div className={
+                      storeData?.menu_layout === "list" ? "space-y-2" :
+                      storeData?.menu_layout === "compact" ? "space-y-1" :
+                      "grid gap-3 sm:grid-cols-2"
+                    }>
+                      {catProds.map(p => (
+                        <StoreProductCard 
+                          key={p.id} 
+                          product={p} 
+                          onAdd={() => !isStoreClosed && setSelectedProduct(p)} 
+                          disabled={isStoreClosed} 
+                          layout={(storeData?.menu_layout as any) || "grid"} 
+                          menuColor={storeData?.menu_color || "default"} 
+                          menuFont={(storeData as any)?.menu_font || "default"} 
+                          menuBorderRadius={(storeData as any)?.menu_border_radius || "medium"} 
+                          menuButtonStyle={(storeData as any)?.menu_button_style || "filled"} 
+                          menuCustomColor={(storeData as any)?.menu_custom_color || undefined} 
+                        />
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className={
+              storeData?.menu_layout === "list" ? "space-y-2" :
+              storeData?.menu_layout === "compact" ? "space-y-1" :
+              "grid gap-3 sm:grid-cols-2"
+            }>
+              {filtered.map(p => (
+                <StoreProductCard 
+                  key={p.id} 
+                  product={p} 
+                  onAdd={() => !isStoreClosed && setSelectedProduct(p)} 
+                  disabled={isStoreClosed} 
+                  layout={(storeData?.menu_layout as any) || "grid"} 
+                  menuColor={storeData?.menu_color || "default"} 
+                  menuFont={(storeData as any)?.menu_font || "default"} 
+                  menuBorderRadius={(storeData as any)?.menu_border_radius || "medium"} 
+                  menuButtonStyle={(storeData as any)?.menu_button_style || "filled"} 
+                  menuCustomColor={(storeData as any)?.menu_custom_color || undefined} 
+                />
+              ))}
+            </div>
+          )}
       </div>
 
       {/* Product detail modals */}
