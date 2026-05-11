@@ -490,12 +490,18 @@ export default function ConfiguracoesPage() {
               >
                 Notificações (FCM)
               </TabsTrigger>
-              <TabsTrigger
-                value="impressao"
-                className="rounded-lg data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-md px-6 py-2.5 text-sm font-semibold transition-all border border-transparent data-[state=active]:border-[#e5e7eb]"
-              >
-                Impressão
-              </TabsTrigger>
+             <TabsTrigger
+               value="impressao"
+               className="rounded-lg data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-md px-6 py-2.5 text-sm font-semibold transition-all border border-transparent data-[state=active]:border-[#e5e7eb]"
+             >
+               Impressão
+             </TabsTrigger>
+             <TabsTrigger
+               value="painel"
+               className="rounded-lg data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-md px-6 py-2.5 text-sm font-semibold transition-all border border-transparent data-[state=active]:border-[#e5e7eb]"
+             >
+               Painel
+             </TabsTrigger>
           </TabsList>
         </div>
 
