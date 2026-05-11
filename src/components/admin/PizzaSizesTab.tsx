@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Trash2, GripVertical, Pizza, CircleDot, Check, ChevronDown, ChevronRight, Pencil, ImagePlus, ArrowUp, ArrowDown } from "lucide-react";
+import { Plus, Trash2, GripVertical, Pizza, CircleDot, Check, ChevronDown, ChevronRight, Pencil, ImagePlus, ArrowUp, ArrowDown, LayoutGrid } from "lucide-react";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
