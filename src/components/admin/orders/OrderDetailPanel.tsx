@@ -269,16 +269,21 @@ export function OrderDetailPanel({
                   <span className="text-xs text-muted-foreground">{item.qty}x</span>
                   }
                   </div>
+                  {item.description && (
+                    <p className="text-xs text-muted-foreground italic bg-muted/30 p-1 rounded mt-1">
+                      {item.description}
+                    </p>
+                  )}
                   {item.addons && item.addons.length > 0 &&
-                <div className="space-y-0.5 mt-1">
+                    <div className="space-y-0.5 mt-1">
                       {item.addons.map((addon: any, aIdx: number) =>
-                  <div key={aIdx} className="flex justify-between text-xs text-muted-foreground">
+                        <div key={aIdx} className="flex justify-between text-xs text-muted-foreground">
                           <span>+ {addon.name} {addon.qty > 1 ? `x${addon.qty}` : ""}</span>
                           {addon.price > 0 && <span>R$ {(addon.price * addon.qty).toFixed(2)}</span>}
                         </div>
-                  )}
+                      )}
                     </div>
-                }
+                  }
                 </div>
               </div>
             )}
