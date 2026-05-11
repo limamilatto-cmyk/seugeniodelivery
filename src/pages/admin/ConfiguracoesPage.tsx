@@ -456,24 +456,9 @@ export default function ConfiguracoesPage() {
             <TabsTrigger value="horarios" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md px-4 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm font-bold transition-all">Horários</TabsTrigger>
             <TabsTrigger value="geral" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md px-4 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm font-bold transition-all">Informações</TabsTrigger>
             <TabsTrigger value="pedidos" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md px-4 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm font-bold transition-all">Pedidos</TabsTrigger>
-            <TabsTrigger
-              value="agendamentos"
-              className="rounded-lg data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-md px-6 py-2.5 text-sm font-semibold transition-all border border-transparent data-[state=active]:border-[#e5e7eb]"
-            >
-              Agendamentos
-            </TabsTrigger>
-            <TabsTrigger
-              value="tema"
-              className="rounded-lg data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-md px-6 py-2.5 text-sm font-semibold transition-all border border-transparent data-[state=active]:border-[#e5e7eb]"
-            >
-              Temas
-            </TabsTrigger>
-             <TabsTrigger
-                value="notificacoes"
-                className="rounded-lg data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-md px-6 py-2.5 text-sm font-semibold transition-all border border-transparent data-[state=active]:border-[#e5e7eb]"
-              >
-                Notificações (FCM)
-              </TabsTrigger>
+            <TabsTrigger value="agendamentos" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md px-4 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm font-bold transition-all">Agenda</TabsTrigger>
+            <TabsTrigger value="tema" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md px-4 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm font-bold transition-all">Personalizar</TabsTrigger>
+            <TabsTrigger value="notificacoes" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md px-4 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm font-bold transition-all">Alertas</TabsTrigger>
              <TabsTrigger
                value="impressao"
                className="rounded-lg data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-md px-6 py-2.5 text-sm font-semibold transition-all border border-transparent data-[state=active]:border-[#e5e7eb]"
