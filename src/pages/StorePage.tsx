@@ -109,7 +109,7 @@ export default function StorePage() {
   const isEditMode = window.location.pathname.endsWith("/editar");
   
   const [notFound, setNotFound] = useState(false);
-  const [selectedProduct, setSelectedProduct] = useState<ProductData | null>(null);
+  const [selectedProduct, setSelectedProduct] = useState<(ProductData & { preSelectedSize?: PizzaSize }) | null>(null);
   const [selectedLunchProduct, setSelectedLunchProduct] = useState<ProductData | null>(null);
   const [callingWaiter, setCallingWaiter] = useState(false);
   const [waiterCalled, setWaiterCalled] = useState(false);
@@ -458,7 +458,7 @@ export default function StorePage() {
             <StorePizzaBySize
               products={filtered}
               storeId={storeData.id}
-              onSelectProduct={(p) => !isStoreClosed && setSelectedProduct(p)}
+              onSelectProduct={(p, size) => !isStoreClosed && setSelectedProduct(size ? { ...p, preSelectedSize: size } : p)}
               disabled={isStoreClosed}
             />
           ) : selectedCategory === "Todos" ? (
