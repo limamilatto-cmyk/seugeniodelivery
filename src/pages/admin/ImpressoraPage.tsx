@@ -179,9 +179,27 @@ export default function ImpressoraPage() {
             </div>
             <Switch 
               checked={printer.autoPrint} 
-              onCheckedChange={printer.toggleAutoPrint} 
+              onCheckedChange={(v) => printer.toggleAutoPrint(v)} 
             />
           </div>
+          {printer.autoPrint && (
+            <div className="flex items-center justify-between p-4 pl-12 bg-muted/10">
+              <div>
+                <p className="font-semibold text-sm">Quando imprimir os pedidos</p>
+                <p className="text-xs text-muted-foreground">Defina em qual momento o pedido deve ser impresso.</p>
+              </div>
+              <Select value={printWhen} onValueChange={setPrintWhen}>
+                <SelectTrigger className="w-[240px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="on_receive">No recebimento do pedido</SelectItem>
+                  <SelectItem value="on_approve">Após aprovação</SelectItem>
+                  <SelectItem value="on_ready">Quando estiver pronto</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
           <div className="p-4 bg-muted/20">
             <Button 
               variant="outline" 
