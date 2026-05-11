@@ -58,7 +58,7 @@ export function AdminLayout() {
 
    return (
      <SidebarProvider>
-        <div className="flex h-svh w-full bg-background transition-colors duration-300 overflow-hidden">
+        <div className="flex min-h-screen w-full bg-background transition-colors duration-300 overflow-hidden">
           <AdminSidebar storeName={store?.name} />
           <div className="relative flex flex-1 flex-col overflow-hidden bg-slate-50/30 dark:bg-slate-950/20">
           {isOverride && (
@@ -80,8 +80,8 @@ export function AdminLayout() {
               </Button>
             </div>
           )}
-           <header className="sticky top-0 z-20 flex h-16 items-center gap-2 sm:gap-4 bg-slate-900 dark:bg-slate-900 light:bg-slate-50 px-4 sm:px-8 transition-all duration-300">
-             <SidebarTrigger className="text-slate-400 hover:text-white dark:text-slate-400 dark:hover:text-white light:text-slate-500 light:hover:text-slate-900" />
+            <header className="sticky top-0 z-20 flex h-16 items-center gap-2 sm:gap-4 bg-slate-900 dark:bg-slate-900 px-4 sm:px-8 transition-all duration-300">
+              <SidebarTrigger className="text-slate-400 hover:text-white dark:text-slate-400 dark:hover:text-white" />
              <div className="flex items-center gap-2 sm:gap-4">
  
               {pendingCalls.length > 0 && (
@@ -101,18 +101,18 @@ export function AdminLayout() {
                   </span>
                 </button>
               )}
-               <div className="hidden items-center gap-2 text-[13px] font-medium text-slate-400 dark:text-slate-400 light:text-slate-500 md:flex">
-                 <span className="h-4 w-[1px] bg-slate-800 dark:bg-slate-800 light:bg-slate-200" />
+                <div className="hidden items-center gap-2 text-[13px] font-medium text-slate-400 dark:text-slate-400 md:flex">
+                  <span className="h-4 w-[1px] bg-slate-800 dark:bg-slate-800" />
                  <span className="opacity-60">seugenio.com/</span>
-                 <span className="text-slate-200 dark:text-slate-200 light:text-slate-900">{store?.slug || "carregando..."}</span>
+                  <span className="text-slate-200 dark:text-slate-200">{store?.slug || "carregando..."}</span>
                </div>
             </div>
             <div className="ml-auto flex items-center gap-2 sm:gap-6">
               <div className="hidden items-center gap-2 sm:gap-4 lg:flex">
                 <PrinterStatus />
-                {store && (
-                   <div className="flex items-center gap-2 rounded-full bg-white/5 dark:bg-white/5 light:bg-white px-3 py-1 ring-1 ring-slate-800 dark:ring-slate-800 light:ring-slate-200 shadow-sm">
-                    <span className={`text-[11px] font-bold uppercase tracking-wider ${store.is_active ? "text-emerald-600" : "text-muted-foreground"}`}>
+                 {store && (
+                    <div className="flex items-center gap-2 rounded-full bg-white/5 dark:bg-white/5 px-3 py-1 ring-1 ring-slate-800 dark:ring-slate-800 shadow-sm">
+                      <span className={`text-[11px] font-bold uppercase tracking-wider ${store.is_active ? "text-emerald-600" : "text-muted-foreground"}`}>
                       {store.is_active ? "Online" : "Offline"}
                     </span>
                     <Switch
