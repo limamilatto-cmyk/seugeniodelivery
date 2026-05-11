@@ -203,15 +203,17 @@ export default function ProdutosPage() {
   );
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-slate-800 flex items-center gap-2">
+      <div className="bg-white dark:bg-white/5 p-6 rounded-2xl border border-slate-200 dark:border-white/10 shadow-sm flex items-center justify-between gap-4 flex-wrap">
+        <div className="flex items-center gap-4">
+          <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 border border-primary/20 shadow-inner">
             <ShoppingBag className="h-6 w-6 text-primary" />
-            Editor de Produtos
-          </h1>
-          <p className="text-sm text-slate-500 mt-0.5">Escolha e configure seus produtos</p>
+          </div>
+          <div>
+            <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">Editor de Produtos</h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400">Escolha e configure seus produtos e categorias</p>
+          </div>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" onClick={() => setImportDialogOpen(true)} className="bg-white border-slate-200 text-slate-600 hover:bg-slate-50 shadow-sm">
