@@ -236,17 +236,17 @@ export default function ProdutosPage() {
         onImported={refetchData}
       />
 
-      <Tabs defaultValue="pizzas" className="w-full">
-        <TabsList className="w-full justify-start bg-slate-100/50 p-1 mb-6 overflow-x-auto overflow-y-hidden">
-          <TabsTrigger value="pizzas" className="flex items-center gap-2 flex-1 sm:flex-none py-2.5">
+      <Tabs defaultValue="pizzas" className="w-full space-y-6">
+        <TabsList className="inline-flex w-auto justify-start bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-1 rounded-xl shadow-sm overflow-x-auto overflow-y-hidden">
+          <TabsTrigger value="pizzas" className="flex items-center gap-2 px-6 py-2.5 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all">
             <Pizza className="h-4 w-4" />
             Pizza
           </TabsTrigger>
-          <TabsTrigger value="almoco" className="flex items-center gap-2 flex-1 sm:flex-none py-2.5">
+          <TabsTrigger value="almoco" className="flex items-center gap-2 px-6 py-2.5 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all">
             <Utensils className="h-4 w-4" />
             Almoço
           </TabsTrigger>
-          <TabsTrigger value="geral" className="flex items-center gap-2 flex-1 sm:flex-none py-2.5">
+          <TabsTrigger value="geral" className="flex items-center gap-2 px-6 py-2.5 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all">
             <LayoutGrid className="h-4 w-4" />
             Cardápio Geral
           </TabsTrigger>
