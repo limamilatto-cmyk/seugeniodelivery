@@ -62,7 +62,7 @@ export function StoreHero({
       <div className="relative mx-auto max-w-5xl px-4">
         <div className="flex flex-col items-center -mt-14 sm:-mt-16">
           {/* Logo */}
-          <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border-4 border-background bg-card shadow-xl sm:h-28 sm:w-28">
+          <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border-4 border-white bg-white shadow-xl sm:h-28 sm:w-28">
             {logoUrl ? (
               <img src={logoUrl} alt={name} className="h-full w-full rounded-xl object-cover" />
             ) : (
@@ -130,7 +130,7 @@ export function StoreHero({
 
           {/* Info panels */}
           {showPanel === "hours" && schedule && (
-            <div className="mt-3 w-full max-w-sm rounded-xl border bg-card p-4 shadow-sm animate-in fade-in slide-in-from-top-2 duration-200">
+            <div className="mt-3 w-full max-w-sm rounded-xl border bg-white p-4 shadow-sm animate-in fade-in slide-in-from-top-2 duration-200">
               <div className="flex items-center justify-between mb-3">
                 <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
                   <Clock className="h-4 w-4 text-primary" /> Horários
@@ -157,7 +157,7 @@ export function StoreHero({
           )}
 
           {showPanel === "info" && (
-            <div className="mt-3 w-full max-w-sm rounded-xl border bg-card p-4 shadow-sm animate-in fade-in slide-in-from-top-2 duration-200">
+            <div className="mt-3 w-full max-w-sm rounded-xl border bg-white p-4 shadow-sm animate-in fade-in slide-in-from-top-2 duration-200">
               <div className="flex items-center justify-between mb-3">
                 <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
                   <Info className="h-4 w-4 text-primary" /> Informações
