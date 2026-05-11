@@ -106,6 +106,8 @@ export default function StorePage() {
   const [showCart, setShowCart] = useState(false);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
+  const isEditMode = window.location.pathname.endsWith("/editar");
+  
   const [notFound, setNotFound] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<ProductData | null>(null);
   const [selectedLunchProduct, setSelectedLunchProduct] = useState<ProductData | null>(null);
@@ -289,7 +291,12 @@ export default function StorePage() {
         </div>
         <h1 className="text-xl font-bold text-foreground">Loja não encontrada</h1>
         <p className="text-sm text-muted-foreground text-center">O link "{slug}" não existe ou está desativado.</p>
-        <Button variant="outline" size="sm" onClick={() => navigate("/")}>Voltar</Button>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={() => navigate("/")}>Voltar</Button>
+          {isEditMode && (
+            <Button size="sm" onClick={() => navigate("/admin")}>Ir para Admin</Button>
+          )}
+        </div>
       </div>;
   }
   const isPizzaCategory = selectedCategory !== "Todos" && pizzaCategoryNames.has(selectedCategory);
