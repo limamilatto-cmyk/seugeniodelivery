@@ -19,6 +19,7 @@ interface ProductData {
   category_name?: string | null;
   category_id?: string | null;
   store_id?: string;
+  preSelectedSize?: PizzaSize;
 }
 
 interface Addon {
@@ -144,11 +145,15 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
 
           setPizzaSizes(mappedSizes);
           if (mappedSizes.length > 0) {
-            setSelectedSize(mappedSizes[0]);
+            const initialSize = product.preSelectedSize 
+              ? mappedSizes.find(s => s.id === product.preSelectedSize?.id) || mappedSizes[0]
+              : mappedSizes[0];
+            
+            setSelectedSize(initialSize);
             // Set initial max flavors
             const catId = product.category_id;
-            const catMax = catId ? scfMap.get(`${mappedSizes[0].id}__${catId}`) : undefined;
-            const mf = catMax ?? (mappedSizes[0] as any).defaultMaxFlavors ?? 1;
+            const catMax = catId ? scfMap.get(`${initialSize.id}__${catId}`) : undefined;
+            const mf = catMax ?? (initialSize as any).defaultMaxFlavors ?? 1;
             setMaxFlavors(mf);
             setFlavorMode(1);
           }

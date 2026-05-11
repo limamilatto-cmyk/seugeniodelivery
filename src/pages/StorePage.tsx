@@ -71,6 +71,7 @@ interface PizzaSize {
   id: string;
   name: string;
   price: number;
+  sort_order?: number;
 }
 interface CartItem {
   cartKey: string;
@@ -109,7 +110,7 @@ export default function StorePage() {
   const isEditMode = window.location.pathname.endsWith("/editar");
   
   const [notFound, setNotFound] = useState(false);
-  const [selectedProduct, setSelectedProduct] = useState<ProductData | null>(null);
+  const [selectedProduct, setSelectedProduct] = useState<(ProductData & { preSelectedSize?: PizzaSize }) | null>(null);
   const [selectedLunchProduct, setSelectedLunchProduct] = useState<ProductData | null>(null);
   const [callingWaiter, setCallingWaiter] = useState(false);
   const [waiterCalled, setWaiterCalled] = useState(false);
@@ -458,7 +459,23 @@ export default function StorePage() {
             <StorePizzaBySize
               products={filtered}
               storeId={storeData.id}
-              onSelectProduct={(p) => !isStoreClosed && setSelectedProduct(p)}
+              onSelectProduct={(p, size) => {
+                if (isStoreClosed) return;
+                if (size) {
+                  const price = (products.find(prod => prod.id === p.id) as any)?.prices?.[size.id] || 0;
+                  setSelectedProduct({ 
+                    ...p, 
+                    preSelectedSize: { 
+                      id: size.id, 
+                      name: size.name, 
+                      price: price, 
+                      sort_order: size.sort_order 
+                    } 
+                  });
+                } else {
+                  setSelectedProduct(p);
+                }
+              }}
               disabled={isStoreClosed}
             />
           ) : selectedCategory === "Todos" ? (
