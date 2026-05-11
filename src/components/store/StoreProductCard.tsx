@@ -121,26 +121,28 @@ export function StoreProductCard({ product, onAdd, disabled, layout = "grid", me
       onClick={onAdd}
       disabled={disabled}
       style={fontFamily ? { fontFamily } : undefined}
-      className={`group flex w-full items-start gap-3 ${borderClass} border bg-card p-3 text-left transition-all sm:p-4 ${disabled ? "opacity-60 cursor-not-allowed" : "hover:shadow-md"}`}
+      className={`group flex w-full items-center gap-3 ${borderClass} border bg-card p-3 text-left transition-all sm:p-4 ${disabled ? "opacity-60 cursor-not-allowed" : "hover:shadow-md"}`}
     >
-      <div className="flex flex-1 flex-col gap-1 min-w-0">
-        <h3 className="text-sm font-semibold text-foreground sm:text-base">{product.name}</h3>
-        {product.description && (
-          <p className="text-xs text-muted-foreground line-clamp-2">{product.description}</p>
-        )}
-        <span className="mt-1 text-sm font-bold" style={priceColor ? { color: priceColor } : undefined}>
-          {product.minSizePrice ? `A partir de R$ ${product.minSizePrice.toFixed(2)}` : `R$ ${product.price.toFixed(2)}`}
-        </span>
-      </div>
       <div className={`relative flex h-20 w-20 shrink-0 items-center justify-center ${borderClass} bg-muted sm:h-24 sm:w-24`}>
         {product.image_url ? (
           <img src={product.image_url} alt={product.name} className={`h-full w-full ${borderClass} object-cover`} />
         ) : (
           <span className="text-3xl">{product.emoji || "🍽️"}</span>
         )}
-        <div className={`absolute -bottom-2 -right-2 flex h-7 w-7 items-center justify-center rounded-full shadow-md transition-transform group-hover:scale-110 ${addBtnClasses}`} style={addBtnStyle}>
-          <Plus className="h-4 w-4" />
+      </div>
+      <div className="flex flex-1 flex-col gap-1 min-w-0">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold text-foreground sm:text-base truncate">{product.name}</h3>
+          <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full shadow-md transition-transform group-hover:scale-110 ${addBtnClasses}`} style={addBtnStyle}>
+            <Plus className="h-4 w-4" />
+          </div>
         </div>
+        {product.description && (
+          <p className="text-xs text-muted-foreground line-clamp-2">{product.description}</p>
+        )}
+        <span className="mt-1 text-sm font-bold" style={priceColor ? { color: priceColor } : undefined}>
+          {product.minSizePrice ? `A partir de R$ ${product.minSizePrice.toFixed(2)}` : `R$ ${product.price.toFixed(2)}`}
+        </span>
       </div>
     </button>
   );
