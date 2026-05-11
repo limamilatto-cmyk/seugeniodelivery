@@ -381,8 +381,8 @@ export default function StorePage() {
   const bgImageUrl = (storeData as any)?.menu_bg_image;
 
   return <div className="min-h-screen pb-24 relative" style={bgImageUrl ? { backgroundImage: `url(${bgImageUrl})`, backgroundSize: "cover", backgroundPosition: "center", backgroundAttachment: "fixed" } : undefined}>
-      {bgImageUrl && <div className="fixed inset-0 bg-background/85 backdrop-blur-sm -z-10" />}
-      {!bgImageUrl && <div className="fixed inset-0 bg-background -z-10" />}
+      {bgImageUrl && <div className="fixed inset-0 bg-white/85 backdrop-blur-sm -z-10" />}
+      {!bgImageUrl && <div className="fixed inset-0 bg-white -z-10" />}
       {/* Header */}
       <header className="sticky top-0 z-20 border-b bg-background/95 backdrop-blur-sm">
         
