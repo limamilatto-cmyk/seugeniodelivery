@@ -28,6 +28,7 @@ import {
    Monitor,
    Printer,
   ChevronRight,
+  ChevronLeft,
   Pin,
   PinOff,
 } from "lucide-react";
@@ -317,6 +318,7 @@ interface AdminSidebarProps {
 }
 
 export function AdminSidebar({ storeName }: AdminSidebarProps) {
+  const { toggleSidebar, state } = useSidebar();
   const { slug } = useParams();
   const { pathname } = useLocation();
   
@@ -507,8 +509,18 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
         )}
       </SidebarContent>
 
-       <SidebarFooter className="border-t border-slate-800 dark:border-slate-800 light:border-slate-200 bg-slate-900 dark:bg-slate-900 light:bg-slate-50 p-4">
-        <div className="flex items-center gap-3">
+       <SidebarFooter className="border-t border-slate-800 dark:border-slate-800 light:border-slate-200 bg-slate-900 dark:bg-slate-900 light:bg-slate-50 p-3 sm:p-4 space-y-4">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={toggleSidebar}
+          className="hidden md:flex w-full items-center gap-2 justify-start hover:bg-white/5 text-slate-400 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+        >
+          <ChevronLeft className={`h-4 w-4 transition-transform duration-300 ${state === "collapsed" ? "rotate-180" : ""}`} />
+          <span className="text-xs font-semibold group-data-[collapsible=icon]:hidden">Recolher Menu</span>
+        </Button>
+
+        <div className="flex items-center gap-3 group-data-[collapsible=icon]:justify-center">
           {!footerLogoError ? (
             <img 
               src={logoSeuGenio} 
