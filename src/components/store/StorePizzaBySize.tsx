@@ -14,10 +14,11 @@ interface ProductData {
   allow_half: boolean;
 }
 
-interface PizzaSize {
+export interface PizzaSize {
   id: string;
   name: string;
   sort_order: number;
+  price?: number;
 }
 
 interface ProductPrice {
