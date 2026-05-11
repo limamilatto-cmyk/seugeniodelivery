@@ -359,8 +359,9 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
 
     return (
        <Sidebar 
+         side="right"
          collapsible="offcanvas"
-         className="border-r-0 bg-slate-900 transition-colors duration-300"
+         className="border-l-0 border-r-0 bg-slate-900 transition-colors duration-300"
        >
         <SidebarHeader className="px-4 py-4 bg-slate-900">
         <div className="flex items-center justify-between gap-2">
