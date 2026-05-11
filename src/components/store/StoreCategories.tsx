@@ -32,10 +32,9 @@ import { Button } from "@/components/ui/button";
                    ? "bg-foreground text-background"
                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
                }`}
-             >
-               <span>{cat.emoji || "🍴"}</span>
-               {cat.name}
-             </button>
+              >
+                {cat.name}
+              </button>
            ))}
          </div>
        </div>
