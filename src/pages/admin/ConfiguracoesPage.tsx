@@ -450,9 +450,9 @@ export default function ConfiguracoesPage() {
         </Button>
       </div>
 
-      <Tabs defaultValue="horarios" className="w-full space-y-4">
-        <div className="bg-[#f3f4f6] p-1.5 rounded-lg border border-[#e5e7eb] shadow-sm">
-          <TabsList className="w-full justify-start bg-transparent h-auto p-0 gap-2">
+      <Tabs defaultValue="horarios" className="w-full space-y-6">
+        <div className="bg-white dark:bg-slate-900 p-1.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-x-auto">
+          <TabsList className="flex w-max sm:w-full justify-start bg-transparent h-auto p-0 gap-2">
             <TabsTrigger
               value="horarios"
               className="rounded-lg data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-md px-6 py-2.5 text-sm font-semibold transition-all border border-transparent data-[state=active]:border-[#e5e7eb]"
