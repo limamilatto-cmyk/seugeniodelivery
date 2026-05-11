@@ -33,10 +33,16 @@ export default function AuthPage() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState("");
 
-  // If already logged in, redirect
+  // If already logged in, check for redirect and move to admin
   useEffect(() => {
     if (!authLoading && user) {
-      navigate("/admin", { replace: true });
+      const redirectUrl = localStorage.getItem("auth_redirect");
+      if (redirectUrl) {
+        localStorage.removeItem("auth_redirect");
+        navigate(redirectUrl, { replace: true });
+      } else {
+        navigate("/admin", { replace: true });
+      }
     }
   }, [user, authLoading, navigate]);
 

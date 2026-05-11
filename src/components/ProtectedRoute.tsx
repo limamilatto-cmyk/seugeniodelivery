@@ -16,6 +16,11 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   }
 
   if (!user) {
+    // Store the intended destination to redirect back after login
+    const currentPath = window.location.pathname;
+    if (currentPath !== "/auth" && currentPath !== "/") {
+      localStorage.setItem("auth_redirect", currentPath);
+    }
     return <Navigate to="/auth" replace />;
   }
 
