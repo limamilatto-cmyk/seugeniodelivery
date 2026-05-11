@@ -623,7 +623,7 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
 
             {/* Add new flavor */}
             {viewMode === "list" && (
-              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 mb-6">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 mb-6 p-4 bg-slate-50 dark:bg-white/5 rounded-xl border border-slate-200 dark:border-white/10 shadow-sm">
               <Select value={newPizzaCategoryId} onValueChange={setNewPizzaCategoryId}>
                 <SelectTrigger className="w-48">
                   <SelectValue placeholder="Tipo de pizza" />
