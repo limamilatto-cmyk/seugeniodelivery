@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Printer, RefreshCw, Unplug, Loader2, Settings, Monitor, CheckCircle2, Pencil, Plus, ChevronDown, Trash2, Cpu, Signal, Wifi, Info, History, Clock, Utensils, Beer, Layout, HelpCircle, Bike, UtensilsCrossed, ShoppingBag, TestTube } from "lucide-react";
+import { Printer, RefreshCw, Loader2, Settings, Monitor, CheckCircle2, Plus, ChevronDown, Trash2, Signal, Info, Utensils, Beer, Layout, TestTube, Search } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
@@ -44,6 +44,11 @@ export default function ImpressoraPage() {
   const [printerRole, setPrinterRole] = useState<'all' | 'kitchen' | 'bar'>('all');
   const [addingPrinter, setAddingPrinter] = useState(false);
   const [selectedDevice, setSelectedDevice] = useState("");
+  const [printWhen, setPrintWhen] = useState<string>(() => localStorage.getItem("printer_when") || "on_receive");
+
+  useEffect(() => {
+    localStorage.setItem("printer_when", printWhen);
+  }, [printWhen]);
 
   // Sincronizar o estado local com o printer hook
   useEffect(() => {
@@ -52,13 +57,14 @@ export default function ImpressoraPage() {
     }
   }, [store?.printer_paper_width]);
 
-  const handleAddPrinter = async () => {
-    if (!selectedDevice) return;
-    
+  const handleAddPrinter = async (deviceName?: string) => {
+    const name = deviceName || selectedDevice;
+    if (!name) return;
+
     const { error } = await supabase.from('store_printers').insert({
       store_id: store.id,
-      name: selectedDevice,
-      device_name: selectedDevice,
+      name,
+      device_name: name,
       role: printerRole,
       paper_width: cfg.paperWidth
     });
@@ -66,11 +72,19 @@ export default function ImpressoraPage() {
     if (error) {
       toast({ title: "Erro ao adicionar impressora", description: error.message, variant: "destructive" });
     } else {
-      toast({ title: "Impressora adicionada!" });
+      // Conecta automaticamente se for Electron
+      if (printer.isElectron) {
+        try { await printer.connectElectronPrinter(name); } catch {}
+      }
+      // Liga impressão automática
+      if (!printer.autoPrint) {
+        try { await printer.toggleAutoPrint(); } catch {}
+      }
+      toast({ title: "Impressora adicionada!", description: "Impressão automática ativada." });
       setAddingPrinter(false);
-      // refresh done via useEffect in hook
+      setSelectedDevice("");
     }
-   };
+  };
   useEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
