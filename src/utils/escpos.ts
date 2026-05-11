@@ -90,7 +90,14 @@ export interface ReceiptOrder {
   orderNumber: number;
   customerName: string;
   customerPhone?: string;
-  items: Array<{ name: string; qty: number; price: number; print_role?: string }>;
+  items: Array<{ 
+    name: string; 
+    qty: number; 
+    price: number; 
+    print_role?: string;
+    description?: string;
+    addons?: Array<{ name: string; qty: number; price: number }>;
+  }>;
   subtotal: number;
   deliveryFee: number;
   discount: number;
@@ -141,19 +148,29 @@ export function buildOrderReceipt(order: ReceiptOrder): Uint8Array {
   parts.push(buildBoldOn(), buildText("ITENS:\n"), buildBoldOff());
 
   for (const item of order.items) {
-    const itemLines = item.name.split("\n");
     const price = `R$${(item.price * item.qty).toFixed(2)}`;
+    const firstLineName = `${item.qty}x ${item.name}`;
     
-    // First line with qty and price
-    const firstLineName = `${item.qty}x ${itemLines[0]}`;
-    const firstLineNameCol = COLS - price.length - 1;
-    parts.push(buildText(padRight(firstLineName, firstLineNameCol) + " " + price + "\n"));
-    
-    // Subsequent lines for description/addons
-    for (let i = 1; i < itemLines.length; i++) {
-      const line = itemLines[i].trim();
-      if (line) {
-        parts.push(buildText("   " + line.substring(0, COLS - 3) + "\n"));
+    if (firstLineName.length + price.length + 1 <= COLS) {
+      parts.push(buildBoldOn(), buildText(padRight(firstLineName, COLS - price.length - 1) + " " + price + "\n"), buildBoldOff());
+    } else {
+      parts.push(buildBoldOn(), buildText(firstLineName + "\n"), buildBoldOff());
+      parts.push(buildText(padLeft(price, COLS) + "\n"));
+    }
+
+    // Description (Details like "arroz, feijao, farofa")
+    if (item.description) {
+      const desc = item.description.trim();
+      // Simple wrap or truncation for receipt
+      parts.push(buildText("  Obs: " + desc.substring(0, COLS - 7) + "\n"));
+    }
+
+    // Addons
+    if (item.addons && item.addons.length > 0) {
+      for (const addon of item.addons) {
+        const addonPrice = addon.price > 0 ? ` +R$${(addon.price * addon.qty).toFixed(2)}` : "";
+        const addonText = `  + ${addon.name}${addon.qty > 1 ? ` x${addon.qty}` : ""}${addonPrice}`;
+        parts.push(buildText(addonText.substring(0, COLS) + "\n"));
       }
     }
   }
