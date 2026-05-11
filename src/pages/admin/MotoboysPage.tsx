@@ -30,6 +30,7 @@ import { Plus, Pencil, Trash2, Bike, User, Printer } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
+import { PeriodPicker, type Period } from "@/components/admin/PeriodPicker";
 
 interface StoreMotoboy {
   id: string;
@@ -56,13 +57,11 @@ interface ZoneRow {
   fee: number;
 }
 
-function toISODate(d: Date) {
-  return d.toISOString().slice(0, 10);
+function pad(n: number) {
+  return String(n).padStart(2, "0");
 }
-
-function formatBR(date: string) {
-  const [y, m, d] = date.split("-");
-  return `${d}/${m}/${y}`;
+function formatBR(d: Date) {
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
 }
 
 export default function MotoboysPage() {
@@ -76,11 +75,14 @@ export default function MotoboysPage() {
 
   // Profile state
   const [profileMotoboy, setProfileMotoboy] = useState<StoreMotoboy | null>(null);
-  const today = new Date();
-  const weekAgo = new Date();
-  weekAgo.setDate(today.getDate() - 7);
-  const [periodStart, setPeriodStart] = useState<string>(toISODate(weekAgo));
-  const [periodEnd, setPeriodEnd] = useState<string>(toISODate(today));
+  const [period, setPeriod] = useState<Period>(() => {
+    const end = new Date();
+    end.setHours(23, 59, 0, 0);
+    const start = new Date();
+    start.setDate(start.getDate() - 7);
+    start.setHours(0, 0, 0, 0);
+    return { start, end };
+  });
   const [profileOrders, setProfileOrders] = useState<ProfileOrder[]>([]);
   const [zones, setZones] = useState<ZoneRow[]>([]);
   const [loadingProfile, setLoadingProfile] = useState(false);
@@ -92,8 +94,8 @@ export default function MotoboysPage() {
   const fetchProfileData = useCallback(async () => {
     if (!profileMotoboy || !store) return;
     setLoadingProfile(true);
-    const startISO = `${periodStart}T00:00:00`;
-    const endISO = `${periodEnd}T23:59:59`;
+    const startISO = period.start.toISOString();
+    const endISO = period.end.toISOString();
 
     const [{ data: ordersData }, { data: zonesData }] = await Promise.all([
       supabase
@@ -112,7 +114,7 @@ export default function MotoboysPage() {
     setProfileOrders((ordersData ?? []) as ProfileOrder[]);
     setZones((zonesData ?? []) as ZoneRow[]);
     setLoadingProfile(false);
-  }, [profileMotoboy, store, periodStart, periodEnd]);
+  }, [profileMotoboy, store, period]);
 
   useEffect(() => {
     if (profileMotoboy) {
@@ -154,7 +156,7 @@ export default function MotoboysPage() {
       <style>body{font-family:sans-serif;padding:24px;}table{width:100%;border-collapse:collapse;}th,td{border-bottom:1px solid #ddd;padding:8px;text-align:left;}h1{margin:0 0 4px 0;}</style>
       </head><body>
       <h1>${profileMotoboy.name}</h1>
-      <p>Período: ${formatBR(periodStart)} → ${formatBR(periodEnd)}</p>
+      <p>Período: ${formatBR(period.start)} → ${formatBR(period.end)}</p>
       <p><strong>Total de Entregas:</strong> ${totalDeliveries}<br/>
          <strong>Total Faturado:</strong> R$ ${totalRevenue.toFixed(2)}</p>
       <table><thead><tr><th>Bairro</th><th style="text-align:center">Qtd</th><th style="text-align:right">Taxa</th><th style="text-align:right">Total</th></tr></thead>
@@ -452,20 +454,10 @@ export default function MotoboysPage() {
             <div>
               <label className="text-sm font-medium">Selecionar período:</label>
               <div className="mt-2 flex flex-wrap items-center gap-2">
-                <Input
-                  type="date"
-                  value={periodStart}
-                  onChange={(e) => setPeriodStart(e.target.value)}
-                  className="w-auto"
-                />
-                <span className="text-muted-foreground">→</span>
-                <Input
-                  type="date"
-                  value={periodEnd}
-                  onChange={(e) => setPeriodEnd(e.target.value)}
-                  className="w-auto"
-                />
-                <Button variant="outline" onClick={handlePrintProfile} className="ml-auto">
+                <div className="flex-1 min-w-[260px]">
+                  <PeriodPicker value={period} onChange={setPeriod} />
+                </div>
+                <Button variant="outline" onClick={handlePrintProfile}>
                   <Printer className="mr-2 h-4 w-4" /> Imprimir
                 </Button>
               </div>
