@@ -118,7 +118,7 @@ export function StoreLunchModal({ storeId, product, onClose, onAddToCart }: Stor
             Escolha até {limit}
           </span>
         </div>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="flex flex-col gap-2">
           {catOptions.map(opt => {
             const isSelected = selections[cat].includes(opt.name);
             return (
