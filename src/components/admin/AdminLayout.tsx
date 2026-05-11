@@ -112,7 +112,7 @@ export function AdminLayout() {
               <div className="hidden items-center gap-2 sm:gap-4 lg:flex">
                 <PrinterStatus />
                 {store && (
-                  <div className="flex items-center gap-2 rounded-full bg-white px-3 py-1 ring-1 ring-border shadow-sm">
+                   <div className="flex items-center gap-2 rounded-full bg-white/5 dark:bg-white/5 light:bg-white px-3 py-1 ring-1 ring-slate-800 dark:ring-slate-800 light:ring-slate-200 shadow-sm">
                     <span className={`text-[11px] font-bold uppercase tracking-wider ${store.is_active ? "text-emerald-600" : "text-muted-foreground"}`}>
                       {store.is_active ? "Online" : "Offline"}
                     </span>
