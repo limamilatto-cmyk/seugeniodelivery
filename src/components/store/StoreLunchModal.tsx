@@ -12,7 +12,7 @@ interface LunchOption {
 
 interface StoreLunchModalProps {
   storeId: string;
-  product: { id: string; name: string; price: number; emoji?: string; is_lunch_product?: boolean };
+  product: { id: string; name: string; price: number; emoji?: string; is_lunch_product?: boolean; image_url?: string | null };
   onClose: () => void;
   onAddToCart: (product: any, addons: any[], qty: number) => void;
 }
@@ -148,12 +148,27 @@ export function StoreLunchModal({ storeId, product, onClose, onAddToCart }: Stor
   return (
     <Dialog open onOpenChange={onClose}>
       <DialogContent className="max-w-md p-0 overflow-hidden gap-0 rounded-t-3xl sm:rounded-3xl max-h-[90vh] flex flex-col">
-        <DialogHeader className="p-6 pb-2">
-          <DialogTitle className="text-xl font-bold flex items-center gap-2">
-            🍱 Montar seu {product.name}
-          </DialogTitle>
-          <p className="text-sm text-slate-500">Selecione seus itens favoritos abaixo.</p>
-        </DialogHeader>
+        <div className="relative">
+          {product.image_url ? (
+            <div className="h-48 w-full relative overflow-hidden">
+              <img src={product.image_url} alt={product.name} className="w-full h-full object-cover" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+              <div className="absolute bottom-4 left-6 right-6">
+                <DialogTitle className="text-xl font-bold text-white flex items-center gap-2">
+                  🍱 Montar seu {product.name}
+                </DialogTitle>
+                <p className="text-sm text-slate-200">Selecione seus itens favoritos abaixo.</p>
+              </div>
+            </div>
+          ) : (
+            <DialogHeader className="p-6 pb-2">
+              <DialogTitle className="text-xl font-bold flex items-center gap-2">
+                🍱 Montar seu {product.name}
+              </DialogTitle>
+              <p className="text-sm text-slate-500">Selecione seus itens favoritos abaixo.</p>
+            </DialogHeader>
+          )}
+        </div>
 
         <div className="flex-1 overflow-y-auto p-6 pt-2 space-y-6">
           {loading ? (
