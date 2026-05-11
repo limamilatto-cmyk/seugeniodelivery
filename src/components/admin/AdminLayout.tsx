@@ -1,4 +1,5 @@
-import { Navigate, Outlet, Link, useNavigate } from "react-router-dom";
+ import React from "react";
+ import { Navigate, Outlet, Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { WhatsAppFab } from "@/components/WhatsAppFab";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
@@ -7,12 +8,35 @@ import { PrinterStatus } from "./PrinterStatus";
 import { PageTransition } from "./PageTransition";
 import { useCurrentStore } from "@/hooks/useCurrentStore";
 import { Button } from "@/components/ui/button";
-  import { Shield, X, ExternalLink, Bell, CreditCard, BookOpen, LogOut } from "lucide-react";
+ import { Shield, X, ExternalLink, Bell, CreditCard, BookOpen, LogOut, ChevronRight } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { usePendingTableCallsData } from "@/hooks/usePendingTableCalls";
 
+ const ROUTE_LABELS: Record<string, string> = {
+   admin: "Dashboard",
+   pdv: "PDV",
+   pedidos: "Pedidos",
+   produtos: "Produtos",
+   categorias: "Categorias",
+   mesas: "Mesas",
+   estoque: "Estoque",
+   ingredientes: "Ingredientes",
+   financeiro: "Financeiro",
+   caixa: "Caixa",
+   pagamentos: "Pagamentos",
+   taxas: "Taxas",
+   motoboys: "Motoboys",
+   cupons: "Cupons",
+   fidelidade: "Fidelidade",
+   marketing: "Marketing",
+   relatorios: "Relatórios",
+   integracoes: "Integrações",
+   impressora: "Impressora",
+   configuracoes: "Configurações",
+ };
+ 
 export function AdminLayout() {
   const { store, loading, hasStore, isOverride, clearOverride, refetch } = useCurrentStore();
   const { signOut } = useAuth();
@@ -56,6 +80,22 @@ export function AdminLayout() {
     return <Navigate to="/criar-loja" replace />;
   }
 
+   const location = useLocation();
+ 
+   const getBreadcrumbs = () => {
+     const paths = location.pathname.split("/").filter(Boolean);
+     return paths.map((path, index) => {
+       const label = ROUTE_LABELS[path] || path;
+       const url = `/${paths.slice(0, index + 1).join("/")}`;
+       const isLast = index === paths.length - 1;
+ 
+       return { label, url, isLast };
+     });
+   };
+ 
+   const breadcrumbs = getBreadcrumbs();
+   const currentTitle = breadcrumbs[breadcrumbs.length - 1]?.label || "Painel";
+ 
    return (
      <SidebarProvider>
        <div className="flex min-h-screen w-full bg-background transition-colors duration-300">
@@ -82,7 +122,23 @@ export function AdminLayout() {
           )}
            <header className="sticky top-0 z-20 flex h-16 items-center gap-2 sm:gap-4 bg-slate-900 dark:bg-slate-900 light:bg-slate-50 px-4 sm:px-8 transition-all duration-300">
              <SidebarTrigger className="text-slate-400 hover:text-white dark:text-slate-400 dark:hover:text-white light:text-slate-500 light:hover:text-slate-900" />
-            <div className="flex items-center gap-2 sm:gap-4">
+             <div className="flex items-center gap-3 sm:gap-6 overflow-hidden">
+               <div className="flex flex-col">
+                 <h1 className="text-sm font-bold text-slate-200 dark:text-slate-200 light:text-slate-900 whitespace-nowrap">
+                   {currentTitle}
+                 </h1>
+                 <nav className="flex items-center gap-1.5 text-[10px] font-medium text-slate-500">
+                   {breadcrumbs.map((crumb, idx) => (
+                     <React.Fragment key={crumb.url}>
+                       {idx > 0 && <ChevronRight className="h-2.5 w-2.5 shrink-0 opacity-50" />}
+                       <span className={crumb.isLast ? "text-slate-400 dark:text-slate-400 light:text-slate-600" : ""}>
+                         {crumb.label}
+                       </span>
+                     </React.Fragment>
+                   ))}
+                 </nav>
+               </div>
+ 
               {pendingCalls.length > 0 && (
                 <button
                   onClick={() => navigate("/admin/mesas")}
