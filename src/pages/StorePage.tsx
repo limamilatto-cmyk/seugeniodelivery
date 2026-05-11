@@ -414,7 +414,7 @@ export default function StorePage() {
               <button
                 key={catName}
                 onClick={() => setSelectedCategory(catName)}
-                className="relative flex items-center gap-4 rounded-xl border bg-card overflow-hidden text-left transition-all hover:shadow-md hover:border-primary/30"
+                className="relative flex items-center gap-4 rounded-xl border bg-white overflow-hidden text-left transition-all hover:shadow-md hover:border-primary/30"
               >
                 <div className="relative h-24 w-24 shrink-0">
                   <img
