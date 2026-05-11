@@ -459,7 +459,23 @@ export default function StorePage() {
             <StorePizzaBySize
               products={filtered}
               storeId={storeData.id}
-              onSelectProduct={(p, size) => !isStoreClosed && setSelectedProduct(size ? { ...p, preSelectedSize: size } : p)}
+              onSelectProduct={(p, size) => {
+                if (isStoreClosed) return;
+                if (size) {
+                  const price = (products.find(prod => prod.id === p.id) as any)?.prices?.[size.id] || 0;
+                  setSelectedProduct({ 
+                    ...p, 
+                    preSelectedSize: { 
+                      id: size.id, 
+                      name: size.name, 
+                      price: price, 
+                      sort_order: size.sort_order 
+                    } 
+                  });
+                } else {
+                  setSelectedProduct(p);
+                }
+              }}
               disabled={isStoreClosed}
             />
           ) : selectedCategory === "Todos" ? (
