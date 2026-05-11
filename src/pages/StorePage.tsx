@@ -479,7 +479,14 @@ export default function StorePage() {
       {selectedProduct && (selectedProduct.category_name?.toLowerCase().includes("almoço") || selectedProduct.is_lunch_product) && (
         <StoreLunchModal
           storeId={storeData?.id || ""}
-          product={{ id: selectedProduct.id, name: selectedProduct.name, price: selectedProduct.price, emoji: selectedProduct.emoji || "🍱" }}
+          product={{ 
+            id: selectedProduct.id, 
+            name: selectedProduct.name, 
+            price: selectedProduct.price, 
+            emoji: selectedProduct.emoji || "🍱",
+            image_url: selectedProduct.image_url,
+            is_lunch_product: selectedProduct.is_lunch_product 
+          }}
           onClose={() => setSelectedProduct(null)}
           onAddToCart={addToCart}
         />
