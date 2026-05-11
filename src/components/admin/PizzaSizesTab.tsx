@@ -565,9 +565,10 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
                   {prices.filter((p) => p.size_id === size.id && p.price > 0).length}/{pizzaProducts.length} Sabores com preço
                 </Button>
               </div>
+                </div>
+              ))}
             </div>
-            )}
-            </div>
+          </div>
           }
         </CardContent>
       </Card>
