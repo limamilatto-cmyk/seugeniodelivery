@@ -152,12 +152,12 @@ export default function CheckoutPage() {
       const itemName = item.secondFlavor ? `½ ${item.name} + ½ ${item.secondFlavor.name}` : item.name;
       msg += `• ${item.emoji || "🍽️"} ${item.qty}x *${itemName}* — R$ ${(item.price * item.qty).toFixed(2)}\n`;
       
-      // Include details/description if present
+      // Include details/description (like "arroz, feijao, farofa")
       if (item.description) {
         msg += `   📝 _${item.description.trim()}_\n`;
       }
 
-      // List addons
+      // List all addons/extras
       if (item.addons && item.addons.length > 0) {
         item.addons.forEach((addon) => {
           msg += `   ﹂+ ${addon.name}${addon.qty > 1 ? ` x${addon.qty}` : ""}${addon.price > 0 ? ` R$ ${(addon.price * addon.qty).toFixed(2)}` : " (Grátis)"}\n`;
