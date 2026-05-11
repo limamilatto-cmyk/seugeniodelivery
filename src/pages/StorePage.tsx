@@ -352,6 +352,7 @@ export default function StorePage() {
         secondFlavor,
         sizeName: selectedSize?.name,
         category: product.category_name || undefined,
+        description: product.description || undefined,
         print_role: product.print_role,
       }];
     });
