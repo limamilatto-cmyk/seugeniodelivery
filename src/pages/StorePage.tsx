@@ -391,7 +391,7 @@ export default function StorePage() {
       {/* Hero Banner */}
       <StoreHero name={storeData?.name || "Loja"} description={storeData?.description} address={storeData?.address} estimatedPrepTime={storeData?.estimated_prep_time} logoUrl={storeData?.logo_url} bannerUrl={storeData?.banner_url} openingHours={storeData?.opening_hours} deliveryActive={storeData?.delivery_active} pickupActive={storeData?.pickup_active} isStoreActive={storeData?.is_active ?? true} phone={storeData?.phone} />
 
-      <div className="bg-white min-h-screen">
+      <div className="bg-white">
         {/* Categories */}
         <div className="mt-0">
           <StoreCategories categories={categories} selectedCategory={selectedCategory} onSelect={setSelectedCategory} />
