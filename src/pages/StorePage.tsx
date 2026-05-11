@@ -316,7 +316,8 @@ export default function StorePage() {
        return p.category_name === selectedCategory;
      });
    }, [allStoreProducts, selectedCategory, search]);
-  const isStoreClosed = storeData ? !storeData.is_active : false;
+   const isStoreActive = storeData ? storeData.is_active : false;
+   const isStoreClosed = !isStoreActive;
   const addToCart = (product: ProductData, addons: SelectedAddon[], qty: number, secondFlavor?: SecondFlavor, selectedSize?: PizzaSize) => {
     const addonKey = addons.map(a => `${a.id}:${a.qty}`).sort().join("|");
     const flavorKey = secondFlavor ? `__sf:${secondFlavor.id}` : "";

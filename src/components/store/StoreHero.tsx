@@ -195,20 +195,28 @@ export function StoreHero({
             </div>
           )}
 
-          {/* Store active status */}
-          {!isStoreActive ? (
-            <div className="mt-3 flex items-center gap-2 rounded-full bg-destructive/10 px-4 py-1.5">
-              <div className="h-2.5 w-2.5 rounded-full bg-destructive animate-pulse" />
-              <span className="text-sm font-semibold text-destructive">
-                Loja fechada no momento
-              </span>
-            </div>
-          ) : (
-            <div className="mt-3 flex items-center gap-1.5">
-              <div className="h-2 w-2 rounded-full bg-green-500" />
-              <span className="text-sm font-medium text-green-600">Aberto agora</span>
-            </div>
-          )}
+           {/* Store active status */}
+           {!isStoreActive ? (
+             <div className="mt-4 flex flex-col items-center gap-2">
+               <div className="flex items-center gap-2 rounded-full bg-destructive px-5 py-2 shadow-lg shadow-destructive/20 border border-destructive/20 transition-all hover:scale-105">
+                 <div className="h-2.5 w-2.5 rounded-full bg-white animate-pulse shadow-[0_0_8px_rgba(255,255,255,0.8)]" />
+                 <span className="text-sm font-bold text-white uppercase tracking-wider">
+                   Loja Fechada no Momento
+                 </span>
+               </div>
+               <p className="text-[11px] font-medium text-destructive/80 bg-destructive/5 px-3 py-1 rounded-full border border-destructive/10 italic">
+                 Você pode visualizar o cardápio, mas os pedidos estão desativados.
+               </p>
+             </div>
+           ) : (
+             <div className="mt-4 flex items-center gap-2 rounded-full bg-emerald-50 px-4 py-1.5 border border-emerald-100/50 shadow-sm">
+               <div className="relative flex h-2 w-2">
+                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+               </div>
+               <span className="text-xs font-bold text-emerald-600 uppercase tracking-wide">Aberto Agora</span>
+             </div>
+           )}
         </div>
       </div>
     </div>
