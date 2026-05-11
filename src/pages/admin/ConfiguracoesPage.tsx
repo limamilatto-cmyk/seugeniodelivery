@@ -459,18 +459,8 @@ export default function ConfiguracoesPage() {
             <TabsTrigger value="agendamentos" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md px-4 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm font-bold transition-all">Agenda</TabsTrigger>
             <TabsTrigger value="tema" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md px-4 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm font-bold transition-all">Personalizar</TabsTrigger>
             <TabsTrigger value="notificacoes" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md px-4 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm font-bold transition-all">Alertas</TabsTrigger>
-             <TabsTrigger
-               value="impressao"
-               className="rounded-lg data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-md px-6 py-2.5 text-sm font-semibold transition-all border border-transparent data-[state=active]:border-[#e5e7eb]"
-             >
-               Impressão
-             </TabsTrigger>
-             <TabsTrigger
-               value="painel"
-               className="rounded-lg data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-md px-6 py-2.5 text-sm font-semibold transition-all border border-transparent data-[state=active]:border-[#e5e7eb]"
-             >
-               Painel
-             </TabsTrigger>
+            <TabsTrigger value="impressao" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md px-4 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm font-bold transition-all">Impressão</TabsTrigger>
+            <TabsTrigger value="painel" className="rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md px-4 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm font-bold transition-all">Config</TabsTrigger>
           </TabsList>
         </div>
 
