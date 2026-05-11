@@ -248,10 +248,10 @@ export default function StorePage() {
       const mappedLunchProducts: ProductData[] = (lunchProds || []).map((p: any) => ({
         id: p.id,
         name: p.name,
-        description: "Almoço Personalizado",
+        description: p.description || "Almoço Personalizado",
         price: Number(p.price),
         emoji: "🍱",
-        image_url: null,
+        image_url: p.image_url,
         category_name: "Almoço",
         category_id: "lunch_cat",
         allow_half: false,
