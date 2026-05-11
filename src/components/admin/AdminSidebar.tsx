@@ -189,10 +189,10 @@ function NavRow({ item, isPinned, onTogglePin, badge, compact }: RowProps) {
          to={item.url}
          end={isDashboard}
          className={cn(
-           "group flex flex-1 items-center gap-3 rounded-lg px-3 text-sm font-medium text-slate-300 dark:text-slate-300 light:text-slate-600 transition-all hover:bg-white/5 dark:hover:bg-white/5 light:hover:bg-slate-200/50 hover:text-white dark:hover:text-white light:hover:text-slate-900",
+           "group flex flex-1 items-center gap-3 rounded-lg px-3 text-sm font-medium text-slate-600 dark:text-slate-300 transition-all hover:bg-slate-200/50 dark:hover:bg-white/5 hover:text-slate-900 dark:hover:text-white",
            compact ? "py-2" : "py-2.5"
          )}
-          activeClassName="bg-primary/15 dark:bg-primary/15 light:bg-primary/10 text-white dark:text-white light:text-primary ring-1 ring-inset ring-primary/30"
+          activeClassName="bg-primary/10 dark:bg-primary/15 text-primary dark:text-white ring-1 ring-inset ring-primary/30"
          aria-label={item.title}
          title={item.title}
        >
