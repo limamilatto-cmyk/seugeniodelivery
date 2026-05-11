@@ -384,7 +384,7 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
         </div>
       </SidebarHeader>
 
-      <SidebarContent className="scrollbar-hide bg-slate-900 px-3 py-4">
+       <SidebarContent className="scrollbar-hide bg-slate-900 dark:bg-slate-900 light:bg-slate-50 px-3 py-4">
         {/* Favoritos / Pinados */}
         <div className="mb-2">
           <div className="mb-2 flex items-center gap-1.5 px-3">
@@ -458,7 +458,7 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
         )}
       </SidebarContent>
 
-      <SidebarFooter className="border-t border-slate-800 bg-slate-900 p-4">
+       <SidebarFooter className="border-t border-slate-800 dark:border-slate-800 light:border-slate-200 bg-slate-900 dark:bg-slate-900 light:bg-slate-50 p-4">
         <div className="flex items-center gap-3">
           {!footerLogoError ? (
             <img 
