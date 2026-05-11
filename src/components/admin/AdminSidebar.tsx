@@ -343,7 +343,7 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
 
    return (
      <Sidebar className="border-r-0 bg-slate-900 dark:bg-slate-900 light:bg-slate-50 [&>div]:bg-slate-900 dark:[&>div]:bg-slate-900 light:[&>div]:bg-slate-50 transition-colors duration-300">
-       <SidebarHeader className="border-b border-slate-800 dark:border-slate-800 light:border-slate-200 px-4 py-4">
+       <SidebarHeader className="px-4 py-4">
         <div className="flex items-center justify-between gap-2">
           <TooltipProvider>
             <Tooltip>
