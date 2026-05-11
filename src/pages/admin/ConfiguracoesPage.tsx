@@ -434,16 +434,15 @@ export default function ConfiguracoesPage() {
   };
 
   return (
-    <div className="space-y-6 -mt-6">
-      <div className="h-2 w-full bg-[#00a884] -mx-8 mb-6" />
-      <div className="flex items-center justify-between border-b pb-4 px-2">
-        <div className="flex items-start gap-3">
-          <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-            <Settings className="h-6 w-6 text-primary" />
+    <div className="space-y-6">
+      <div className="flex items-center justify-between bg-white dark:bg-white/5 p-6 rounded-2xl border border-slate-200 dark:border-white/10 shadow-sm">
+        <div className="flex items-center gap-4">
+          <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 border border-primary/20 shadow-inner">
+            <Settings className="h-6 w-6 text-primary animate-pulse-slow" />
           </div>
           <div>
-            <h1 className="font-display text-2xl font-bold">Configurações</h1>
-            <p className="text-sm text-muted-foreground">Configure todos os parâmetros do seu restaurante de forma personalizada e fácil</p>
+            <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">Configurações</h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400">Gerencie todos os parâmetros do seu estabelecimento</p>
           </div>
         </div>
         <Button variant="outline" size="icon" className="rounded-full h-10 w-10 border-primary text-primary">
