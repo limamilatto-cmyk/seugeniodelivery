@@ -1487,9 +1487,64 @@ export default function ConfiguracoesPage() {
               </CardContent>
             </Card>
           </div>
-        </TabsContent>
-
-      </Tabs>
+         </TabsContent>
+ 
+         <TabsContent value="painel" className="space-y-6 pt-4 animate-in fade-in duration-300">
+           <Card>
+             <CardHeader>
+               <CardTitle className="flex items-center gap-2">
+                 <Monitor className="h-5 w-5 text-primary" />
+                 Personalização do Painel Administrativo
+               </CardTitle>
+             </CardHeader>
+             <CardContent className="space-y-6">
+               <div className="space-y-4">
+                 <Label className="text-base font-medium">Tema do Painel</Label>
+                 <p className="text-sm text-muted-foreground">
+                   Escolha como você prefere visualizar o painel administrativo.
+                 </p>
+                 
+                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                   <button
+                     onClick={() => setTheme("light")}
+                     className={`flex items-center gap-4 p-4 rounded-xl border-2 transition-all ${
+                       theme === "light" 
+                         ? "border-primary bg-primary/5 ring-2 ring-primary/20" 
+                         : "border-border hover:border-muted-foreground/30"
+                     }`}
+                   >
+                     <div className="h-10 w-10 rounded-full bg-amber-100 flex items-center justify-center text-amber-600">
+                       <Sun className="h-5 w-5" />
+                     </div>
+                     <div className="text-left">
+                       <p className="font-bold">Modo Claro</p>
+                       <p className="text-xs text-muted-foreground">Visual padrão, limpo e brilhante</p>
+                     </div>
+                   </button>
+ 
+                   <button
+                     onClick={() => setTheme("dark")}
+                     className={`flex items-center gap-4 p-4 rounded-xl border-2 transition-all ${
+                       theme === "dark" 
+                         ? "border-primary bg-primary/5 ring-2 ring-primary/20" 
+                         : "border-border hover:border-muted-foreground/30"
+                     }`}
+                   >
+                     <div className="h-10 w-10 rounded-full bg-slate-800 flex items-center justify-center text-slate-200">
+                       <Moon className="h-5 w-5" />
+                     </div>
+                     <div className="text-left">
+                       <p className="font-bold">Modo Escuro</p>
+                       <p className="text-xs text-muted-foreground">Conforto visual para ambientes escuros</p>
+                     </div>
+                   </button>
+                 </div>
+               </div>
+             </CardContent>
+           </Card>
+         </TabsContent>
+ 
+       </Tabs>
     </div>
   );
 }
