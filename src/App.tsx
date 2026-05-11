@@ -1,6 +1,7 @@
-import { Toaster } from "@/components/ui/toaster";
-import { Toaster as Sonner } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
+ import { Toaster } from "@/components/ui/toaster";
+ import { Toaster as Sonner } from "@/components/ui/sonner";
+ import { TooltipProvider } from "@/components/ui/tooltip";
+ import { ThemeProvider } from "next-themes";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
@@ -46,16 +47,17 @@ import NotFound from "@/pages/NotFound";
 
 const queryClient = new QueryClient();
 
-const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <AuthProvider>
-        <StoreProvider>
-          <Phase4Provider>
-            <Toaster />
-            <Sonner />
-            
-            <BrowserRouter>
+ const App = () => (
+   <QueryClientProvider client={queryClient}>
+     <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
+       <TooltipProvider>
+         <AuthProvider>
+           <StoreProvider>
+             <Phase4Provider>
+               <Toaster />
+               <Sonner />
+               
+               <BrowserRouter>
               <Routes>
                 {/* Auth */}
                 <Route path="/auth" element={<AuthPage />} />
@@ -122,12 +124,13 @@ const App = () => (
                 <Route path="/" element={<LandingPage />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
-            </BrowserRouter>
-          </Phase4Provider>
-        </StoreProvider>
-      </AuthProvider>
-    </TooltipProvider>
-  </QueryClientProvider>
-);
+               </BrowserRouter>
+             </Phase4Provider>
+           </StoreProvider>
+         </AuthProvider>
+       </TooltipProvider>
+     </ThemeProvider>
+   </QueryClientProvider>
+ );
 
 export default App;
