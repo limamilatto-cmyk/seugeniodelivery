@@ -14,10 +14,10 @@ import { Button } from "@/components/ui/button";
  export function StoreCategories({ categories, selectedCategory, onSelect }: StoreCategoriesProps) {
    if (categories.length === 0) return null;
  
-   const allCategories: CategoryInfo[] = [
-     { name: "Todos", emoji: "🍽️" },
-     ...categories
-   ];
+    const allCategories: CategoryInfo[] = [
+      { name: "Todos", emoji: null },
+      ...categories.map(cat => ({ ...cat, emoji: null }))
+    ];
  
    return (
      <div className="sticky top-[57px] z-10 border-b bg-background/95 backdrop-blur-sm">
@@ -32,10 +32,9 @@ import { Button } from "@/components/ui/button";
                    ? "bg-foreground text-background"
                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
                }`}
-             >
-               <span>{cat.emoji || "🍴"}</span>
-               {cat.name}
-             </button>
+              >
+                {cat.name}
+              </button>
            ))}
          </div>
        </div>
