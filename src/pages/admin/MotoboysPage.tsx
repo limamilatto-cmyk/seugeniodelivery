@@ -454,20 +454,10 @@ export default function MotoboysPage() {
             <div>
               <label className="text-sm font-medium">Selecionar período:</label>
               <div className="mt-2 flex flex-wrap items-center gap-2">
-                <Input
-                  type="date"
-                  value={periodStart}
-                  onChange={(e) => setPeriodStart(e.target.value)}
-                  className="w-auto"
-                />
-                <span className="text-muted-foreground">→</span>
-                <Input
-                  type="date"
-                  value={periodEnd}
-                  onChange={(e) => setPeriodEnd(e.target.value)}
-                  className="w-auto"
-                />
-                <Button variant="outline" onClick={handlePrintProfile} className="ml-auto">
+                <div className="flex-1 min-w-[260px]">
+                  <PeriodPicker value={period} onChange={setPeriod} />
+                </div>
+                <Button variant="outline" onClick={handlePrintProfile}>
                   <Printer className="mr-2 h-4 w-4" /> Imprimir
                 </Button>
               </div>
