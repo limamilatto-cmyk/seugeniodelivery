@@ -58,9 +58,9 @@ export function AdminLayout() {
 
    return (
      <SidebarProvider>
-       <div className="flex min-h-screen w-full bg-background transition-colors duration-300">
-        <AdminSidebar storeName={store?.name} />
-        <main className="flex-1 overflow-auto bg-slate-50/30 dark:bg-slate-950/20">
+        <div className="flex h-svh w-full bg-background transition-colors duration-300 overflow-hidden">
+          <AdminSidebar storeName={store?.name} />
+          <div className="relative flex flex-1 flex-col overflow-hidden bg-slate-50/30 dark:bg-slate-950/20">
           {isOverride && (
             <div className="flex items-center justify-between bg-primary px-4 py-2 text-primary-foreground">
               <div className="flex items-center gap-2 text-sm">
@@ -154,14 +154,14 @@ export function AdminLayout() {
               </Button>
             </div>
           </header>
-          <div className="p-3 sm:p-6 lg:p-8">
-            <div className="max-w-[1440px] mx-auto">
-             <PageTransition>
-               <Outlet context={{ store, refetch }} />
-             </PageTransition>
+          <main className="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-6 lg:p-8">
+            <div className="max-w-[1440px] mx-auto w-full">
+              <PageTransition>
+                <Outlet context={{ store, refetch }} />
+              </PageTransition>
             </div>
-          </div>
-        </main>
+          </main>
+        </div>
       </div>
       <WhatsAppFab />
     </SidebarProvider>
