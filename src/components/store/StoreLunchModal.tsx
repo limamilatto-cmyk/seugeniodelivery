@@ -12,7 +12,7 @@ interface LunchOption {
 
 interface StoreLunchModalProps {
   storeId: string;
-  product: { id: string; name: string; price: number; emoji?: string; is_lunch_product?: boolean };
+  product: { id: string; name: string; price: number; emoji?: string; is_lunch_product?: boolean; image_url?: string | null };
   onClose: () => void;
   onAddToCart: (product: any, addons: any[], qty: number) => void;
 }
