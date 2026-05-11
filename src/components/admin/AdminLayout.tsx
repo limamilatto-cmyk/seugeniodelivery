@@ -60,7 +60,7 @@ export function AdminLayout() {
      <SidebarProvider>
        <div className="flex min-h-screen w-full bg-background transition-colors duration-300">
         <AdminSidebar storeName={store?.name} />
-        <main className="flex-1 overflow-auto">
+        <main className="flex-1 overflow-auto bg-slate-50/30 dark:bg-slate-950/20">
           {isOverride && (
             <div className="flex items-center justify-between bg-primary px-4 py-2 text-primary-foreground">
               <div className="flex items-center gap-2 text-sm">
@@ -154,10 +154,12 @@ export function AdminLayout() {
               </Button>
             </div>
           </header>
-          <div className="p-6">
+          <div className="p-4 sm:p-6 lg:p-8">
+            <div className="max-w-[1600px] mx-auto">
              <PageTransition>
                <Outlet context={{ store, refetch }} />
              </PageTransition>
+            </div>
           </div>
         </main>
       </div>
