@@ -1,6 +1,8 @@
  import { Navigate, Outlet, Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { WhatsAppFab } from "@/components/WhatsAppFab";
+
+console.log("AdminLayout rendering");
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AdminSidebar } from "./AdminSidebar";
 import { PrinterStatus } from "./PrinterStatus";
@@ -56,8 +58,9 @@ export function AdminLayout() {
     return <Navigate to="/criar-loja" replace />;
   }
 
-   return (
-     <SidebarProvider>
+    console.log("AdminLayout rendering JSX", { loading, hasStore, storeId: store?.id });
+    return (
+      <SidebarProvider>
         <div className="flex min-h-screen w-full bg-background transition-colors duration-300 overflow-hidden">
           <AdminSidebar storeName={store?.name} />
           <div className="relative flex flex-1 flex-col overflow-hidden bg-slate-50/30 dark:bg-slate-950/20">
