@@ -365,11 +365,11 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
   }).filter(Boolean) as NavItem[];
 
    return (
-     <Sidebar 
-       collapsible="icon"
-        className="border-r-0 bg-slate-50 dark:bg-slate-900 transition-colors duration-300"
-     >
-       <SidebarHeader className="px-4 py-4">
+      <Sidebar 
+        collapsible="icon"
+        className="border-r-0 bg-slate-900 transition-colors duration-300"
+      >
+        <SidebarHeader className="px-4 py-4 bg-slate-900">
         <div className="flex items-center justify-between gap-2">
           <TooltipProvider>
             <Tooltip>
@@ -419,7 +419,7 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
         </div>
       </SidebarHeader>
 
-       <SidebarContent className="scrollbar-hide bg-slate-50 dark:bg-slate-900 px-3 py-4">
+       <SidebarContent className="scrollbar-hide bg-slate-900 px-3 py-4">
         {/* Favoritos / Pinados */}
         <div className="mb-2">
           <div className="mb-2 flex items-center gap-1.5 px-3">
@@ -518,7 +518,7 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
         )}
       </SidebarContent>
 
-       <SidebarFooter className="border-t border-slate-800 dark:border-slate-800 light:border-slate-200 bg-slate-900 dark:bg-slate-900 light:bg-slate-50 p-3 sm:p-4 space-y-4">
+       <SidebarFooter className="border-t border-slate-800 bg-slate-900 p-3 sm:p-4 space-y-4">
         <Button
           variant="ghost"
           size="sm"
