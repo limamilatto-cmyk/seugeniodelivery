@@ -279,6 +279,24 @@ export default function StorePage() {
     };
     fetchStore();
   }, [slug]);
+  const allStoreProducts = [...products, ...lunchProducts];
+  const filtered = useMemo(() => {
+    let list = allStoreProducts;
+    if (search) {
+      const q = search.toLowerCase();
+      list = list.filter(p => p.name.toLowerCase().includes(q) || (p.description && p.description.toLowerCase().includes(q)));
+    }
+    if (selectedCategory === "Todos") {
+      return list.filter(p => !p.allow_half);
+    }
+    return list.filter(p => {
+      if (selectedCategory === "Almoço") {
+        return p.category_name === "Almoço" || p.is_lunch_product;
+      }
+      return p.category_name === selectedCategory;
+    });
+  }, [allStoreProducts, selectedCategory, search]);
+
   if (loading) {
     return <div className="flex min-h-screen items-center justify-center bg-background">
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
@@ -300,29 +318,6 @@ export default function StorePage() {
       </div>;
   }
   const isPizzaCategory = selectedCategory !== "Todos" && pizzaCategoryNames.has(selectedCategory);
-  const allStoreProducts = [...products, ...lunchProducts];
-   const filtered = useMemo(() => {
-     let list = allStoreProducts;
-     
-     // Search filter
-     if (search) {
-       const q = search.toLowerCase();
-       list = list.filter(p => p.name.toLowerCase().includes(q) || (p.description && p.description.toLowerCase().includes(q)));
-     }
-
-     // Category filter
-     if (selectedCategory === "Todos") {
-       // In "Todos", we show everything except individual pizza flavors (which use the category cards)
-       return list.filter(p => !p.allow_half);
-     }
-
-     return list.filter(p => {
-       if (selectedCategory === "Almoço") {
-         return p.category_name === "Almoço" || p.is_lunch_product;
-       }
-       return p.category_name === selectedCategory;
-     });
-   }, [allStoreProducts, selectedCategory, search]);
    const isStoreActive = storeData ? storeData.is_active : false;
    const isStoreClosed = !isStoreActive;
   const addToCart = (product: ProductData, addons: SelectedAddon[], qty: number, secondFlavor?: SecondFlavor, selectedSize?: PizzaSize) => {
