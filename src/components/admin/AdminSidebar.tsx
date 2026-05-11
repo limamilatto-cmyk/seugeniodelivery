@@ -357,11 +357,11 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
     return { ...item, url: getUrl(item.url) };
   }).filter(Boolean) as NavItem[];
 
-   return (
-      <Sidebar 
-        collapsible="icon"
-        className="border-r-0 bg-slate-900 transition-colors duration-300"
-      >
+    return (
+       <Sidebar 
+         collapsible="offcanvas"
+         className="border-r-0 bg-slate-900 transition-colors duration-300"
+       >
         <SidebarHeader className="px-4 py-4 bg-slate-900">
         <div className="flex items-center justify-between gap-2">
           <TooltipProvider>
