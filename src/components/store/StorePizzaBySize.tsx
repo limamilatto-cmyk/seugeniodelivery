@@ -29,14 +29,14 @@ interface ProductPrice {
 interface StorePizzaBySizeProps {
   products: ProductData[];
   storeId: string;
-  onSelectProduct: (product: ProductData) => void;
+  onSelectProduct: (product: ProductData, selectedSize?: PizzaSize) => void;
   disabled?: boolean;
 }
 
 export function StorePizzaBySize({ products, storeId, onSelectProduct, disabled }: StorePizzaBySizeProps) {
   const [sizes, setSizes] = useState<PizzaSize[]>([]);
   const [prices, setPrices] = useState<ProductPrice[]>([]);
-  const [selectedSizeId, setSelectedSizeId] = useState<string | null>(null);
+  const [selectedSize, setSelectedSize] = useState<PizzaSize | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -58,7 +58,7 @@ export function StorePizzaBySize({ products, storeId, onSelectProduct, disabled 
       const s = (sizesData || []) as PizzaSize[];
       setSizes(s);
       setPrices((pricesData || []) as ProductPrice[]);
-      if (s.length > 0) setSelectedSizeId(s[0].id);
+      if (s.length > 0) setSelectedSize(s[0]);
       setLoading(false);
     };
 
@@ -83,8 +83,8 @@ export function StorePizzaBySize({ products, storeId, onSelectProduct, disabled 
   };
 
   // Filter products that have a price for the selected size
-  const productsWithPrice = selectedSizeId
-    ? products.filter((p) => getPrice(p.id, selectedSizeId) > 0)
+  const productsWithPrice = selectedSize
+    ? products.filter((p) => getPrice(p.id, selectedSize.id) > 0)
     : [];
 
   return (
@@ -94,9 +94,9 @@ export function StorePizzaBySize({ products, storeId, onSelectProduct, disabled 
         {sizes.map((size) => (
           <button
             key={size.id}
-            onClick={() => setSelectedSizeId(size.id)}
+            onClick={() => setSelectedSize(size)}
             className={`shrink-0 rounded-full px-5 py-2 text-sm font-semibold transition-colors ${
-              selectedSizeId === size.id
+              selectedSize?.id === size.id
                 ? "bg-primary text-primary-foreground shadow-md"
                 : "bg-muted text-muted-foreground hover:bg-muted/80"
             }`}
@@ -114,11 +114,11 @@ export function StorePizzaBySize({ products, storeId, onSelectProduct, disabled 
       ) : (
         <div className="space-y-2">
           {productsWithPrice.map((product) => {
-            const price = selectedSizeId ? getPrice(product.id, selectedSizeId) : 0;
+            const price = selectedSize ? getPrice(product.id, selectedSize.id) : 0;
             return (
               <button
                 key={product.id}
-                onClick={() => !disabled && onSelectProduct(product)}
+                onClick={() => !disabled && onSelectProduct(product, selectedSize || undefined)}
                 disabled={disabled}
                 className={`group flex w-full items-center gap-3 rounded-xl border bg-card p-3 text-left transition-all ${
                   disabled ? "opacity-60 cursor-not-allowed" : "hover:shadow-md hover:border-primary/30"
