@@ -453,138 +453,164 @@ export default function ImpressoraPage() {
       </div>
 
       <Dialog open={addingPrinter} onOpenChange={setAddingPrinter}>
-        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Plus className="h-5 w-5 text-primary" />
-              Adicionar Impressora
-            </DialogTitle>
-            <p className="text-xs text-muted-foreground mt-1">
-              Selecione uma impressora conectada ao seu computador. Recomendamos impressoras térmicas (ESC/POS) para melhor performance.
-            </p>
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto p-0">
+          <DialogHeader className="px-6 pt-6 pb-2">
+            <DialogTitle className="text-lg font-semibold">Adicionar impressora</DialogTitle>
           </DialogHeader>
 
-          <div className="space-y-4 py-2">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="grid gap-1.5">
-                <Label className="text-xs">Setor</Label>
-                <Select value={printerRole} onValueChange={(v: any) => setPrinterRole(v)}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Geral (Tudo)</SelectItem>
-                    <SelectItem value="kitchen">Cozinha</SelectItem>
-                    <SelectItem value="bar">Bar / Bebidas</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="grid gap-1.5">
-                <Label className="text-xs">Largura do Papel</Label>
-                <Select value={cfg.paperWidth} onValueChange={(v) => setCfg({ ...cfg, paperWidth: v })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="58">58mm</SelectItem>
-                    <SelectItem value="80">80mm</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between">
-              <Label className="text-xs uppercase tracking-wide text-muted-foreground">
-                Impressoras detectadas no computador
-              </Label>
-              {printer.isElectron && (
-                <Button variant="ghost" size="sm" onClick={() => printer.refreshPrinters()} className="h-7 gap-1.5 text-xs">
-                  <RefreshCw className="h-3 w-3" /> Atualizar
-                </Button>
-              )}
-            </div>
-
-            <div className="border rounded-lg divide-y max-h-[320px] overflow-y-auto">
+          <div className="px-6 pb-2 space-y-4">
+            {/* Printer selector */}
+            <div className="space-y-1.5">
+              <Label className="text-sm font-medium">Impressora</Label>
               {printer.isElectron ? (
-                printer.loadingElectron ? (
-                  <div className="p-6 text-center">
-                    <Loader2 className="h-6 w-6 animate-spin mx-auto text-primary/60 mb-2" />
-                    <p className="text-xs text-muted-foreground">Buscando impressoras...</p>
-                  </div>
-                ) : printer.electronPrinters.length === 0 ? (
-                  <div className="p-6 text-center">
-                    <Printer className="h-8 w-8 mx-auto text-muted-foreground/30 mb-2" />
-                    <p className="text-sm text-muted-foreground">Nenhuma impressora encontrada no Windows.</p>
-                    <p className="text-xs text-muted-foreground mt-1">Verifique se está instalada e ligada.</p>
-                  </div>
-                ) : (
-                  printer.electronPrinters.map((p) => {
-                    const nameLower = p.name.toLowerCase();
-                    const isThermal = /thermal|term|pos|escpos|tm-|mp-|i9|elgin|bematech|epson tm|generic.*text/i.test(nameLower);
-                    return (
-                      <button
-                        key={p.name}
-                        onClick={() => handleAddPrinter(p.name)}
-                        className="w-full flex items-center justify-between p-3 hover:bg-primary/5 transition-colors text-left"
-                      >
-                        <div className="flex items-center gap-3">
-                          <div className={`h-10 w-10 rounded-lg flex items-center justify-center ${isThermal ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>
-                            <Printer className="h-5 w-5" />
-                          </div>
-                          <div>
-                            <p className="text-sm font-semibold flex items-center gap-2">
-                              {p.name}
-                              {isThermal && (
-                                <span className="text-[9px] font-bold bg-primary/15 text-primary px-1.5 py-0.5 rounded-full uppercase">
-                                  Térmica
-                                </span>
-                              )}
-                              {p.isDefault && (
-                                <span className="text-[9px] bg-muted px-1.5 py-0.5 rounded-full uppercase">Padrão</span>
-                              )}
-                            </p>
-                            <p className="text-[10px] text-muted-foreground flex items-center gap-1">
-                              <Signal className="h-2.5 w-2.5" />
-                              {p.status === 0 ? 'Online' : 'Offline'} • Windows Driver
-                            </p>
-                          </div>
-                        </div>
-                        <Plus className="h-4 w-4 text-primary" />
-                      </button>
-                    );
-                  })
-                )
+                <Select value={selectedDevice} onValueChange={setSelectedDevice}>
+                  <SelectTrigger className="w-full ring-1 ring-primary/40">
+                    <SelectValue placeholder="Escolha a impressora" />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-[260px]">
+                    {printer.loadingElectron ? (
+                      <div className="p-3 text-center text-xs text-muted-foreground flex items-center justify-center gap-2">
+                        <Loader2 className="h-3 w-3 animate-spin" /> Buscando...
+                      </div>
+                    ) : printer.electronPrinters.length === 0 ? (
+                      <div className="p-3 text-center text-xs text-muted-foreground">
+                        Nenhuma impressora encontrada
+                      </div>
+                    ) : (
+                      printer.electronPrinters.map((p) => (
+                        <SelectItem key={p.name} value={p.name}>
+                          {p.name}{p.isDefault ? " (Padrão)" : ""}
+                        </SelectItem>
+                      ))
+                    )}
+                  </SelectContent>
+                </Select>
               ) : (
-                <div className="p-6 text-center space-y-3">
-                  <Wifi className="h-8 w-8 mx-auto text-muted-foreground/30" />
-                  <div>
-                    <p className="text-sm font-medium">Conecte via USB pelo navegador</p>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Para listar todas as impressoras do PC automaticamente, use o aplicativo Desktop (.exe).
-                    </p>
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 rounded-md border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+                    <Info className="h-3.5 w-3.5 shrink-0" />
+                    No navegador, conecte via USB. Para listar impressoras do Windows, use o app Desktop.
                   </div>
                   <Button
                     size="sm"
+                    variant="outline"
+                    className="w-full gap-2"
                     onClick={async () => {
                       await printer.connect();
                       setAddingPrinter(false);
                     }}
                     disabled={printer.connecting}
-                    className="gap-2"
                   >
-                    {printer.connecting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+                    {printer.connecting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
                     Conectar Impressora USB
                   </Button>
                 </div>
               )}
             </div>
 
-            <div className="rounded-lg bg-primary/5 border border-primary/10 p-3 flex gap-2">
-              <Info className="h-4 w-4 text-primary shrink-0 mt-0.5" />
-              <p className="text-xs text-muted-foreground">
-                Ao selecionar uma impressora, a <strong>impressão automática</strong> será ativada e os pedidos serão impressos no momento configurado.
-              </p>
+            {/* Toggle options */}
+            <div className="space-y-3 pt-2">
+              <div className="flex items-center justify-between gap-3">
+                <Label className="text-sm font-normal flex items-center gap-1.5">
+                  Imprimir duas cópias da comanda completa
+                  <Info className="h-3 w-3 text-muted-foreground" />
+                </Label>
+                <Switch checked={cfg.twoFullCopies} onCheckedChange={(v) => setCfg({ ...cfg, twoFullCopies: v })} />
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <Label className="text-sm font-normal flex items-center gap-1.5">
+                  Canhoto da cozinha
+                  <Info className="h-3 w-3 text-muted-foreground" />
+                </Label>
+                <Switch checked={cfg.kitchenStub} onCheckedChange={(v) => setCfg({ ...cfg, kitchenStub: v })} />
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <Label className="text-sm font-normal flex items-center gap-1.5">
+                  Canhoto do motoboy
+                  <Info className="h-3 w-3 text-muted-foreground" />
+                </Label>
+                <Switch checked={cfg.motoboyStub} onCheckedChange={(v) => setCfg({ ...cfg, motoboyStub: v })} />
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <Label className="text-sm font-normal flex items-center gap-1.5">
+                  Impressora padrão para NFC-e
+                  <Info className="h-3 w-3 text-muted-foreground" />
+                </Label>
+                <Switch checked={cfg.defaultNfce} onCheckedChange={(v) => setCfg({ ...cfg, defaultNfce: v })} />
+              </div>
             </div>
+
+            {/* Linked kitchen */}
+            <div className="space-y-1.5">
+              <Label className="text-sm font-normal flex items-center gap-1.5">
+                Cozinha vinculada
+                <Info className="h-3 w-3 text-muted-foreground" />
+              </Label>
+              <Select value={cfg.linkedKitchen || "none"} onValueChange={(v) => setCfg({ ...cfg, linkedKitchen: v === "none" ? "" : v })}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Escolha uma cozinha" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Nenhuma</SelectItem>
+                  <SelectItem value="kitchen">Cozinha Principal</SelectItem>
+                  <SelectItem value="bar">Bar / Bebidas</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Printer settings accordion */}
+            <details className="rounded-lg border bg-muted/30 group">
+              <summary className="flex items-center justify-between gap-2 p-3 cursor-pointer list-none">
+                <div className="flex items-center gap-2.5">
+                  <div className="h-8 w-8 rounded-md bg-background flex items-center justify-center ring-1 ring-border">
+                    <Settings className="h-4 w-4 text-muted-foreground" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold">Configurações da impressora</p>
+                    <p className="text-[11px] text-muted-foreground">Personalize os detalhes da sua impressora</p>
+                  </div>
+                </div>
+                <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" />
+              </summary>
+              <div className="px-3 pb-3 pt-1 space-y-3 border-t">
+                <div className="grid grid-cols-2 gap-3 pt-3">
+                  <div className="grid gap-1.5">
+                    <Label className="text-xs">Setor</Label>
+                    <Select value={printerRole} onValueChange={(v: any) => setPrinterRole(v)}>
+                      <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">Geral (Tudo)</SelectItem>
+                        <SelectItem value="kitchen">Cozinha</SelectItem>
+                        <SelectItem value="bar">Bar / Bebidas</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="grid gap-1.5">
+                    <Label className="text-xs">Largura do Papel</Label>
+                    <Select value={cfg.paperWidth} onValueChange={(v) => setCfg({ ...cfg, paperWidth: v })}>
+                      <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="58">58mm</SelectItem>
+                        <SelectItem value="80">80mm</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </div>
+            </details>
           </div>
 
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setAddingPrinter(false)}>Cancelar</Button>
+          <DialogFooter className="px-6 py-4 bg-muted/30 border-t">
+            <Button
+              className="w-full"
+              disabled={!selectedDevice}
+              onClick={() => {
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg)); } catch {}
+                handleAddPrinter();
+              }}
+            >
+              Adicionar impressora
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
