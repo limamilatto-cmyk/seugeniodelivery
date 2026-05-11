@@ -412,11 +412,11 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
               Nenhum tamanho cadastrado. Adicione tamanhos como Média, Família, Maracanã.
             </p> :
 
-          <div className="flex flex-wrap gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
               {sizes.map((size, sizeIndex) =>
             <div
               key={size.id}
-              className={`flex flex-col gap-2 rounded-lg border px-3 py-2 transition-colors ${
+              className={`flex flex-col gap-4 rounded-xl border p-4 transition-all shadow-sm ${
               size.is_active ? "border-primary bg-primary/5" : "border-border opacity-50"}`
               }>
               <div className="flex items-center gap-2">
@@ -473,82 +473,91 @@ export function PizzaSizesTab({ storeId }: PizzaSizesTabProps) {
                   >
                     <Pencil className="h-3 w-3" />
                   </button>
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
-                    className="h-6 px-2 text-[10px] bg-primary/10 border-primary/20 hover:bg-primary/20 text-primary font-bold"
-                    onClick={() => {
-                      setSelectedSizeId(size.id);
-                      setViewMode("prices");
-                      setActiveTab("sabores");
-                    }}
-                  >
-                    {prices.filter((p) => p.size_id === size.id && p.price > 0).length}/{pizzaProducts.length} sabores
-                  </Button>
-              </div>
-              {/* Per-category flavor selectors */}
-              {pizzaCategories.map((cat) => {
-                const existing = sizeCatFlavors.find((f) => f.size_id === size.id && f.category_id === cat.id);
-                const currentMax = existing?.max_flavors ?? size.max_flavors;
-                return (
-                  <div key={cat.id} className="flex items-center gap-1.5">
-                    <span className="text-[10px] text-muted-foreground whitespace-nowrap truncate max-w-[80px]" title={cat.name}>
-                      {cat.name.replace("Pizza ", "")}:
-                    </span>
-                    <div className="flex gap-0.5">
-                      {[1, 2, 3, 4].map((n) => (
-                        <button
-                          key={n}
-                          onClick={async () => {
-                            if (existing) {
-                              await supabase
-                                .from("store_pizza_size_category_flavors")
-                                .update({ max_flavors: n })
-                                .eq("id", existing.id);
-                              setSizeCatFlavors((prev) =>
-                                prev.map((f) => f.id === existing.id ? { ...f, max_flavors: n } : f)
-                              );
-                            } else {
-                              const { data } = await supabase
-                                .from("store_pizza_size_category_flavors")
-                                .insert({
-                                  store_id: storeId,
-                                  size_id: size.id,
-                                  category_id: cat.id,
-                                  max_flavors: n,
-                                })
-                                .select()
-                                .single();
-                              if (data) setSizeCatFlavors((prev) => [...prev, data as SizeCategoryFlavors]);
-                            }
-                          }}
-                          className={`h-6 w-6 rounded text-[10px] font-bold transition-colors ${
-                            currentMax === n
-                              ? "bg-primary text-primary-foreground"
-                              : "bg-muted text-muted-foreground hover:bg-muted/80"
-                          }`}
-                        >
-                          {n}
-                        </button>
-                      ))}
-                    </div>
+                  <div className="ml-auto flex items-center gap-2">
+                    <Switch
+                      checked={size.is_active}
+                      onCheckedChange={() => handleToggleSize(size)}
+                      className="scale-75" 
+                    />
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 w-8 p-0 text-destructive hover:bg-destructive/10"
+                      onClick={() => handleDeleteSize(size.id)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
                   </div>
-                );
-              })}
-                  <Switch
-                checked={size.is_active}
-                onCheckedChange={() => handleToggleSize(size)}
-                className="scale-75" />
+              </div>
 
-                  <Button
-                variant="ghost"
-                size="sm"
-                className="h-6 w-6 p-0 text-destructive hover:text-destructive"
-                onClick={() => handleDeleteSize(size.id)}>
+              <div className="grid grid-cols-1 gap-3 py-2 border-y border-slate-100/50">
+                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-tight">Limite de sabores p/ categoria:</p>
+                {pizzaCategories.map((cat) => {
+                  const existing = sizeCatFlavors.find((f) => f.size_id === size.id && f.category_id === cat.id);
+                  const currentMax = existing?.max_flavors ?? size.max_flavors;
+                  return (
+                    <div key={cat.id} className="flex items-center justify-between bg-white dark:bg-white/5 p-2 rounded-lg border border-slate-100 dark:border-slate-800 shadow-sm">
+                      <span className="text-xs font-medium text-slate-600 dark:text-slate-400 truncate max-w-[120px]" title={cat.name}>
+                        {cat.name}
+                      </span>
+                      <div className="flex gap-1">
+                        {[1, 2, 3, 4].map((n) => (
+                          <button
+                            key={n}
+                            onClick={async () => {
+                              if (existing) {
+                                await supabase
+                                  .from("store_pizza_size_category_flavors")
+                                  .update({ max_flavors: n })
+                                  .eq("id", existing.id);
+                                setSizeCatFlavors((prev) =>
+                                  prev.map((f) => f.id === existing.id ? { ...f, max_flavors: n } : f)
+                                );
+                              } else {
+                                const { data } = await supabase
+                                  .from("store_pizza_size_category_flavors")
+                                  .insert({
+                                    store_id: storeId,
+                                    size_id: size.id,
+                                    category_id: cat.id,
+                                    max_flavors: n,
+                                  })
+                                  .select()
+                                  .single();
+                                if (data) setSizeCatFlavors((prev) => [...prev, data as SizeCategoryFlavors]);
+                              }
+                            }}
+                            className={`h-7 w-7 rounded-md text-xs font-bold transition-all ${
+                              currentMax === n
+                                ? "bg-primary text-primary-foreground shadow-md scale-110"
+                                : "bg-slate-100 dark:bg-slate-800 text-slate-400 hover:bg-slate-200"
+                            }`}
+                          >
+                            {n}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
 
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
+              <div className="flex items-center justify-between">
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="w-full h-9 text-xs bg-primary/5 border-primary/20 hover:bg-primary/10 text-primary font-bold rounded-lg"
+                  onClick={() => {
+                    setSelectedSizeId(size.id);
+                    setViewMode("prices");
+                    setActiveTab("sabores");
+                  }}
+                >
+                  <Plus className="h-3 w-3 mr-1.5" />
+                  {prices.filter((p) => p.size_id === size.id && p.price > 0).length}/{pizzaProducts.length} Sabores com preço
+                </Button>
+              </div>
+            </div>
             )}
             </div>
           }
