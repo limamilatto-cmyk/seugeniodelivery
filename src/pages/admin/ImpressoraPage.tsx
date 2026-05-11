@@ -78,7 +78,7 @@ export default function ImpressoraPage() {
       }
       // Liga impressão automática
       if (!printer.autoPrint) {
-        try { await printer.toggleAutoPrint(); } catch {}
+        try { await printer.toggleAutoPrint(true); } catch {}
       }
       toast({ title: "Impressora adicionada!", description: "Impressão automática ativada." });
       setAddingPrinter(false);
