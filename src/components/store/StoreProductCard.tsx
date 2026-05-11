@@ -72,7 +72,7 @@ export function StoreProductCard({ product, onAdd, disabled, layout = "grid", me
         onClick={onAdd}
         disabled={disabled}
         style={fontFamily ? { fontFamily } : undefined}
-        className={`group flex w-full items-center gap-2 ${borderClass} border bg-card px-3 py-2 text-left transition-all ${disabled ? "opacity-60 cursor-not-allowed" : "hover:shadow-sm"}`}
+        className={`group flex w-full items-center gap-2 ${borderClass} border bg-white px-3 py-2 text-left transition-all ${disabled ? "opacity-60 cursor-not-allowed" : "hover:shadow-sm"}`}
       >
         <span className="text-lg shrink-0">{product.emoji || "🍽️"}</span>
         <span className="flex-1 text-xs font-medium truncate">{product.name}</span>
@@ -92,7 +92,7 @@ export function StoreProductCard({ product, onAdd, disabled, layout = "grid", me
         onClick={onAdd}
         disabled={disabled}
         style={fontFamily ? { fontFamily } : undefined}
-        className={`group flex w-full items-center gap-4 ${borderClass} border bg-card p-4 text-left transition-all ${disabled ? "opacity-60 cursor-not-allowed" : "hover:shadow-md"}`}
+        className={`group flex w-full items-center gap-4 ${borderClass} border bg-white p-4 text-left transition-all ${disabled ? "opacity-60 cursor-not-allowed" : "hover:shadow-md"}`}
       >
         <div className={`relative flex h-16 w-16 shrink-0 items-center justify-center ${borderClass} bg-muted`}>
           {product.image_url ? (
@@ -121,7 +121,7 @@ export function StoreProductCard({ product, onAdd, disabled, layout = "grid", me
       onClick={onAdd}
       disabled={disabled}
       style={fontFamily ? { fontFamily } : undefined}
-      className={`group flex w-full items-center gap-3 ${borderClass} border bg-card p-3 text-left transition-all sm:p-4 ${disabled ? "opacity-60 cursor-not-allowed" : "hover:shadow-md"}`}
+      className={`group flex w-full items-center gap-3 ${borderClass} border bg-white p-3 text-left transition-all sm:p-4 ${disabled ? "opacity-60 cursor-not-allowed" : "hover:shadow-md"}`}
     >
       <div className={`relative flex h-20 w-20 shrink-0 items-center justify-center ${borderClass} bg-muted sm:h-24 sm:w-24`}>
         {product.image_url ? (
