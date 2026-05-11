@@ -26,7 +26,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Plus, Pencil, Trash2, Bike } from "lucide-react";
+import { Plus, Pencil, Trash2, Bike, User, Printer } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
@@ -42,6 +42,29 @@ interface StoreMotoboy {
 
 const EMPTY_FORM = { name: "", phone: "", vehicle: "Moto", licensePlate: "" };
 
+interface ProfileOrder {
+  id: string;
+  customer_address: string | null;
+  delivery_fee: number;
+  total: number;
+  created_at: string;
+}
+
+interface ZoneRow {
+  id: string;
+  name: string;
+  fee: number;
+}
+
+function toISODate(d: Date) {
+  return d.toISOString().slice(0, 10);
+}
+
+function formatBR(date: string) {
+  const [y, m, d] = date.split("-");
+  return `${d}/${m}/${y}`;
+}
+
 export default function MotoboysPage() {
   const { store } = useOutletContext<{ store: CurrentStore }>();
   const { toast } = useToast();
@@ -50,6 +73,97 @@ export default function MotoboysPage() {
   const [showDialog, setShowDialog] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
+
+  // Profile state
+  const [profileMotoboy, setProfileMotoboy] = useState<StoreMotoboy | null>(null);
+  const today = new Date();
+  const weekAgo = new Date();
+  weekAgo.setDate(today.getDate() - 7);
+  const [periodStart, setPeriodStart] = useState<string>(toISODate(weekAgo));
+  const [periodEnd, setPeriodEnd] = useState<string>(toISODate(today));
+  const [profileOrders, setProfileOrders] = useState<ProfileOrder[]>([]);
+  const [zones, setZones] = useState<ZoneRow[]>([]);
+  const [loadingProfile, setLoadingProfile] = useState(false);
+
+  const openProfile = (mb: StoreMotoboy) => {
+    setProfileMotoboy(mb);
+  };
+
+  const fetchProfileData = useCallback(async () => {
+    if (!profileMotoboy || !store) return;
+    setLoadingProfile(true);
+    const startISO = `${periodStart}T00:00:00`;
+    const endISO = `${periodEnd}T23:59:59`;
+
+    const [{ data: ordersData }, { data: zonesData }] = await Promise.all([
+      supabase
+        .from("store_orders")
+        .select("id, customer_address, delivery_fee, total, created_at")
+        .eq("store_id", store.id)
+        .eq("motoboy_id", profileMotoboy.id)
+        .gte("created_at", startISO)
+        .lte("created_at", endISO),
+      supabase
+        .from("store_delivery_zones")
+        .select("id, name, fee")
+        .eq("store_id", store.id),
+    ]);
+
+    setProfileOrders((ordersData ?? []) as ProfileOrder[]);
+    setZones((zonesData ?? []) as ZoneRow[]);
+    setLoadingProfile(false);
+  }, [profileMotoboy, store, periodStart, periodEnd]);
+
+  useEffect(() => {
+    if (profileMotoboy) {
+      fetchProfileData();
+    }
+  }, [profileMotoboy, fetchProfileData]);
+
+  const totalDeliveries = profileOrders.length;
+  const totalRevenue = profileOrders.reduce((sum, o) => sum + Number(o.delivery_fee || 0), 0);
+
+  const breakdown = (() => {
+    const map = new Map<string, { name: string; fee: number; quantity: number; total: number }>();
+    for (const order of profileOrders) {
+      const addr = (order.customer_address || "").toLowerCase();
+      let matched = zones.find((z) => addr.includes(z.name.toLowerCase()));
+      const key = matched?.id ?? "outros";
+      const name = matched?.name ?? "Sem zona";
+      const fee = matched?.fee ?? 0;
+      const prev = map.get(key) ?? { name, fee, quantity: 0, total: 0 };
+      prev.quantity += 1;
+      prev.total += Number(order.delivery_fee || 0);
+      map.set(key, prev);
+    }
+    return Array.from(map.values()).sort((a, b) => b.quantity - a.quantity);
+  })();
+
+  const handlePrintProfile = () => {
+    if (!profileMotoboy) return;
+    const w = window.open("", "_blank", "width=600,height=800");
+    if (!w) return;
+    const rows = breakdown
+      .map(
+        (b) =>
+          `<tr><td>${b.name}</td><td style="text-align:center">${b.quantity}</td><td style="text-align:right">R$ ${b.fee.toFixed(2)}</td><td style="text-align:right">R$ ${b.total.toFixed(2)}</td></tr>`
+      )
+      .join("");
+    w.document.write(`
+      <html><head><title>Fechamento - ${profileMotoboy.name}</title>
+      <style>body{font-family:sans-serif;padding:24px;}table{width:100%;border-collapse:collapse;}th,td{border-bottom:1px solid #ddd;padding:8px;text-align:left;}h1{margin:0 0 4px 0;}</style>
+      </head><body>
+      <h1>${profileMotoboy.name}</h1>
+      <p>Período: ${formatBR(periodStart)} → ${formatBR(periodEnd)}</p>
+      <p><strong>Total de Entregas:</strong> ${totalDeliveries}<br/>
+         <strong>Total Faturado:</strong> R$ ${totalRevenue.toFixed(2)}</p>
+      <table><thead><tr><th>Bairro</th><th style="text-align:center">Qtd</th><th style="text-align:right">Taxa</th><th style="text-align:right">Total</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="4" style="text-align:center;color:#888">Sem entregas no período</td></tr>'}</tbody></table>
+      </body></html>
+    `);
+    w.document.close();
+    setTimeout(() => w.print(), 250);
+  };
 
   const fetchMotoboys = useCallback(async () => {
     if (!store) return;
@@ -248,6 +362,9 @@ export default function MotoboysPage() {
                         >
                           {mb.is_active ? "Desativar" : "Ativar"}
                         </Button>
+                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openProfile(mb)} title="Ver perfil">
+                          <User className="h-4 w-4" />
+                        </Button>
                         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(mb)}>
                           <Pencil className="h-4 w-4" />
                         </Button>
@@ -319,6 +436,93 @@ export default function MotoboysPage() {
               {editingId ? "Salvar" : "Cadastrar"}
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Profile Dialog */}
+      <Dialog open={!!profileMotoboy} onOpenChange={(o) => !o && setProfileMotoboy(null)}>
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle className="font-display text-2xl uppercase">
+              {profileMotoboy?.name}
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-5">
+            <div>
+              <label className="text-sm font-medium">Selecionar período:</label>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <Input
+                  type="date"
+                  value={periodStart}
+                  onChange={(e) => setPeriodStart(e.target.value)}
+                  className="w-auto"
+                />
+                <span className="text-muted-foreground">→</span>
+                <Input
+                  type="date"
+                  value={periodEnd}
+                  onChange={(e) => setPeriodEnd(e.target.value)}
+                  className="w-auto"
+                />
+                <Button variant="outline" onClick={handlePrintProfile} className="ml-auto">
+                  <Printer className="mr-2 h-4 w-4" /> Imprimir
+                </Button>
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-lg bg-primary p-5 text-center text-primary-foreground">
+                <div className="text-sm font-medium opacity-90">Total de Entregas</div>
+                <div className="mt-1 text-3xl font-bold font-display">{totalDeliveries}</div>
+              </div>
+              <div className="rounded-lg bg-primary p-5 text-center text-primary-foreground">
+                <div className="text-sm font-medium opacity-90">Total Faturado</div>
+                <div className="mt-1 text-3xl font-bold font-display">
+                  R$ {totalRevenue.toFixed(2).replace(".", ",")}
+                </div>
+              </div>
+            </div>
+
+            <Card>
+              <CardContent className="p-0">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Bairro</TableHead>
+                      <TableHead className="text-center">Quantidade</TableHead>
+                      <TableHead>Taxa</TableHead>
+                      <TableHead>Total</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {loadingProfile ? (
+                      <TableRow>
+                        <TableCell colSpan={4} className="py-6 text-center text-muted-foreground">
+                          Carregando...
+                        </TableCell>
+                      </TableRow>
+                    ) : breakdown.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={4} className="py-6 text-center text-muted-foreground">
+                          Sem entregas no período
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      breakdown.map((b, i) => (
+                        <TableRow key={i}>
+                          <TableCell className="font-medium">{b.name}</TableCell>
+                          <TableCell className="text-center">{b.quantity}</TableCell>
+                          <TableCell>R$ {b.fee.toFixed(2)}</TableCell>
+                          <TableCell>R$ {b.total.toFixed(2)}</TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </div>
         </DialogContent>
       </Dialog>
     </div>
