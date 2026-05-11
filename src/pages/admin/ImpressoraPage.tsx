@@ -221,12 +221,25 @@ export default function ImpressoraPage() {
        <div className="grid gap-6">
          <Card className="border-primary/20 bg-muted/30">
            <CardHeader>
-             <div className="flex items-center gap-2">
-               <Layout className="h-5 w-5 text-primary" />
-               <div>
-                 <CardTitle className="text-base font-display">Impressoras Configuradas</CardTitle>
-                 <p className="text-xs text-muted-foreground mt-0.5">Roteamento por setor (Cozinha/Bar)</p>
+             <div className="flex items-center justify-between gap-2">
+               <div className="flex items-center gap-2">
+                 <Printer className="h-5 w-5 text-primary" />
+                 <div>
+                   <CardTitle className="text-base font-display">Suas Impressoras</CardTitle>
+                   <p className="text-xs text-muted-foreground mt-0.5">Gerencie as impressoras vinculadas ao sistema</p>
+                 </div>
                </div>
+               <Button
+                 size="sm"
+                 className="gap-2"
+                 onClick={async () => {
+                   if (printer.isElectron) await printer.refreshPrinters();
+                   setAddingPrinter(true);
+                 }}
+               >
+                 <Plus className="h-4 w-4" />
+                 Adicionar Impressora
+               </Button>
              </div>
            </CardHeader>
            <CardContent className="p-0">
