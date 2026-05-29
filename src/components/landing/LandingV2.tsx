@@ -12,7 +12,6 @@ import {
   PawPrint,
   MoreHorizontal,
   Search,
-  Bag,
 } from "lucide-react";
 import logoSeuGenio from "@/assets/logo-seu-genio.png";
 import mascot from "@/assets/landing-mascot.png";
