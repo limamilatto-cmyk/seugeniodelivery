@@ -1,10 +1,9 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+const isUuid = (value: unknown) =>
+  typeof value === "string" &&
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -51,18 +50,49 @@ Deno.serve(async (req) => {
       });
     }
 
-    const { user_id } = await req.json();
-    if (!user_id) {
-      return new Response(JSON.stringify({ error: "user_id required" }), {
+    const body = await req.json().catch(() => ({}));
+    const { user_id } = body;
+    if (!isUuid(user_id)) {
+      return new Response(JSON.stringify({ error: "user_id inválido" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    // Delete related rows then the auth user
-    await admin.from("user_roles").delete().eq("user_id", user_id);
-    await admin.from("stores").delete().eq("owner_id", user_id);
-    await admin.from("profiles").delete().eq("user_id", user_id);
+    const { error: rolesError } = await admin.from("user_roles").delete().eq("user_id", user_id);
+    if (rolesError) throw rolesError;
+
+    const { error: storesError } = await admin.from("stores").delete().eq("owner_id", user_id);
+    if (storesError) throw storesError;
+
+    const { data: remainingStores, error: storesVerifyError } = await admin
+      .from("stores")
+      .select("id")
+      .eq("owner_id", user_id)
+      .limit(1);
+    if (storesVerifyError) throw storesVerifyError;
+    if (remainingStores && remainingStores.length > 0) {
+      return new Response(JSON.stringify({ error: "A loja do usuário ainda existe no banco após a exclusão" }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const { error: profilesError } = await admin.from("profiles").delete().eq("user_id", user_id);
+    if (profilesError) throw profilesError;
+
+    const { data: remainingProfiles, error: profilesVerifyError } = await admin
+      .from("profiles")
+      .select("id")
+      .eq("user_id", user_id)
+      .limit(1);
+    if (profilesVerifyError) throw profilesVerifyError;
+    if (remainingProfiles && remainingProfiles.length > 0) {
+      return new Response(JSON.stringify({ error: "O perfil ainda existe no banco após a exclusão" }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     const { error: deleteError } = await admin.auth.admin.deleteUser(user_id);
     if (deleteError) {
