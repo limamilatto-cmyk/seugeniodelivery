@@ -61,6 +61,7 @@ Deno.serve(async (req) => {
 
     // Delete related rows then the auth user
     await admin.from("user_roles").delete().eq("user_id", user_id);
+    await admin.from("stores").delete().eq("owner_id", user_id);
     await admin.from("profiles").delete().eq("user_id", user_id);
 
     const { error: deleteError } = await admin.auth.admin.deleteUser(user_id);
