@@ -402,8 +402,8 @@ export default function SuperAdminProfilesPage() {
                                   Excluir perfil de "{profile.full_name || "Sem nome"}"?
                                 </AlertDialogTitle>
                                 <AlertDialogDescription>
-                                  Esta ação irá remover o perfil do sistema. O usuário
-                                  de autenticação não será removido.
+                                  Esta ação é permanente e irá remover o usuário,
+                                  perfil e papéis do sistema. Não poderá ser desfeita.
                                 </AlertDialogDescription>
                               </AlertDialogHeader>
                               <AlertDialogFooter>
