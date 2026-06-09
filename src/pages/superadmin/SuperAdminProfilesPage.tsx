@@ -161,13 +161,18 @@ export default function SuperAdminProfilesPage() {
   };
 
   const handleDeleteProfile = async (profile: ProfileRow) => {
-    // Delete profile from profiles table
-    const { error } = await supabase.from("profiles").delete().eq("id", profile.id);
+    const { data, error } = await supabase.functions.invoke("delete-user", {
+      body: { user_id: profile.user_id },
+    });
 
-    if (error) {
-      toast({ title: "Erro ao excluir perfil", variant: "destructive" });
+    if (error || (data && (data as any).error)) {
+      toast({
+        title: "Erro ao excluir usuário",
+        description: error?.message || (data as any)?.error,
+        variant: "destructive",
+      });
     } else {
-      toast({ title: "Perfil excluído com sucesso" });
+      toast({ title: "Usuário excluído permanentemente" });
       setProfiles((prev) => prev.filter((p) => p.id !== profile.id));
     }
   };
