@@ -142,61 +142,24 @@ export default function SuperAdminPage() {
   };
 
   const handleDeleteStore = async (storeId: string, storeName: string) => {
-    // Delete related data first, then the store
-    const { error: productsError } = await supabase
-      .from("store_products")
-      .delete()
-      .eq("store_id", storeId);
+    const { data, error } = await supabase.functions.invoke("delete-store", {
+      body: { store_id: storeId },
+    });
 
-    if (productsError) {
-      toast({ title: "Erro ao apagar produtos da loja", variant: "destructive" });
+    if (error || (data && (data as { error?: string }).error)) {
+      toast({
+        title: "Erro ao apagar loja",
+        description: error?.message || (data as { error?: string })?.error,
+        variant: "destructive",
+      });
       return;
     }
 
-    const { error: categoriesError } = await supabase
-      .from("store_categories")
-      .delete()
-      .eq("store_id", storeId);
-
-    if (categoriesError) {
-      toast({ title: "Erro ao apagar categorias da loja", variant: "destructive" });
-      return;
-    }
-
-    const { error: ordersError } = await supabase
-      .from("store_orders")
-      .delete()
-      .eq("store_id", storeId);
-
-    if (ordersError) {
-      toast({ title: "Erro ao apagar pedidos da loja", variant: "destructive" });
-      return;
-    }
-
-    const { error: zonesError } = await supabase
-      .from("store_delivery_zones")
-      .delete()
-      .eq("store_id", storeId);
-
-    if (zonesError) {
-      toast({ title: "Erro ao apagar zonas de entrega", variant: "destructive" });
-      return;
-    }
-
-    const { error } = await supabase
-      .from("stores")
-      .delete()
-      .eq("id", storeId);
-
-    if (error) {
-      toast({ title: "Erro ao apagar loja", variant: "destructive" });
-    } else {
-      toast({ title: `Loja "${storeName}" apagada com sucesso` });
-      setStores((prev) => prev.filter((s) => s.id !== storeId));
-      const newStats = { ...stats };
-      delete newStats[storeId];
-      setStats(newStats);
-    }
+    toast({ title: `Loja "${storeName}" apagada definitivamente` });
+    setStores((prev) => prev.filter((s) => s.id !== storeId));
+    const newStats = { ...stats };
+    delete newStats[storeId];
+    setStats(newStats);
   };
 
   const filteredStores = stores.filter(
