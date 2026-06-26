@@ -60,7 +60,7 @@ export function AdminLayout() {
     <SidebarProvider defaultOpen={true}>
       <div className="flex min-h-screen w-full bg-background">
         <AdminSidebar storeName={store?.name} />
-        <SidebarInset className="flex flex-1 flex-col min-w-0 overflow-hidden">
+        <SidebarInset className="flex min-w-0 flex-1 basis-0 flex-col overflow-hidden">
           {isOverride && (
             <div className="flex items-center justify-between bg-primary px-4 py-2 text-primary-foreground shrink-0">
               <div className="flex items-center gap-2 text-sm">
@@ -153,7 +153,7 @@ export function AdminLayout() {
           </header>
 
           <main className="flex-1 overflow-y-auto overflow-x-hidden bg-slate-50 dark:bg-slate-950/20">
-            <div className="mx-auto w-full max-w-[1280px] min-w-0 px-4 sm:px-6 lg:px-10 xl:px-12 py-4 sm:py-6 lg:py-8">
+            <div className="mx-auto w-full max-w-[1280px] min-w-0 px-4 py-4 sm:px-6 sm:py-6 lg:px-10 lg:py-8 xl:px-12">
               <PageTransition>
                 <Outlet context={{ store, refetch }} />
               </PageTransition>
