@@ -511,49 +511,41 @@ export default function PDVPage() {
   finalizeSaleRef.current = finalizeSale;
 
   return (
-    <div className="flex flex-col h-[calc(100vh-110px)] -m-6 bg-slate-50/50">
-      <div className="flex items-center justify-between px-6 py-4 bg-white border-b shadow-sm shrink-0">
-        <div className="flex items-center gap-6">
-          <div className="flex flex-col">
-            <h1 className="font-display text-2xl font-bold text-slate-900 tracking-tight">PDV Digital</h1>
-            <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
-              <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              Sistema Operante
-            </div>
-          </div>
-          <div className="flex items-center bg-slate-100 p-1 rounded-xl">
+    <div className="flex flex-col h-[calc(100vh-110px)] -m-6 bg-muted/30">
+      <div className="flex items-center justify-between px-6 py-3 bg-card border-b shrink-0">
+        <div className="flex items-center gap-5">
+          <h1 className="font-display text-xl font-semibold text-foreground tracking-tight">PDV</h1>
+          <div className="flex items-center bg-muted p-0.5 rounded-lg">
             <button
               onClick={() => setActiveTab("venda")}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
-                activeTab === "venda" ? "bg-white text-primary shadow-sm" : "text-slate-500 hover:text-slate-700"
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                activeTab === "venda" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              <ShoppingBag className="h-4 w-4" /> Venda
+              <ShoppingBag className="h-3.5 w-3.5" /> Venda
             </button>
             <button
               onClick={() => setActiveTab("historico")}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
-                activeTab === "historico" ? "bg-white text-primary shadow-sm" : "text-slate-500 hover:text-slate-700"
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                activeTab === "historico" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              <History className="h-4 w-4" /> Últimos Pedidos
+              <History className="h-3.5 w-3.5" /> Histórico
             </button>
           </div>
         </div>
-        <div className="flex items-center gap-3">
-          <div className="relative group">
-            <div className="absolute inset-y-0 left-3 flex items-center pointer-events-none">
-              <Search className="h-4 w-4 text-slate-400 group-focus-within:text-primary transition-colors" />
-            </div>
+        <div className="flex items-center gap-2">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
             <Input
-              placeholder="Buscar produtos (F3)..."
-              className="pl-10 w-64 h-10 bg-slate-100 border-none rounded-xl focus-visible:ring-2 focus-visible:ring-primary/20 transition-all"
+              placeholder="Buscar produtos (F3)"
+              className="pl-9 w-72 h-9 bg-muted border-none rounded-lg focus-visible:ring-1 focus-visible:ring-ring"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
-          <Button variant="outline" size="icon" onClick={toggleFullscreen} className="rounded-xl h-10 w-10 border-slate-200">
-            {isFullscreen ? <Minimize className="h-5 w-5" /> : <Maximize className="h-5 w-5" />}
+          <Button variant="ghost" size="icon" onClick={toggleFullscreen} className="rounded-lg h-9 w-9 text-muted-foreground hover:text-foreground">
+            {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
           </Button>
         </div>
       </div>
@@ -562,22 +554,20 @@ export default function PDVPage() {
         {activeTab === "venda" ? (
           <>
             <div className="flex-1 flex flex-col overflow-hidden px-6 py-4 space-y-4">
-              <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide shrink-0">
-                <Button
-                  variant={selectedCategory === "Todos" ? "default" : "outline"}
-                  className={`shrink-0 rounded-xl h-12 px-6 gap-2 border-none shadow-sm font-bold transition-all ${
-                    selectedCategory === "Todos" ? "bg-primary text-white scale-105" : "bg-white text-slate-600 hover:bg-slate-50"
+              <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-hide shrink-0">
+                <button
+                  className={`shrink-0 rounded-full h-9 px-4 inline-flex items-center gap-1.5 text-sm font-medium transition-colors ${
+                    selectedCategory === "Todos" ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:text-foreground border border-border"
                   }`}
                   onClick={() => { setSelectedCategory("Todos"); setHalfHalf(null); setShowPizzas(false); }}
                 >
-                  <Utensils className="h-4 w-4" /> Todos
-                </Button>
+                  <Utensils className="h-3.5 w-3.5" /> Todos
+                </button>
                 {categoriesList.map((cat) => (
-                  <Button
+                  <button
                     key={cat.id}
-                    variant={selectedCategory === cat.name ? "default" : "outline"}
-                    className={`shrink-0 rounded-xl h-12 px-6 gap-2 border-none shadow-sm font-bold transition-all ${
-                      selectedCategory === cat.name ? "bg-primary text-white scale-105" : "bg-white text-slate-600 hover:bg-slate-50"
+                    className={`shrink-0 rounded-full h-9 px-4 inline-flex items-center gap-1.5 text-sm font-medium transition-colors ${
+                      selectedCategory === cat.name ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:text-foreground border border-border"
                     }`}
                     onClick={() => {
                       setSelectedCategory(cat.name);
@@ -585,8 +575,8 @@ export default function PDVPage() {
                       setShowPizzas(cat.allow_half);
                     }}
                   >
-                    <span className="text-xl">{cat.emoji || "🍽️"}</span> {cat.name}
-                  </Button>
+                    <span className="text-base leading-none">{cat.emoji || "🍽️"}</span> {cat.name}
+                  </button>
                 ))}
               </div>
 
@@ -696,7 +686,7 @@ export default function PDVPage() {
                     {filtered.map((p: any) => {
                       const isSelected = halfHalf?.firstFlavor.id === p.id || halfHalf?.secondFlavor?.id === p.id;
                       return (
-                        <Card key={showPizzas ? `${p.id}__${selectedPizzaSize}` : p.id} className={`relative cursor-pointer transition-all active:scale-[0.98] ${isSelected ? "border-primary bg-primary/5 shadow-md" : "hover:shadow-md hover:border-primary/30"}`} onClick={() => showPizzas ? handlePizzaClick(p) : addToCart(p)}>
+                        <Card key={showPizzas ? `${p.id}__${selectedPizzaSize}` : p.id} className={`relative cursor-pointer transition-all active:scale-[0.98] bg-card ${isSelected ? "border-primary ring-1 ring-primary/30" : "hover:border-primary/40 hover:shadow-sm"}`} onClick={() => showPizzas ? handlePizzaClick(p) : addToCart(p)}>
                           <CardContent className="p-3 flex items-center gap-3">
                             {p.image_url ? <img src={p.image_url} alt={p.name} className="h-12 w-12 rounded-lg object-cover shrink-0" /> : <span className="text-2xl shrink-0">{p.emoji || "🍕"}</span>}
                             <div className="flex-1 min-w-0">
@@ -713,7 +703,7 @@ export default function PDVPage() {
               </div>
             </div>
 
-            <div className="w-[400px] border-l bg-white flex flex-col overflow-hidden shrink-0">
+            <div className="w-[400px] border-l bg-card flex flex-col overflow-hidden shrink-0">
               <div className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar">
                 <Card>
                   <CardHeader className="pb-3">
@@ -778,12 +768,12 @@ export default function PDVPage() {
           </>
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center p-12 text-center space-y-4">
-            <div className="h-16 w-16 bg-slate-100 rounded-full flex items-center justify-center"><History className="h-8 w-8 text-slate-400" /></div>
+            <div className="h-16 w-16 bg-muted rounded-full flex items-center justify-center"><History className="h-8 w-8 text-muted-foreground" /></div>
             <div>
-              <h3 className="text-lg font-bold text-slate-900">Histórico em Breve</h3>
-              <p className="text-slate-500 max-w-xs mx-auto">Esta aba permitirá visualizar e reimprimir os últimos pedidos realizados neste terminal.</p>
+              <h3 className="text-lg font-semibold text-foreground">Histórico em breve</h3>
+              <p className="text-muted-foreground max-w-xs mx-auto text-sm">Esta aba permitirá visualizar e reimprimir os últimos pedidos realizados neste terminal.</p>
             </div>
-            <Button variant="outline" onClick={() => setActiveTab("venda")} className="rounded-xl">Voltar para Venda</Button>
+            <Button variant="outline" onClick={() => setActiveTab("venda")} className="rounded-lg">Voltar para Venda</Button>
           </div>
         )}
       </div>
