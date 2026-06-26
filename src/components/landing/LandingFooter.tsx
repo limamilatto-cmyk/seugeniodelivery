@@ -30,7 +30,10 @@ export function LandingFooter() {
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
           {/* Brand */}
           <div className="lg:col-span-1">
-            <p className="text-sm text-white/60">
+            <Link to="/" className="inline-block">
+              <img src={logoSeuGenio} alt="Seu Gênio Delivery" className="h-10 w-auto object-contain" />
+            </Link>
+            <p className="mt-3 text-sm text-white/60">
               Solução completa para gestão de restaurantes, delivery e varejo.
             </p>
           </div>
