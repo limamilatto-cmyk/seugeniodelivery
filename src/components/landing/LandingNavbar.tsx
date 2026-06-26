@@ -47,7 +47,11 @@ export function LandingNavbar() {
         <nav className={`mx-auto flex h-16 items-center justify-between rounded-2xl px-6 transition-all duration-500 ${scrolled ? "bg-white/70 shadow-premium backdrop-blur-xl ring-1 ring-black/5" : "bg-transparent"}`}>
           {/* Logo */}
           <Link to="/" className="group flex items-center" aria-label="Início">
-            <img src={logoSeuGenio} alt="Seu Gênio Delivery" className="h-12 w-auto object-contain" />
+            <img
+              src={logoSeuGenio}
+              alt="Seu Gênio Delivery"
+              className="h-9 w-auto max-w-[140px] object-contain sm:h-11 sm:max-w-[180px] lg:h-12 lg:max-w-[200px]"
+            />
           </Link>
 
           {/* Desktop nav */}
