@@ -362,43 +362,44 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
          collapsible={isMobile ? "offcanvas" : "icon"}
          className="border-r-0 bg-slate-900 transition-colors duration-300"
        >
-        <SidebarHeader className="bg-slate-900 px-2 py-4 sm:px-3 sm:py-5 group-data-[collapsible=icon]:px-2">
-        <div className="flex items-center justify-between gap-2 group-data-[collapsible=icon]:justify-center">
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <NavLink to="/admin" className="flex flex-1 items-center justify-center px-0 group-data-[collapsible=icon]:hidden">
-                  {!logoError ? (
-                    <img 
-                      src={logoSeuGenioFull} 
-                      alt="Seu Gênio" 
-                      className="h-20 w-auto max-w-full object-contain sm:h-24 lg:h-28" 
-                      onError={() => setLogoError(true)}
-                    />
-                  ) : (
-                    <div className="flex items-center gap-1.5">
-                      <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.5)]" />
-                      <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">Seu Gênio</p>
-                    </div>
-                  )}
-                </NavLink>
-              </TooltipTrigger>
-              <TooltipContent side="bottom" className="bg-slate-800 border-slate-700 text-white">
-                <p>Seu Gênio</p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-          <div className="flex items-center gap-1">
+        <SidebarHeader className="bg-slate-900 px-3 py-4 sm:px-4 sm:py-5 group-data-[collapsible=icon]:px-2 group-data-[collapsible=icon]:py-3">
+          <div className="relative flex w-full items-center justify-center">
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <NavLink
+                    to="/admin"
+                    className="flex items-center justify-center group-data-[collapsible=icon]:hidden"
+                  >
+                    {!logoError ? (
+                      <img
+                        src={logoSeuGenioFull}
+                        alt="Seu Gênio"
+                        className="h-20 w-auto max-w-full object-contain sm:h-24 lg:h-28"
+                        onError={() => setLogoError(true)}
+                      />
+                    ) : (
+                      <div className="flex items-center gap-1.5">
+                        <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.5)]" />
+                        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">Seu Gênio</p>
+                      </div>
+                    )}
+                  </NavLink>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" className="bg-slate-800 border-slate-700 text-white">
+                  <p>Seu Gênio</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
             <button
               onClick={toggleSidebar}
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
+              className="absolute right-0 top-1/2 -translate-y-1/2 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-800 hover:text-white group-data-[collapsible=icon]:static group-data-[collapsible=icon]:translate-y-0"
               title="Recolher Menu"
             >
               {state === "expanded" ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
             </button>
           </div>
-        </div>
-      </SidebarHeader>
+        </SidebarHeader>
 
        <SidebarContent className="scrollbar-hide bg-slate-900 px-3 py-4 group-data-[collapsible=icon]:px-1.5">
         {/* Favoritos / Pinados */}
