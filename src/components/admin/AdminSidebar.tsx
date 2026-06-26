@@ -446,7 +446,7 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
           </div>
         </div>
 
-        <div className="my-3 h-px bg-slate-800" />
+        <div className="my-3 h-px bg-slate-800 group-data-[collapsible=icon]:hidden" />
 
         {/* Itens principais */}
         <div className="mb-2 space-y-0.5">
@@ -464,7 +464,7 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
           })}
         </div>
 
-        <div className="my-3 h-px bg-slate-800" />
+        <div className="my-3 h-px bg-slate-800 group-data-[collapsible=icon]:hidden" />
 
         {/* Grupos com flyout */}
         <div className="space-y-0.5">
@@ -499,7 +499,7 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
 
         {isAdmin && (
           <>
-            <div className="my-3 h-px bg-slate-800" />
+            <div className="my-3 h-px bg-slate-800 group-data-[collapsible=icon]:hidden" />
             <a
               href="/superadmin"
               className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 transition-all hover:bg-white/5 hover:text-white group-data-[collapsible=icon]:h-10 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
@@ -511,7 +511,7 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
         )}
       </SidebarContent>
 
-        <SidebarFooter className="space-y-4 border-t border-slate-800 bg-slate-900 p-3 group-data-[collapsible=icon]:px-1.5 sm:p-4">
+        <SidebarFooter className="space-y-4 border-t border-slate-800 bg-slate-900 p-3 group-data-[collapsible=icon]:hidden sm:p-4">
         <Button
           variant="ghost"
           size="sm"
