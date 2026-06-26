@@ -4,14 +4,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from "recharts";
-import { Download, FileText, TrendingUp, ShoppingBag, Clock, Truck } from "lucide-react";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
+import { Download, TrendingUp, ShoppingBag, Clock, Truck } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const CHART_COLORS = ["hsl(12, 80%, 50%)", "hsl(25, 95%, 55%)", "hsl(38, 92%, 50%)", "hsl(142, 70%, 45%)", "hsl(210, 80%, 55%)", "hsl(0, 84%, 60%)"];
 
 export default function RelatoriosPage() {
-  const { orders, financialEntries } = useStore();
+  const { orders, financialEntries, motoboys } = useStore();
   const { toast } = useToast();
   const [period, setPeriod] = useState<"7d" | "30d" | "all">("7d");
 
@@ -67,6 +67,25 @@ export default function RelatoriosPage() {
   const avgTicket = filteredOrders.length > 0 ? totalRevenue / filteredOrders.length : 0;
   const deliveryOrders = filteredOrders.filter((o) => o.address).length;
 
+  const deliveryStats = useMemo(() => {
+    const delivs = filteredOrders.filter((o) => o.address);
+    const byMotoboy: Record<string, { name: string; qty: number; fees: number }> = {};
+    let totalFees = 0;
+    delivs.forEach((o) => {
+      totalFees += o.deliveryFee || 0;
+      const name = motoboys.find((m) => m.id === o.motoboyId)?.name || "Não atribuído";
+      if (!byMotoboy[name]) byMotoboy[name] = { name, qty: 0, fees: 0 };
+      byMotoboy[name].qty += 1;
+      byMotoboy[name].fees += o.deliveryFee || 0;
+    });
+    return {
+      total: delivs.length,
+      totalFees,
+      avgFee: delivs.length ? totalFees / delivs.length : 0,
+      byMotoboy: Object.values(byMotoboy).sort((a, b) => b.qty - a.qty),
+    };
+  }, [filteredOrders, motoboys]);
+
   const exportCSV = (data: Record<string, unknown>[], filename: string) => {
     if (!data.length) { toast({ title: "Sem dados para exportar", variant: "destructive" }); return; }
     const headers = Object.keys(data[0]);
@@ -98,6 +117,17 @@ export default function RelatoriosPage() {
       Valor: e.amount.toFixed(2), Data: new Date(e.date).toLocaleDateString("pt-BR"), Pago: e.paid ? "Sim" : "Não",
     }));
     exportCSV(data, "relatorio-financeiro");
+  };
+
+  const exportDeliveriesCSV = () => {
+    exportCSV(
+      deliveryStats.byMotoboy.map((m) => ({
+        Motoboy: m.name,
+        Entregas: m.qty,
+        Total_Taxas: m.fees.toFixed(2),
+      })),
+      "relatorio-entregas"
+    );
   };
 
   return (
@@ -139,6 +169,7 @@ export default function RelatoriosPage() {
         <TabsList>
           <TabsTrigger value="vendas">Vendas</TabsTrigger>
           <TabsTrigger value="produtos">Produtos</TabsTrigger>
+          <TabsTrigger value="entregas">Entregas</TabsTrigger>
           <TabsTrigger value="financeiro">Financeiro</TabsTrigger>
         </TabsList>
 
@@ -219,6 +250,52 @@ export default function RelatoriosPage() {
                   ))}
                   {productRanking.length === 0 && (
                     <TableRow><TableCell colSpan={4} className="text-center py-8 text-muted-foreground">Sem dados no período</TableCell></TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="entregas" className="space-y-4 mt-4">
+          <div className="flex justify-end">
+            <Button variant="outline" size="sm" onClick={exportDeliveriesCSV}><Download className="mr-2 h-4 w-4" />Exportar CSV</Button>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Card>
+              <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">Total de Entregas</CardTitle></CardHeader>
+              <CardContent><div className="text-2xl font-bold font-display">{deliveryStats.total}</div></CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">Total Taxas</CardTitle></CardHeader>
+              <CardContent><div className="text-2xl font-bold font-display">R$ {deliveryStats.totalFees.toFixed(2)}</div></CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">Taxa Média</CardTitle></CardHeader>
+              <CardContent><div className="text-2xl font-bold font-display">R$ {deliveryStats.avgFee.toFixed(2)}</div></CardContent>
+            </Card>
+          </div>
+          <Card>
+            <CardHeader><CardTitle className="font-display">Entregas por Motoboy</CardTitle></CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Motoboy</TableHead>
+                    <TableHead className="text-center">Entregas</TableHead>
+                    <TableHead className="text-right">Total Taxas</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {deliveryStats.byMotoboy.map((m) => (
+                    <TableRow key={m.name}>
+                      <TableCell className="font-medium">{m.name}</TableCell>
+                      <TableCell className="text-center">{m.qty}</TableCell>
+                      <TableCell className="text-right font-medium">R$ {m.fees.toFixed(2)}</TableCell>
+                    </TableRow>
+                  ))}
+                  {deliveryStats.byMotoboy.length === 0 && (
+                    <TableRow><TableCell colSpan={3} className="text-center py-8 text-muted-foreground">Sem entregas no período</TableCell></TableRow>
                   )}
                 </TableBody>
               </Table>
