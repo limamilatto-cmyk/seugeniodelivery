@@ -113,6 +113,9 @@ export default function RelatoriosPage() {
   const totalRevenue = filteredOrders.reduce((sum, o) => sum + o.total, 0);
   const avgTicket = filteredOrders.length > 0 ? totalRevenue / filteredOrders.length : 0;
   const deliveryOrders = filteredOrders.filter((o) => o.address).length;
+  const totalSubtotal = filteredOrders.reduce((s, o) => s + o.subtotal, 0);
+  const totalDeliveryFees = filteredOrders.reduce((s, o) => s + o.deliveryFee, 0);
+  const totalDiscounts = filteredOrders.reduce((s, o) => s + o.discount, 0);
 
   const deliveryStats = useMemo(() => {
     const delivs = filteredOrders.filter((o) => o.address);
