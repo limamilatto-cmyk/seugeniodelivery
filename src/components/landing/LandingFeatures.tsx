@@ -88,6 +88,7 @@ const highlights = [
 ];
 
 export function LandingFeatures() {
+  const dominate = useTypewriter(DOMINATE_WORDS);
   return (
     <section id="funcionalidades" className="relative bg-white py-24 sm:py-32">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-32">
@@ -112,7 +113,10 @@ export function LandingFeatures() {
               className="mt-6 font-display text-4xl font-bold tracking-tight text-foreground sm:text-5xl"
             >
               O ecossistema definitivo para <br />
-              <span className="bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">dominar o mercado</span>
+              <span className="bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
+                {dominate}
+              </span>
+              <span className="ml-1 inline-block h-[0.9em] w-[3px] -mb-1 animate-pulse bg-primary align-middle" />
             </motion.h2>
           </div>
 
