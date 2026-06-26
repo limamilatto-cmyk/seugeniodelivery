@@ -62,7 +62,20 @@ export default function CheckoutPage() {
   const { coupons, updateCoupon } = usePhase4();
 
   const cartFromState = (location.state?.cart ?? []) as CheckoutCartItem[];
-  const storeId = location.state?.storeId as string | undefined;
+  const [storeId, setStoreId] = useState<string | undefined>(location.state?.storeId as string | undefined);
+
+  // Fallback: resolve storeId pelo slug da URL caso não venha no state (ex.: refresh da página)
+  useEffect(() => {
+    if (storeId || !slug) return;
+    supabase
+      .from("stores")
+      .select("id")
+      .eq("slug", slug)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data?.id) setStoreId(data.id);
+      });
+  }, [storeId, slug]);
   const storeName = location.state?.storeName as string | undefined;
   const storePhone = location.state?.storePhone as string | null;
   const pixKey = location.state?.pixKey as string | null;
