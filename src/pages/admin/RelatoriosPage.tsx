@@ -113,6 +113,9 @@ export default function RelatoriosPage() {
   const totalRevenue = filteredOrders.reduce((sum, o) => sum + o.total, 0);
   const avgTicket = filteredOrders.length > 0 ? totalRevenue / filteredOrders.length : 0;
   const deliveryOrders = filteredOrders.filter((o) => o.address).length;
+  const totalSubtotal = filteredOrders.reduce((s, o) => s + o.subtotal, 0);
+  const totalDeliveryFees = filteredOrders.reduce((s, o) => s + o.deliveryFee, 0);
+  const totalDiscounts = filteredOrders.reduce((s, o) => s + o.discount, 0);
 
   const deliveryStats = useMemo(() => {
     const delivs = filteredOrders.filter((o) => o.address);
@@ -188,6 +191,20 @@ export default function RelatoriosPage() {
           <PeriodPicker value={period} onChange={setPeriod} className="min-w-[260px]" />
         </div>
       </div>
+
+      <Card className="border-dashed bg-muted/30">
+        <CardContent className="py-3 text-xs flex flex-wrap gap-x-6 gap-y-1 items-center">
+          <span className="font-semibold">🔎 Diagnóstico:</span>
+          <span><b>{filteredOrders.length}</b> pedidos no período ({orders.length} disponíveis)</span>
+          <span>Subtotal: <b>R$ {totalSubtotal.toFixed(2)}</b></span>
+          <span>+ Taxas: <b>R$ {totalDeliveryFees.toFixed(2)}</b></span>
+          <span>− Descontos: <b>R$ {totalDiscounts.toFixed(2)}</b></span>
+          <span>= Faturamento: <b>R$ {totalRevenue.toFixed(2)}</b></span>
+          <span className="text-muted-foreground">
+            {period.start.toLocaleDateString("pt-BR")} → {period.end.toLocaleDateString("pt-BR")}
+          </span>
+        </CardContent>
+      </Card>
 
       <div className="grid gap-4 sm:grid-cols-4">
         <Card>
