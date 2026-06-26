@@ -14,7 +14,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import {
   Printer, Plus, Trash2, TestTube, CheckCircle2, Loader2, Info,
-  Utensils, Beer, Monitor, Usb, Settings, Power, HelpCircle,
+  Utensils, Beer, Monitor, Usb, Settings, Power, HelpCircle, XCircle,
 } from "lucide-react";
 
 type Role = "all" | "kitchen" | "bar";
@@ -59,6 +59,35 @@ export default function ImpressoraPage() {
   const [printWhen, setPrintWhen] = useState<string>(
     () => localStorage.getItem("printer_when") || "on_receive"
   );
+
+  // status do teste de impressão por impressora
+  type TestStatus = "idle" | "printing" | "success" | "error";
+  const [testStatus, setTestStatus] = useState<Record<string, TestStatus>>({});
+  const [testError, setTestError] = useState<Record<string, string>>({});
+
+  const handleTestPrint = async (p: any) => {
+    const id = p.id as string;
+    setTestStatus((s) => ({ ...s, [id]: "printing" }));
+    setTestError((s) => ({ ...s, [id]: "" }));
+    try {
+      const isSystem = p.type === "system" || p.device_name === "Driver do Sistema";
+      if (isSystem) {
+        try { await printer.connectSystemDriver?.(); } catch {}
+      } else if (!printer.connected) {
+        await printer.connect();
+      }
+      await printer.printTest();
+      setTestStatus((s) => ({ ...s, [id]: "success" }));
+      toast({ title: "Teste enviado!", description: `Comanda de teste enviada para ${p.name}.` });
+      setTimeout(() => setTestStatus((s) => ({ ...s, [id]: "idle" })), 3000);
+    } catch (err: any) {
+      const msg = err?.message ?? "Falha ao imprimir o teste.";
+      setTestStatus((s) => ({ ...s, [id]: "error" }));
+      setTestError((s) => ({ ...s, [id]: msg }));
+      toast({ title: "Erro no teste", description: msg, variant: "destructive" });
+      setTimeout(() => setTestStatus((s) => ({ ...s, [id]: "idle" })), 5000);
+    }
+  };
 
   useEffect(() => {
     localStorage.setItem("printer_when", printWhen);
@@ -229,14 +258,11 @@ export default function ImpressoraPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="gap-1.5"
-                        onClick={() => printer.printTest()}
-                      >
-                        <TestTube className="h-3.5 w-3.5" /> Testar
-                      </Button>
+                      <TestButton
+                        status={testStatus[p.id] ?? "idle"}
+                        error={testError[p.id]}
+                        onClick={() => handleTestPrint(p)}
+                      />
                       <Button
                         variant="ghost"
                         size="icon"
@@ -412,5 +438,46 @@ function ToggleRow({
       <Label className="text-sm font-normal">{label}</Label>
       <Switch checked={checked} onCheckedChange={onChange} />
     </div>
+  );
+}
+
+function TestButton({
+  status, error, onClick,
+}: {
+  status: "idle" | "printing" | "success" | "error";
+  error?: string;
+  onClick: () => void;
+}) {
+  if (status === "printing") {
+    return (
+      <Button variant="outline" size="sm" className="gap-1.5" disabled>
+        <Loader2 className="h-3.5 w-3.5 animate-spin" /> Enviando…
+      </Button>
+    );
+  }
+  if (status === "success") {
+    return (
+      <Button variant="outline" size="sm" className="gap-1.5 border-emerald-300 text-emerald-700 bg-emerald-50" onClick={onClick}>
+        <CheckCircle2 className="h-3.5 w-3.5" /> Impresso
+      </Button>
+    );
+  }
+  if (status === "error") {
+    return (
+      <Button
+        variant="outline"
+        size="sm"
+        className="gap-1.5 border-destructive/40 text-destructive bg-destructive/5"
+        onClick={onClick}
+        title={error}
+      >
+        <XCircle className="h-3.5 w-3.5" /> Falhou
+      </Button>
+    );
+  }
+  return (
+    <Button variant="outline" size="sm" className="gap-1.5" onClick={onClick}>
+      <TestTube className="h-3.5 w-3.5" /> Testar
+    </Button>
   );
 }
