@@ -182,17 +182,17 @@ function NavRow({ item, isPinned, onTogglePin, badge, compact }: RowProps) {
          to={item.url}
          end={isDashboard}
          className={cn(
-            "group flex flex-1 items-center gap-3 rounded-lg px-3 text-sm font-medium text-slate-300 transition-all hover:bg-white/5 hover:text-white",
-           compact ? "py-2" : "py-2.5"
-         )}
+            "group flex flex-1 items-center gap-3 rounded-lg px-3 text-sm font-medium text-slate-300 transition-all hover:bg-white/5 hover:text-white group-data-[collapsible=icon]:h-10 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0",
+            compact ? "py-2" : "py-2.5"
+          )}
           activeClassName="bg-primary/15 text-white ring-1 ring-inset ring-primary/30"
          aria-label={item.title}
          title={item.title}
        >
          <item.icon className={cn("h-4 w-4 shrink-0", item.color)} aria-hidden="true" />
-         <span className="flex-1 truncate">{item.title}</span>
+          <span className="flex-1 truncate group-data-[collapsible=icon]:hidden">{item.title}</span>
         {badge !== undefined && badge > 0 && (
-          <Badge className="h-5 min-w-5 rounded-full bg-orange-500 px-1.5 text-[10px] font-bold text-white">
+           <Badge className="h-5 min-w-5 rounded-full bg-orange-500 px-1.5 text-[10px] font-bold text-white group-data-[collapsible=icon]:hidden">
             {badge > 99 ? "99+" : badge}
           </Badge>
         )}
@@ -204,7 +204,7 @@ function NavRow({ item, isPinned, onTogglePin, badge, compact }: RowProps) {
           onTogglePin(item.url);
         }}
         className={cn(
-          "absolute right-2 flex h-6 w-6 items-center justify-center rounded-md text-slate-500 opacity-0 transition-all hover:bg-white/10 hover:text-primary group-hover/row:opacity-100",
+          "absolute right-2 flex h-6 w-6 items-center justify-center rounded-md text-slate-500 opacity-0 transition-all hover:bg-white/10 hover:text-primary group-hover/row:opacity-100 group-data-[collapsible=icon]:hidden",
           isPinned && "opacity-100 text-primary"
         )}
         title={isPinned ? "Desafixar item" : "Fixar item no topo"}
@@ -236,13 +236,13 @@ function GroupRow({ group, sidebarPinned, isPinned, togglePin, newOrders, pendin
         <CollapsibleTrigger asChild>
           <button
             className={cn(
-              "group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 transition-all hover:bg-white/5 hover:text-white",
+              "group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 transition-all hover:bg-white/5 hover:text-white group-data-[collapsible=icon]:h-10 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0",
               (containsActive || open) && "bg-white/5 text-white"
             )}
           >
             <group.icon className={cn("h-4 w-4 shrink-0", group.color)} aria-hidden="true" />
-            <span className="flex-1 text-left">{group.title}</span>
-            <ChevronRight className={cn("h-3.5 w-3.5 text-slate-500 transition-transform", open && "rotate-90")} />
+            <span className="flex-1 text-left group-data-[collapsible=icon]:hidden">{group.title}</span>
+           <ChevronRight className={cn("h-3.5 w-3.5 text-slate-500 transition-transform group-data-[collapsible=icon]:hidden", open && "rotate-90")} />
           </button>
         </CollapsibleTrigger>
         <CollapsibleContent className="mt-1 space-y-0.5 pl-4 border-l border-slate-800 ml-5">
@@ -362,12 +362,12 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
          collapsible="icon"
          className="border-r-0 bg-slate-900 transition-colors duration-300"
        >
-        <SidebarHeader className="px-4 py-4 bg-slate-900">
-        <div className="flex items-center justify-between gap-2">
+        <SidebarHeader className="bg-slate-900 px-4 py-4 group-data-[collapsible=icon]:px-2">
+        <div className="flex items-center justify-between gap-2 group-data-[collapsible=icon]:justify-center">
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
-                <NavLink to="/admin" className="flex flex-1 items-center justify-center px-2">
+                <NavLink to="/admin" className="flex flex-1 items-center justify-center px-2 group-data-[collapsible=icon]:hidden">
                   {!logoError ? (
                     <img 
                       src={logoSeuGenioFull} 
@@ -394,7 +394,7 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
                 onClick={() => setSidebarPinned(!sidebarPinned)}
                 title={sidebarPinned ? "Recolher barra lateral" : "Manter barra lateral fixa"}
                 className={cn(
-                  "flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-800 hover:text-white",
+                  "flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-800 hover:text-white group-data-[collapsible=icon]:hidden",
                   sidebarPinned && "bg-slate-800 text-primary"
                 )}
               >
@@ -412,16 +412,16 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
         </div>
       </SidebarHeader>
 
-       <SidebarContent className="scrollbar-hide bg-slate-900 px-3 py-4">
+       <SidebarContent className="scrollbar-hide bg-slate-900 px-3 py-4 group-data-[collapsible=icon]:px-1.5">
         {/* Favoritos / Pinados */}
-        <div className="mb-2">
-          <div className="mb-2 flex items-center gap-1.5 px-3">
+          <div className="mb-2">
+          <div className="mb-2 flex items-center gap-1.5 px-3 group-data-[collapsible=icon]:hidden">
             <Pin className="h-3 w-3 fill-primary text-primary" />
             <h3 className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Favoritos</h3>
           </div>
           <div className="space-y-0.5">
             {pinnedNavItems.length === 0 ? (
-              <div className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs italic text-slate-500">
+              <div className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs italic text-slate-500 group-data-[collapsible=icon]:hidden">
                 <PinOff className="h-3 w-3" />
                 Fixe itens importantes aqui
               </div>
@@ -511,7 +511,7 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
         )}
       </SidebarContent>
 
-       <SidebarFooter className="border-t border-slate-800 bg-slate-900 p-3 sm:p-4 space-y-4">
+        <SidebarFooter className="space-y-4 border-t border-slate-800 bg-slate-900 p-3 group-data-[collapsible=icon]:px-1.5 sm:p-4">
         <Button
           variant="ghost"
           size="sm"
@@ -535,7 +535,7 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
               <span className="text-[10px] font-bold text-primary">SG</span>
             </div>
           )}
-           <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
              <p className="truncate text-xs font-bold text-white dark:text-white light:text-slate-900 uppercase tracking-wider">{storeName || "DeliveryApp"}</p>
              <p className="text-[10px] text-slate-500 font-medium">Gestão Seu Gênio</p>
            </div>
