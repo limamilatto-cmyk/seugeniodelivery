@@ -375,7 +375,7 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
                       <img
                         src={logoSeuGenioFull}
                         alt="Seu Gênio"
-                        className="h-12 w-auto max-w-[160px] object-contain xs:h-14 xs:max-w-[180px] sm:h-16 sm:max-w-[200px] md:h-20 md:max-w-[220px] lg:h-24 lg:max-w-[240px] xl:h-28 xl:max-w-[260px]"
+                        className="h-12 w-auto max-w-[144px] object-contain xs:h-14 xs:max-w-[168px] sm:h-16 sm:max-w-[192px] md:h-20 md:max-w-[240px] lg:h-24 lg:max-w-[288px] xl:h-28 xl:max-w-[336px]"
                         onError={() => setLogoError(true)}
                       />
                     ) : (
