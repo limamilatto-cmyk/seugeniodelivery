@@ -104,13 +104,18 @@ export default function CheckoutPage() {
 
   const selectedZone = useMemo(() => zones.find((z) => z.id === zoneId) || null, [zones, zoneId]);
 
-  // Se a zona selecionada deixar de existir (recarregamento/desativação), limpa seleção
+  const [zoneError, setZoneError] = useState<string>("");
+
+  // Se a zona selecionada deixar de existir (recarregamento/desativação), limpa seleção e alerta
   useEffect(() => {
     if (zoneId && zones.length > 0 && !zones.some((z) => z.id === zoneId)) {
       setZoneId("");
       setNeighborhood("");
+      const msg = "O bairro selecionado não está mais disponível. Escolha outro.";
+      setZoneError(msg);
+      toast({ title: "Bairro indisponível", description: msg, variant: "destructive" });
     }
-  }, [zones, zoneId]);
+  }, [zones, zoneId, toast]);
 
   // Payment
   const [selectedPayment, setSelectedPayment] = useState("pix");
@@ -625,6 +630,7 @@ export default function CheckoutPage() {
                           setZoneId(v);
                           const z = zones.find((zn) => zn.id === v);
                           if (z) setNeighborhood(z.name);
+                          setZoneError("");
                         }}
                       >
                         <SelectTrigger id="neighborhood">
@@ -652,6 +658,12 @@ export default function CheckoutPage() {
                         Taxa: <strong>R$ {Number(selectedZone.fee).toFixed(2)}</strong>
                         {selectedZone.min_order_for_free && subtotal >= selectedZone.min_order_for_free ? " (grátis - pedido mínimo atingido)" : ""}
                       </p>
+                    )}
+                    {zoneError && !selectedZone && (
+                      <p className="text-xs text-destructive">{zoneError}</p>
+                    )}
+                    {!selectedZone && !zoneError && zones.length > 0 && (
+                      <p className="text-xs text-muted-foreground">Selecione um bairro para calcular a taxa.</p>
                     )}
                   </div>
                 </CardContent>
