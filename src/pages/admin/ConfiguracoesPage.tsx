@@ -550,23 +550,6 @@ export default function ConfiguracoesPage() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="agendamentos" className="space-y-6 mt-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="font-display flex items-center gap-2"><Clock className="h-5 w-5" />Agendamentos de Pedidos</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between p-4 rounded-xl border bg-muted/5">
-                <div className="space-y-0.5">
-                  <Label className="text-base font-medium">Habilitar agendamento</Label>
-                  <p className="text-sm text-muted-foreground">Permitir que clientes agendem pedidos para datas futuras</p>
-                </div>
-                <Switch />
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
         <TabsContent value="geral" className="space-y-6 mt-4">
           {/* Capa e Perfil do seu Estabelecimento */}
           <Card className="bg-white border border-[#e5e7eb] shadow-sm">
