@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useCallback, type ReactNode } from "react";
+import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
 import type {
   Order,
   OrderStatus,
@@ -77,13 +77,27 @@ const INITIAL_PAYMENT_METHODS: PaymentMethodConfig[] = [
   { id: "debito", name: "Cartão de Débito", icon: "💳", enabled: true, fee: 1.5 },
 ];
 
-const INITIAL_DELIVERY_ZONES: DeliveryZone[] = [
-  { id: "z1", name: "Centro", fee: 5.0, minOrderForFree: 50, estimatedTime: "20-30 min", active: true },
-  { id: "z2", name: "Zona Norte", fee: 8.0, minOrderForFree: 80, estimatedTime: "30-45 min", active: true },
-  { id: "z3", name: "Zona Sul", fee: 8.0, minOrderForFree: 80, estimatedTime: "30-45 min", active: true },
-  { id: "z4", name: "Zona Leste", fee: 10.0, estimatedTime: "40-55 min", active: true },
-  { id: "z5", name: "Zona Oeste", fee: 12.0, estimatedTime: "45-60 min", active: false },
+const DELIVERY_ZONES_KEY = "seugenio:deliveryZones";
+
+const DEFAULT_DELIVERY_ZONES: DeliveryZone[] = [
+  { id: "z1", name: "Centro", fee: 0, estimatedTime: "20-30 min", active: true },
+  { id: "z2", name: "Zona Norte", fee: 0, estimatedTime: "30-45 min", active: true },
+  { id: "z3", name: "Zona Sul", fee: 0, estimatedTime: "30-45 min", active: true },
+  { id: "z4", name: "Zona Leste", fee: 0, estimatedTime: "40-55 min", active: true },
+  { id: "z5", name: "Zona Oeste", fee: 0, estimatedTime: "45-60 min", active: false },
 ];
+
+function loadDeliveryZones(): DeliveryZone[] {
+  if (typeof window === "undefined") return DEFAULT_DELIVERY_ZONES;
+  try {
+    const raw = window.localStorage.getItem(DELIVERY_ZONES_KEY);
+    if (!raw) return DEFAULT_DELIVERY_ZONES;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as DeliveryZone[]) : DEFAULT_DELIVERY_ZONES;
+  } catch {
+    return DEFAULT_DELIVERY_ZONES;
+  }
+}
 
 const INITIAL_ORDERS: Order[] = [];
 const INITIAL_STOCK: StockItem[] = [];
@@ -92,13 +106,20 @@ const INITIAL_MOTOBOYS: Motoboy[] = [];
 const INITIAL_FINANCIAL: FinancialEntry[] = [];
 
 let orderCounter = 1;
-let zoneCounter = 6;
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [orders, setOrders] = useState<Order[]>(INITIAL_ORDERS);
   const [cashRegister, setCashRegister] = useState<CashRegister | null>(null);
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethodConfig[]>(INITIAL_PAYMENT_METHODS);
-  const [deliveryZones, setDeliveryZones] = useState<DeliveryZone[]>(INITIAL_DELIVERY_ZONES);
+  const [deliveryZones, setDeliveryZones] = useState<DeliveryZone[]>(() => loadDeliveryZones());
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(DELIVERY_ZONES_KEY, JSON.stringify(deliveryZones));
+    } catch {
+      /* ignore quota errors */
+    }
+  }, [deliveryZones]);
   const [stockItems, setStockItems] = useState<StockItem[]>(INITIAL_STOCK);
   const [stockMovements, setStockMovements] = useState<StockMovement[]>([]);
   const [ingredients, setIngredients] = useState<Ingredient[]>(INITIAL_INGREDIENTS);
@@ -189,7 +210,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   // === Delivery Zones ===
   const addDeliveryZone = useCallback((zone: Omit<DeliveryZone, "id">) => {
-    setDeliveryZones((prev) => [...prev, { ...zone, id: `z${zoneCounter++}` }]);
+    setDeliveryZones((prev) => [
+      ...prev,
+      { ...zone, id: `z-${Date.now()}-${Math.random().toString(36).slice(2, 6)}` },
+    ]);
   }, []);
 
   const updateDeliveryZone = useCallback((id: string, updates: Partial<DeliveryZone>) => {
