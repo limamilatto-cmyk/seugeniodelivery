@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { X, Check, ArrowRight } from "lucide-react";
 import { ScrollReveal, StaggerContainer, StaggerItem } from "./ScrollReveal";
@@ -17,7 +18,35 @@ const newWay = [
   "Melhore a experiência do seu cliente",
 ];
 
+const CHAOS_WORDS = ["caótico", "desorganizado", "lento", "manual", "ultrapassado"];
+
+function useTypewriter(words: string[], typeMs = 110, deleteMs = 60, pauseMs = 1400) {
+  const [text, setText] = useState("");
+  const [i, setI] = useState(0);
+  const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    const current = words[i % words.length];
+    if (!deleting && text === current) {
+      const t = setTimeout(() => setDeleting(true), pauseMs);
+      return () => clearTimeout(t);
+    }
+    if (deleting && text === "") {
+      setDeleting(false);
+      setI((p) => (p + 1) % words.length);
+      return;
+    }
+    const t = setTimeout(() => {
+      setText(deleting ? current.slice(0, text.length - 1) : current.slice(0, text.length + 1));
+    }, deleting ? deleteMs : typeMs);
+    return () => clearTimeout(t);
+  }, [text, deleting, i, words, typeMs, deleteMs, pauseMs]);
+
+  return text;
+}
+
 export function LandingTransformation() {
+  const chaos = useTypewriter(CHAOS_WORDS);
   return (
     <section className="py-20 sm:py-28">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -28,7 +57,10 @@ export function LandingTransformation() {
             </span>
             <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
               Diga adeus ao atendimento{" "}
-              <span className="text-primary">caótico</span>
+              <span className="text-primary">
+                {chaos}
+                <span className="ml-1 inline-block w-[2px] -mb-1 h-[1em] bg-primary animate-pulse align-middle" />
+              </span>
             </h2>
             <p className="mt-4 text-lg text-muted-foreground">
               O futuro é integrado, rápido e automatizado. O Seu Genio se adapta ao novo comportamento do cliente.
