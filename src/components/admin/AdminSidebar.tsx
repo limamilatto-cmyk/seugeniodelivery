@@ -267,7 +267,7 @@ function GroupRow({ group, sidebarPinned, isPinned, togglePin, newOrders, pendin
         <button
           onMouseEnter={() => setOpen(true)}
            className={cn(
-             "group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 transition-all hover:bg-white/5 hover:text-white",
+             "group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 transition-all hover:bg-white/5 hover:text-white group-data-[collapsible=icon]:h-10 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:py-0",
              (containsActive || open) && "bg-white/5 text-white"
            )}
            aria-expanded={open}
@@ -275,8 +275,8 @@ function GroupRow({ group, sidebarPinned, isPinned, togglePin, newOrders, pendin
            aria-label={`Menu de ${group.title}`}
          >
            <group.icon className={cn("h-4 w-4 shrink-0", group.color)} aria-hidden="true" />
-           <span className="flex-1 text-left">{group.title}</span>
-          <ChevronRight className={cn("h-3.5 w-3.5 text-slate-500 transition-transform", open && "rotate-90")} />
+           <span className="flex-1 text-left group-data-[collapsible=icon]:hidden">{group.title}</span>
+          <ChevronRight className={cn("h-3.5 w-3.5 text-slate-500 transition-transform group-data-[collapsible=icon]:hidden", open && "rotate-90")} />
         </button>
       </PopoverTrigger>
       <PopoverContent
