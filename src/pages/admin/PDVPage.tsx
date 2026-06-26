@@ -513,6 +513,22 @@ export default function PDVPage() {
     setOrderCompleted(true);
     toast({ title: "✅ Venda finalizada!", description: `Pedido de ${customer} - R$ ${total.toFixed(2)}` });
 
+    try {
+      const entry: PDVHistoryEntry = {
+        id: crypto.randomUUID(),
+        customer: customer.trim(),
+        total,
+        payment: paymentMethod,
+        origin: isDelivery ? "delivery" : origin,
+        itemsCount: cart.reduce((s, i) => s + i.qty, 0),
+        time: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+        items: cart.map((i) => ({ name: i.product.name, qty: i.qty, price: i.product.price })),
+      };
+      const next = [entry, ...history].slice(0, 100);
+      setHistory(next);
+      if (historyKey) localStorage.setItem(historyKey, JSON.stringify(next));
+    } catch {}
+
     setTimeout(() => {
       setCart([]);
       setCustomer("");
