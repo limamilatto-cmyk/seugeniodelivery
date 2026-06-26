@@ -34,8 +34,8 @@ import {
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { Button } from "@/components/ui/button";
-import logoSeuGenio from "@/assets/logo-seu-genio.png";
-import logoSeuGenioFull from "@/assets/logo-seu-genio-full.jpeg";
+import logoSeuGenio from "@/assets/logo-seu-genio-painel.png";
+import logoSeuGenioFull from "@/assets/logo-seu-genio-painel.png";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useNewOrdersCount } from "@/hooks/useNewOrdersCount";
