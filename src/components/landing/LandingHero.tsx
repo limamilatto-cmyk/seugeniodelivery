@@ -5,7 +5,12 @@ import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import heroDevices from "@/assets/landing-hero-real.jpg";
 
-const TYPE_WORDS = ["Gestor Inteligente", "PDV Completo", "Delivery Turbinado", "Cardápio Digital"];
+const TYPE_WORDS = [
+  "Venda mais com o Gestor Inteligente",
+  "Venda mais com o PDV Completo",
+  "Venda mais com o Delivery Turbinado",
+  "Venda mais com o Cardápio Digital",
+];
 
 function useTypewriter(words: string[], typeMs = 90, deleteMs = 50, pauseMs = 1500) {
   const [text, setText] = useState("");
@@ -60,7 +65,6 @@ export function LandingHero() {
             </motion.div>
 
             <h1 className="font-display text-5xl font-bold leading-[1.1] tracking-tight text-foreground sm:text-6xl lg:text-7xl">
-              Venda mais com o <br />
               <span className="relative inline-block min-h-[1.1em]">
                 <span className="relative z-10 bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
                   {typed}
