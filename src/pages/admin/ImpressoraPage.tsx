@@ -407,6 +407,67 @@ export default function ImpressoraPage() {
               </RadioGroup>
             </div>
 
+            {/* Lista de dispositivos USB (Web Serial) */}
+            {draft.conn === "usb" && (
+              <div className="space-y-2 rounded-lg border bg-muted/30 p-3">
+                <div className="flex items-center justify-between">
+                  <Label className="text-sm font-medium flex items-center gap-1.5">
+                    <Usb className="h-3.5 w-3.5" /> Dispositivos detectados
+                  </Label>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 text-xs gap-1"
+                    onClick={refreshSerialPorts}
+                    disabled={scanning || !webSerialSupported}
+                  >
+                    {scanning ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
+                    Atualizar
+                  </Button>
+                </div>
+
+                {!webSerialSupported ? (
+                  <p className="text-[11px] text-destructive">
+                    Seu navegador não suporta Web Serial. Use Chrome ou Edge no desktop.
+                  </p>
+                ) : serialPorts.length === 0 ? (
+                  <p className="text-[11px] text-muted-foreground">
+                    Nenhum dispositivo autorizado ainda. Clique em "Procurar impressora" e selecione
+                    sua térmica no diálogo do Chrome.
+                  </p>
+                ) : (
+                  <ul className="space-y-1">
+                    {serialPorts.map((port, idx) => (
+                      <li
+                        key={idx}
+                        className="flex items-center justify-between rounded-md border bg-background px-2.5 py-1.5"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                          <span className="text-xs font-medium truncate">
+                            {formatPort(port, idx)}
+                          </span>
+                        </div>
+                        <span className="text-[10px] text-muted-foreground">Autorizado</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="w-full gap-1.5"
+                  onClick={requestSerialPermission}
+                  disabled={!webSerialSupported}
+                >
+                  <Plus className="h-3.5 w-3.5" /> Procurar impressora
+                </Button>
+              </div>
+            )}
+
             {/* Nome */}
             <div className="space-y-1.5">
               <Label className="text-sm font-medium">Nome (opcional)</Label>
