@@ -14,7 +14,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import {
   Printer, Plus, Trash2, TestTube, CheckCircle2, Loader2, Info,
-  Utensils, Beer, Monitor, Usb, Settings, Power, HelpCircle, XCircle,
+  Utensils, Beer, Monitor, Usb, Settings, Power, HelpCircle, XCircle, Wifi, WifiOff,
 } from "lucide-react";
 
 type Role = "all" | "kitchen" | "bar";
@@ -254,6 +254,12 @@ export default function ImpressoraPage() {
                             {isSystem ? <Monitor className="h-3 w-3" /> : <Usb className="h-3 w-3" />}
                             {isSystem ? "Sistema (Windows)" : "USB direto"}
                           </span>
+                          <ConnBadge
+                            isSystem={isSystem}
+                            connecting={printer.connecting}
+                            connected={printer.connected}
+                            testStatus={testStatus[p.id] ?? "idle"}
+                          />
                         </div>
                       </div>
                     </div>
