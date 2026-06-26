@@ -14,7 +14,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import {
   Printer, Plus, Trash2, TestTube, CheckCircle2, Loader2, Info,
-  Utensils, Beer, Monitor, Usb, Settings, Power, HelpCircle, XCircle,
+  Utensils, Beer, Monitor, Usb, Settings, Power, HelpCircle, XCircle, Wifi, WifiOff,
 } from "lucide-react";
 
 type Role = "all" | "kitchen" | "bar";
@@ -254,6 +254,12 @@ export default function ImpressoraPage() {
                             {isSystem ? <Monitor className="h-3 w-3" /> : <Usb className="h-3 w-3" />}
                             {isSystem ? "Sistema (Windows)" : "USB direto"}
                           </span>
+                          <ConnBadge
+                            isSystem={isSystem}
+                            connecting={printer.connecting}
+                            connected={printer.connected}
+                            testStatus={testStatus[p.id] ?? "idle"}
+                          />
                         </div>
                       </div>
                     </div>
@@ -479,5 +485,42 @@ function TestButton({
     <Button variant="outline" size="sm" className="gap-1.5" onClick={onClick}>
       <TestTube className="h-3.5 w-3.5" /> Testar
     </Button>
+  );
+}
+
+function ConnBadge({
+  isSystem, connecting, connected, testStatus,
+}: {
+  isSystem: boolean;
+  connecting: boolean;
+  connected: boolean;
+  testStatus: "idle" | "printing" | "success" | "error";
+}) {
+  if (testStatus === "printing")
+    return <Pill icon={<Loader2 className="h-3 w-3 animate-spin" />} text="Imprimindo…" tone="info" />;
+  if (testStatus === "success")
+    return <Pill icon={<CheckCircle2 className="h-3 w-3" />} text="Impresso" tone="success" />;
+  if (testStatus === "error")
+    return <Pill icon={<XCircle className="h-3 w-3" />} text="Falhou" tone="danger" />;
+  if (isSystem)
+    return <Pill icon={<Wifi className="h-3 w-3" />} text="Pronto" tone="success" />;
+  if (connecting)
+    return <Pill icon={<Loader2 className="h-3 w-3 animate-spin" />} text="Conectando…" tone="info" />;
+  if (connected)
+    return <Pill icon={<Wifi className="h-3 w-3" />} text="Conectado" tone="success" />;
+  return <Pill icon={<WifiOff className="h-3 w-3" />} text="Desconectado" tone="muted" />;
+}
+
+function Pill({ icon, text, tone }: { icon: React.ReactNode; text: string; tone: "success" | "info" | "danger" | "muted" }) {
+  const cls = {
+    success: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    info: "bg-sky-50 text-sky-700 border-sky-200",
+    danger: "bg-destructive/10 text-destructive border-destructive/30",
+    muted: "bg-muted text-muted-foreground border-border",
+  }[tone];
+  return (
+    <span className={`text-[10px] font-medium inline-flex items-center gap-1 px-1.5 py-0.5 rounded border ${cls}`}>
+      {icon} {text}
+    </span>
   );
 }
