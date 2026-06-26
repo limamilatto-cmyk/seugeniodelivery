@@ -174,24 +174,50 @@ export default function CheckoutPage() {
     [subtotal, deliveryFee, couponDiscount]
   );
 
-  const applyCoupon = () => {
+  const applyCoupon = async () => {
     const code = couponCode.trim().toUpperCase();
     if (!code) return;
     setValidatingCoupon(true);
     setCouponError("");
-    setTimeout(() => {
-      const found = coupons.find((c) => c.code === code);
-      if (!found) { setCouponError("Cupom não encontrado"); setValidatingCoupon(false); return; }
-      if (!found.active) { setCouponError("Este cupom está inativo"); setValidatingCoupon(false); return; }
-      if (new Date(found.validUntil) < new Date()) { setCouponError("Cupom expirado"); setValidatingCoupon(false); return; }
-      if (new Date(found.validFrom) > new Date()) { setCouponError("Cupom ainda não está válido"); setValidatingCoupon(false); return; }
-      if (found.usedCount >= found.maxUses) { setCouponError("Cupom esgotado"); setValidatingCoupon(false); return; }
-      if (found.minOrder && subtotal < found.minOrder) { setCouponError(`Pedido mínimo de R$ ${found.minOrder.toFixed(2)}`); setValidatingCoupon(false); return; }
+    try {
+      // 1) Tenta buscar no banco (cupons cadastrados pelo lojista)
+      let dbFound: Coupon | null = null;
+      if (storeId) {
+        const { data } = await (supabase as any)
+          .from("store_coupons")
+          .select("*")
+          .eq("store_id", storeId)
+          .ilike("code", code)
+          .maybeSingle();
+        if (data) {
+          dbFound = {
+            id: data.id,
+            code: data.code,
+            type: data.type,
+            value: Number(data.value),
+            minOrder: data.min_order ?? undefined,
+            maxUses: data.max_uses,
+            usedCount: data.used_count,
+            validFrom: new Date(data.valid_from),
+            validUntil: new Date(data.valid_until),
+            active: data.active,
+            description: data.description ?? undefined,
+          };
+        }
+      }
+      const found = dbFound ?? coupons.find((c) => c.code.toUpperCase() === code) ?? null;
+      if (!found) { setCouponError("Cupom não encontrado"); return; }
+      if (!found.active) { setCouponError("Este cupom está inativo"); return; }
+      if (new Date(found.validUntil) < new Date()) { setCouponError("Cupom expirado"); return; }
+      if (new Date(found.validFrom) > new Date()) { setCouponError("Cupom ainda não está válido"); return; }
+      if (found.usedCount >= found.maxUses) { setCouponError("Cupom esgotado"); return; }
+      if (found.minOrder && subtotal < found.minOrder) { setCouponError(`Pedido mínimo de R$ ${found.minOrder.toFixed(2)}`); return; }
       setAppliedCoupon(found);
       setCouponError("");
-      setValidatingCoupon(false);
       toast({ title: "🎉 Cupom aplicado!", description: found.type === "percentual" ? `${found.value}% de desconto` : found.type === "valor_fixo" ? `R$ ${found.value.toFixed(2)} de desconto` : "Frete grátis" });
-    }, 400);
+    } finally {
+      setValidatingCoupon(false);
+    }
   };
 
   const removeCouponApplied = () => {
