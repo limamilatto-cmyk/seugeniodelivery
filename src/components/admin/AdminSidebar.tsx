@@ -121,7 +121,7 @@ const GROUPS: NavGroup[] = [
     title: "Venda+",
     icon: ShoppingCart,
     color: "text-orange-400",
-    items: [ITEM_BY_URL["/admin/cupons"], ITEM_BY_URL["/admin/marketing"], ITEM_BY_URL["/admin/relatorios"]],
+    items: [ITEM_BY_URL["/admin/cupons"], ITEM_BY_URL["/admin/relatorios"]],
   },
   {
     title: "Sistema",
