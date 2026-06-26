@@ -389,18 +389,6 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
             </Tooltip>
           </TooltipProvider>
           <div className="flex items-center gap-1">
-            {!isMobile && (
-              <button
-                onClick={() => setSidebarPinned(!sidebarPinned)}
-                title={sidebarPinned ? "Recolher barra lateral" : "Manter barra lateral fixa"}
-                className={cn(
-                  "flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-800 hover:text-white group-data-[collapsible=icon]:hidden",
-                  sidebarPinned && "bg-slate-800 text-primary"
-                )}
-              >
-                {sidebarPinned ? <Pin className="h-3.5 w-3.5 fill-primary" /> : <PinOff className="h-3.5 w-3.5" />}
-              </button>
-            )}
             <button
               onClick={toggleSidebar}
               className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
