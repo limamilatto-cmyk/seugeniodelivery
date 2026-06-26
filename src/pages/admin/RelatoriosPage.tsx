@@ -30,7 +30,7 @@ export default function RelatoriosPage() {
   }, [orders, period]);
 
   const filteredFinancial = useMemo(() => {
-    return financialEntries.filter((e) => {
+    return filteredFinancial.filter((e) => {
       const d = new Date(e.date);
       return d >= period.start && d <= period.end;
     });
@@ -323,8 +323,8 @@ export default function RelatoriosPage() {
               <CardContent>
                 <ResponsiveContainer width="100%" height={250}>
                   <BarChart data={[
-                    { label: "Receitas", value: financialEntries.filter((e) => e.type === "receita").reduce((s, e) => s + e.amount, 0) },
-                    { label: "Despesas", value: financialEntries.filter((e) => e.type === "despesa").reduce((s, e) => s + e.amount, 0) },
+                    { label: "Receitas", value: filteredFinancial.filter((e) => e.type === "receita").reduce((s, e) => s + e.amount, 0) },
+                    { label: "Despesas", value: filteredFinancial.filter((e) => e.type === "despesa").reduce((s, e) => s + e.amount, 0) },
                   ]}>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                     <XAxis dataKey="label" fontSize={12} />
@@ -342,9 +342,9 @@ export default function RelatoriosPage() {
               <CardHeader><CardTitle className="font-display text-base">Resumo Financeiro</CardTitle></CardHeader>
               <CardContent className="space-y-4">
                 {(() => {
-                  const receitas = financialEntries.filter((e) => e.type === "receita").reduce((s, e) => s + e.amount, 0);
-                  const despesas = financialEntries.filter((e) => e.type === "despesa").reduce((s, e) => s + e.amount, 0);
-                  const pendentes = financialEntries.filter((e) => !e.paid).reduce((s, e) => s + e.amount, 0);
+                  const receitas = filteredFinancial.filter((e) => e.type === "receita").reduce((s, e) => s + e.amount, 0);
+                  const despesas = filteredFinancial.filter((e) => e.type === "despesa").reduce((s, e) => s + e.amount, 0);
+                  const pendentes = filteredFinancial.filter((e) => !e.paid).reduce((s, e) => s + e.amount, 0);
                   return (
                     <>
                       <div className="flex justify-between items-center p-3 rounded-lg bg-success/10">
