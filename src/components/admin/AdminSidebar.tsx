@@ -501,7 +501,7 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
               <img
                 src={genioMascote}
                 alt="Gênio"
-                className="h-24 w-auto object-contain opacity-90 sm:h-28 lg:h-32"
+                className="h-12 w-auto max-w-[48px] object-contain opacity-90 sm:h-14 sm:max-w-[56px] lg:h-16 lg:max-w-[64px]"
               />
             </div>
           </>
