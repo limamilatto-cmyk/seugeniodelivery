@@ -599,12 +599,23 @@ export default function ImpressoraPage() {
           <DialogFooter className="px-6 py-4 bg-muted/30 border-t">
             <Button
               className="w-full"
-              disabled={!selectedDevice}
-              onClick={() => {
+              disabled={!selectedDevice || printer.connecting}
+              onClick={async () => {
                 try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg)); } catch {}
+                if (selectedDevice === "__system__") {
+                  try { await printer.connectSystemDriver(); } catch {}
+                  await handleAddPrinter("Driver do Sistema");
+                  return;
+                }
+                if (selectedDevice === "__usb__") {
+                  try { await printer.connect(); } catch {}
+                  await handleAddPrinter("Impressora Térmica USB");
+                  return;
+                }
                 handleAddPrinter();
               }}
             >
+              {printer.connecting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
               Adicionar impressora
             </Button>
           </DialogFooter>
