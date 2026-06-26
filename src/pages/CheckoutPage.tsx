@@ -108,33 +108,46 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     if (!storeId) return;
-    setZonesLoading(true);
-    supabase
-      .from("store_delivery_zones")
-      .select("id,name,fee,estimated_time,min_order_for_free")
-      .eq("store_id", storeId)
-      .eq("is_active", true)
-      .order("fee", { ascending: true })
-      .then(({ data }) => {
-        setZones(data || []);
-        setZonesLoading(false);
-      });
+    const fetchZones = async () => {
+      setZonesLoading(true);
+      const { data } = await supabase
+        .from("store_delivery_zones")
+        .select("id,name,fee,estimated_time,min_order_for_free")
+        .eq("store_id", storeId)
+        .eq("is_active", true)
+        .order("fee", { ascending: true });
+      setZones(data || []);
+      setZonesLoading(false);
+    };
+    fetchZones();
+    const channel = supabase
+      .channel(`delivery_zones_${storeId}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "store_delivery_zones", filter: `store_id=eq.${storeId}` },
+        () => fetchZones()
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [storeId]);
 
   const selectedZone = useMemo(() => zones.find((z) => z.id === zoneId) || null, [zones, zoneId]);
 
   const [zoneError, setZoneError] = useState<string>("");
 
-  // Se a zona selecionada deixar de existir (recarregamento/desativação), limpa seleção e alerta
+  // Se a zona selecionada deixar de existir (desativada/excluída), limpa seleção e alerta
   useEffect(() => {
-    if (zoneId && zones.length > 0 && !zones.some((z) => z.id === zoneId)) {
-      setZoneId("");
-      setNeighborhood("");
-      const msg = "O bairro selecionado não está mais disponível. Escolha outro.";
-      setZoneError(msg);
-      toast({ title: "Bairro indisponível", description: msg, variant: "destructive" });
-    }
-  }, [zones, zoneId, toast]);
+    if (zonesLoading) return;
+    if (!zoneId) return;
+    if (zones.some((z) => z.id === zoneId)) return;
+    setZoneId("");
+    setNeighborhood("");
+    const msg = "O bairro selecionado não está mais disponível. Escolha outro.";
+    setZoneError(msg);
+    toast({ title: "Bairro indisponível", description: msg, variant: "destructive" });
+  }, [zones, zoneId, zonesLoading, toast]);
 
   // Payment
   const [selectedPayment, setSelectedPayment] = useState("pix");
