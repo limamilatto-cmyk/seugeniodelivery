@@ -121,6 +121,25 @@ export default function PDVPage() {
   const [selectedLunch, setSelectedLunch] = useState<PDVProduct | null>(null);
   const [halfHalf, setHalfHalf] = useState<HalfHalfState | null>(null);
   const [step, setStep] = useState<1 | 2 | 3>(1);
+  type PDVHistoryEntry = { id: string; customer: string; total: number; payment: PaymentMethod; origin: OrderOrigin; itemsCount: number; time: string; items: { name: string; qty: number; price: number }[] };
+  const todayKey = new Date().toISOString().slice(0, 10);
+  const historyKey = store ? `pdv_history_${store.id}_${todayKey}` : "";
+  const [history, setHistory] = useState<PDVHistoryEntry[]>([]);
+
+  useEffect(() => {
+    if (!store || !historyKey) return;
+    try {
+      Object.keys(localStorage).forEach((k) => {
+        if (k.startsWith(`pdv_history_${store.id}_`) && k !== historyKey) {
+          localStorage.removeItem(k);
+        }
+      });
+      const raw = localStorage.getItem(historyKey);
+      setHistory(raw ? JSON.parse(raw) : []);
+    } catch {
+      setHistory([]);
+    }
+  }, [historyKey, store]);
 
   const { setOpen: setSidebarOpen } = useSidebar();
   const sidebarWasOpen = useRef(true);
@@ -494,6 +513,22 @@ export default function PDVPage() {
     setOrderCompleted(true);
     toast({ title: "✅ Venda finalizada!", description: `Pedido de ${customer} - R$ ${total.toFixed(2)}` });
 
+    try {
+      const entry: PDVHistoryEntry = {
+        id: crypto.randomUUID(),
+        customer: customer.trim(),
+        total,
+        payment: paymentMethod,
+        origin: isDelivery ? "delivery" : origin,
+        itemsCount: cart.reduce((s, i) => s + i.qty, 0),
+        time: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+        items: cart.map((i) => ({ name: i.product.name, qty: i.qty, price: i.product.price })),
+      };
+      const next = [entry, ...history].slice(0, 100);
+      setHistory(next);
+      if (historyKey) localStorage.setItem(historyKey, JSON.stringify(next));
+    } catch {}
+
     setTimeout(() => {
       setCart([]);
       setCustomer("");
@@ -830,13 +865,37 @@ export default function PDVPage() {
             </div>
           </>
         ) : (
-          <div className="flex-1 flex flex-col items-center justify-center p-12 text-center space-y-4">
-            <div className="h-16 w-16 bg-muted rounded-full flex items-center justify-center"><History className="h-8 w-8 text-muted-foreground" /></div>
-            <div>
-              <h3 className="text-lg font-semibold text-foreground">Histórico em breve</h3>
-              <p className="text-muted-foreground max-w-xs mx-auto text-sm">Esta aba permitirá visualizar e reimprimir os últimos pedidos realizados neste terminal.</p>
+          <div className="flex-1 overflow-y-auto p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-display font-bold text-foreground">Histórico de hoje</h3>
+                <p className="text-xs text-muted-foreground">Últimas vendas registradas no PDV — limpa automaticamente à meia-noite.</p>
+              </div>
+              <span className="text-xs text-muted-foreground">{history.length} venda{history.length === 1 ? "" : "s"}</span>
             </div>
-            <Button variant="outline" onClick={() => setActiveTab("venda")} className="rounded-lg">Voltar para Venda</Button>
+            {history.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-16 text-center space-y-3">
+                <div className="h-14 w-14 bg-muted rounded-full flex items-center justify-center"><History className="h-7 w-7 text-muted-foreground" /></div>
+                <p className="text-sm text-muted-foreground max-w-xs">Nenhuma venda registrada hoje neste terminal.</p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {history.map((h) => (
+                  <div key={h.id} className="border border-border rounded-lg p-3 bg-card hover:bg-accent/30 transition">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-semibold text-sm truncate">{h.customer}</div>
+                        <div className="text-xs text-muted-foreground">{h.time} • {h.itemsCount} ite{h.itemsCount === 1 ? "m" : "ns"} • {h.payment} • {h.origin}</div>
+                      </div>
+                      <div className="text-sm font-bold text-primary whitespace-nowrap">R$ {h.total.toFixed(2)}</div>
+                    </div>
+                    <div className="mt-2 text-xs text-muted-foreground line-clamp-2">
+                      {h.items.map((i) => `${i.qty}× ${i.name}`).join(" • ")}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>
