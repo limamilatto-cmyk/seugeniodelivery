@@ -359,7 +359,7 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
 
     return (
        <Sidebar 
-         collapsible="offcanvas"
+         collapsible="icon"
          className="border-r-0 bg-slate-900 transition-colors duration-300"
        >
         <SidebarHeader className="px-4 py-4 bg-slate-900">
