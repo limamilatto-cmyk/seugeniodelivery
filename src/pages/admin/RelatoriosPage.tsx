@@ -192,6 +192,20 @@ export default function RelatoriosPage() {
         </div>
       </div>
 
+      <Card className="border-dashed bg-muted/30">
+        <CardContent className="py-3 text-xs flex flex-wrap gap-x-6 gap-y-1 items-center">
+          <span className="font-semibold">🔎 Diagnóstico:</span>
+          <span><b>{filteredOrders.length}</b> pedidos no período ({orders.length} disponíveis)</span>
+          <span>Subtotal: <b>R$ {totalSubtotal.toFixed(2)}</b></span>
+          <span>+ Taxas: <b>R$ {totalDeliveryFees.toFixed(2)}</b></span>
+          <span>− Descontos: <b>R$ {totalDiscounts.toFixed(2)}</b></span>
+          <span>= Faturamento: <b>R$ {totalRevenue.toFixed(2)}</b></span>
+          <span className="text-muted-foreground">
+            {period.start.toLocaleDateString("pt-BR")} → {period.end.toLocaleDateString("pt-BR")}
+          </span>
+        </CardContent>
+      </Card>
+
       <div className="grid gap-4 sm:grid-cols-4">
         <Card>
           <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground flex items-center gap-1"><TrendingUp className="h-4 w-4" />Faturamento</CardTitle></CardHeader>
