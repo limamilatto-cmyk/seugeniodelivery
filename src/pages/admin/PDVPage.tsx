@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { ShoppingBag, Plus, Minus, Search, Trash2, User, Phone, Check, PackageOpen, Maximize, Minimize, Pizza, X, MapPin, Truck, Utensils, CreditCard, QrCode, Banknote, History, UserPlus, Printer } from "lucide-react";
+import { ShoppingBag, Plus, Minus, Search, Trash2, User, Phone, Check, PackageOpen, Maximize, Minimize, Pizza, X, MapPin, Truck, Utensils, CreditCard, QrCode, Banknote, History, UserPlus, Printer, ArrowRight, ArrowLeft } from "lucide-react";
 import { LunchSelectionPanel } from "@/components/pdv/LunchSelectionPanel";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -120,6 +120,7 @@ export default function PDVPage() {
   const [selectedPizzaSize, setSelectedPizzaSize] = useState<string | null>(null);
   const [selectedLunch, setSelectedLunch] = useState<PDVProduct | null>(null);
   const [halfHalf, setHalfHalf] = useState<HalfHalfState | null>(null);
+  const [step, setStep] = useState<1 | 2 | 3>(1);
 
   const { setOpen: setSidebarOpen } = useSidebar();
   const sidebarWasOpen = useRef(true);
@@ -505,6 +506,7 @@ export default function PDVPage() {
       setOrigin("pdv");
       setOrderCompleted(false);
       setSubmitting(false);
+      setStep(1);
     }, 1500);
   };
 
