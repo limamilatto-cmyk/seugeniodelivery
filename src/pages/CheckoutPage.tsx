@@ -103,16 +103,21 @@ export default function CheckoutPage() {
   const [neighborhood, setNeighborhood] = useState("");
   const [zoneId, setZoneId] = useState<string>("");
   const [zones, setZones] = useState<Array<{ id: string; name: string; fee: number; estimated_time: string | null; min_order_for_free: number | null }>>([]);
+  const [zonesLoading, setZonesLoading] = useState(true);
 
   useEffect(() => {
     if (!storeId) return;
+    setZonesLoading(true);
     supabase
       .from("store_delivery_zones")
       .select("id,name,fee,estimated_time,min_order_for_free")
       .eq("store_id", storeId)
       .eq("is_active", true)
       .order("fee", { ascending: true })
-      .then(({ data }) => setZones(data || []));
+      .then(({ data }) => {
+        setZones(data || []);
+        setZonesLoading(false);
+      });
   }, [storeId]);
 
   const selectedZone = useMemo(() => zones.find((z) => z.id === zoneId) || null, [zones, zoneId]);
