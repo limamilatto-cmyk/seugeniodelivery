@@ -56,6 +56,8 @@ export default function ConfiguracoesPage() {
   const [savingPush, setSavingPush] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const bannerInputRef = useRef<HTMLInputElement>(null);
+  const [cropTarget, setCropTarget] = useState<null | "logo" | "banner">(null);
+  const [cropFile, setCropFile] = useState<File | null>(null);
   const [menuLayout, setMenuLayout] = useState<string>((store as any)?.menu_layout || "grid");
   const [menuColor, setMenuColor] = useState<string>((store as any)?.menu_color || "default");
   const [menuFont, setMenuFont] = useState<string>((store as any)?.menu_font || "default");
@@ -120,54 +122,55 @@ export default function ConfiguracoesPage() {
     }
   }, [store]);
 
-  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file || !store) return;
-
     if (!file.type.startsWith("image/")) {
       toast({ title: "Erro", description: "Selecione um arquivo de imagem.", variant: "destructive" });
       return;
     }
-
-    if (file.size > 2 * 1024 * 1024) {
-      toast({ title: "Erro", description: "A imagem deve ter no máximo 2MB.", variant: "destructive" });
+    if (file.size > 5 * 1024 * 1024) {
+      toast({ title: "Erro", description: "A imagem deve ter no máximo 5MB.", variant: "destructive" });
       return;
     }
+    setLogoUrl(URL.createObjectURL(file));
+    setCropTarget("logo");
+    setCropFile(file);
+  };
 
+  const uploadCroppedImage = async (blob: Blob, kind: "logo" | "banner") => {
+    if (!store) return;
     setUploading(true);
-    const ext = file.name.split(".").pop();
-    const filePath = `${store.id}/logos/logo-${Date.now()}.${ext}`;
-
-    await supabase.storage.from("product-images").remove([filePath]);
-
-    const { error: uploadError } = await supabase.storage
-      .from("product-images")
-      .upload(filePath, file, { upsert: true });
-
-    if (uploadError) {
-      toast({ title: "Erro ao enviar", description: uploadError.message, variant: "destructive" });
+    try {
+      const ext = blob.type === "image/png" ? "png" : "jpg";
+      const folder = kind === "logo" ? "logos" : "banners";
+      const filePath = `${store.id}/${folder}/${kind}-${Date.now()}.${ext}`;
+      const { error: uploadError } = await supabase.storage
+        .from("product-images")
+        .upload(filePath, blob, { upsert: true, contentType: blob.type });
+      if (uploadError) {
+        toast({ title: "Erro ao enviar", description: uploadError.message, variant: "destructive" });
+        return;
+      }
+      const { data: publicData } = supabase.storage.from("product-images").getPublicUrl(filePath);
+      const url = publicData.publicUrl;
+      const column = kind === "logo" ? "logo_url" : "banner_url";
+      const { error: updateError } = await supabase
+        .from("stores")
+        .update({ [column]: url } as any)
+        .eq("id", store.id);
+      if (updateError) {
+        toast({ title: "Erro ao salvar", description: updateError.message, variant: "destructive" });
+        return;
+      }
+      if (kind === "logo") setLogoUrl(url); else setBannerUrl(url);
+      toast({ title: kind === "logo" ? "Logo atualizada!" : "Foto de capa atualizada!" });
+      setCropFile(null);
+      setCropTarget(null);
+    } finally {
       setUploading(false);
-      return;
     }
-
-    const { data: publicData } = supabase.storage
-      .from("product-images")
-      .getPublicUrl(filePath);
-
-    const url = publicData.publicUrl;
-
-    const { error: updateError } = await supabase
-      .from("stores")
-      .update({ logo_url: url })
-      .eq("id", store.id);
-
-    if (updateError) {
-      toast({ title: "Erro ao salvar", description: updateError.message, variant: "destructive" });
-    } else {
-      setLogoUrl(url);
-      toast({ title: "Logo atualizada com sucesso!" });
-    }
-    setUploading(false);
   };
 
   const handleRemoveLogo = async () => {
@@ -188,54 +191,21 @@ export default function ConfiguracoesPage() {
     setUploading(false);
   };
 
-  const handleBannerUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleBannerUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file || !store) return;
-
     if (!file.type.startsWith("image/")) {
       toast({ title: "Erro", description: "Selecione um arquivo de imagem.", variant: "destructive" });
       return;
     }
-
-    if (file.size > 5 * 1024 * 1024) {
-      toast({ title: "Erro", description: "A imagem deve ter no máximo 5MB.", variant: "destructive" });
+    if (file.size > 8 * 1024 * 1024) {
+      toast({ title: "Erro", description: "A imagem deve ter no máximo 8MB.", variant: "destructive" });
       return;
     }
-
-    setUploading(true);
-    const ext = file.name.split(".").pop();
-    const filePath = `${store.id}/banners/banner-${Date.now()}.${ext}`;
-
-    await supabase.storage.from("product-images").remove([filePath]);
-
-    const { error: uploadError } = await supabase.storage
-      .from("product-images")
-      .upload(filePath, file, { upsert: true });
-
-    if (uploadError) {
-      toast({ title: "Erro ao enviar", description: uploadError.message, variant: "destructive" });
-      setUploading(false);
-      return;
-    }
-
-    const { data: publicData } = supabase.storage
-      .from("product-images")
-      .getPublicUrl(filePath);
-
-    const url = publicData.publicUrl;
-
-    const { error: updateError } = await supabase
-      .from("stores")
-      .update({ banner_url: url } as any)
-      .eq("id", store.id);
-
-    if (updateError) {
-      toast({ title: "Erro ao salvar", description: updateError.message, variant: "destructive" });
-    } else {
-      setBannerUrl(url);
-      toast({ title: "Foto de capa atualizada!" });
-    }
-    setUploading(false);
+    setBannerUrl(URL.createObjectURL(file));
+    setCropTarget("banner");
+    setCropFile(file);
   };
 
   const handleRemoveBanner = async () => {
