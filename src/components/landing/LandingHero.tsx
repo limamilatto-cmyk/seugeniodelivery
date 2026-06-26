@@ -2,9 +2,38 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Play, CheckCircle2, Star } from "lucide-react";
 import { motion } from "framer-motion";
+import { useEffect, useState } from "react";
 import heroDevices from "@/assets/landing-hero-real.jpg";
 
+const TYPE_WORDS = ["Gestor Inteligente", "PDV Completo", "Delivery Turbinado", "Cardápio Digital"];
+
+function useTypewriter(words: string[], typeMs = 90, deleteMs = 50, pauseMs = 1500) {
+  const [text, setText] = useState("");
+  const [i, setI] = useState(0);
+  const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    const current = words[i % words.length];
+    if (!deleting && text === current) {
+      const t = setTimeout(() => setDeleting(true), pauseMs);
+      return () => clearTimeout(t);
+    }
+    if (deleting && text === "") {
+      setDeleting(false);
+      setI((p) => (p + 1) % words.length);
+      return;
+    }
+    const t = setTimeout(() => {
+      setText(deleting ? current.slice(0, text.length - 1) : current.slice(0, text.length + 1));
+    }, deleting ? deleteMs : typeMs);
+    return () => clearTimeout(t);
+  }, [text, deleting, i, words, typeMs, deleteMs, pauseMs]);
+
+  return text;
+}
+
 export function LandingHero() {
+  const typed = useTypewriter(TYPE_WORDS);
   return (
     <section className="relative overflow-hidden bg-background pt-24 lg:pt-32">
       {/* Abstract Background Elements */}
@@ -32,19 +61,11 @@ export function LandingHero() {
 
             <h1 className="font-display text-5xl font-bold leading-[1.1] tracking-tight text-foreground sm:text-6xl lg:text-7xl">
               Venda mais com o <br />
-              <span className="relative inline-block">
-                <span className="relative z-10 bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">Gestor Inteligente</span>
-                <svg className="absolute -bottom-2 left-0 -z-10 w-full" viewBox="0 0 358 12" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <motion.path
-                    initial={{ pathLength: 0 }}
-                    animate={{ pathLength: 1 }}
-                    transition={{ delay: 1, duration: 1.5 }}
-                    d="M3 9C118.5 2.5 239.5 2.5 355 9"
-                    stroke="#16a34a"
-                    strokeWidth="5"
-                    strokeLinecap="round"
-                  />
-                </svg>
+              <span className="relative inline-block min-h-[1.1em]">
+                <span className="relative z-10 bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
+                  {typed}
+                </span>
+                <span className="ml-1 inline-block h-[0.9em] w-[3px] -mb-1 bg-primary animate-pulse align-middle" />
               </span>
             </h1>
 
