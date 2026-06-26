@@ -25,10 +25,8 @@ export function LandingNavbar() {
   }, []);
   const navLinks = [
   { label: "Home", href: "#" },
-  { label: "Produto", href: "#funcionalidades" },
   { label: "Preços", href: "#planos" },
   { label: "Clientes", href: "#segmentos" },
-  { label: "Download", href: "/download", isRoute: true },
   { label: "Afiliados", href: "#afiliados" },
   { label: "Sobre nós", href: "#" }];
 
