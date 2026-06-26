@@ -7,20 +7,34 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import { Download, TrendingUp, ShoppingBag, Clock, Truck } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { PeriodPicker, type Period } from "@/components/admin/PeriodPicker";
 
 const CHART_COLORS = ["hsl(12, 80%, 50%)", "hsl(25, 95%, 55%)", "hsl(38, 92%, 50%)", "hsl(142, 70%, 45%)", "hsl(210, 80%, 55%)", "hsl(0, 84%, 60%)"];
 
 export default function RelatoriosPage() {
   const { orders, financialEntries, motoboys } = useStore();
   const { toast } = useToast();
-  const [period, setPeriod] = useState<"7d" | "30d" | "all">("7d");
+  const [period, setPeriod] = useState<Period>(() => {
+    const end = new Date();
+    const start = new Date();
+    start.setDate(start.getDate() - 7);
+    start.setHours(0, 0, 0, 0);
+    return { start, end };
+  });
 
   const filteredOrders = useMemo(() => {
-    const now = new Date();
-    const days = period === "7d" ? 7 : period === "30d" ? 30 : 365;
-    const cutoff = new Date(now.getTime() - days * 86400000);
-    return orders.filter((o) => new Date(o.createdAt) >= cutoff);
+    return orders.filter((o) => {
+      const d = new Date(o.createdAt);
+      return d >= period.start && d <= period.end;
+    });
   }, [orders, period]);
+
+  const filteredFinancial = useMemo(() => {
+    return filteredFinancial.filter((e) => {
+      const d = new Date(e.date);
+      return d >= period.start && d <= period.end;
+    });
+  }, [financialEntries, period]);
 
   const salesByDay = useMemo(() => {
     const map: Record<string, number> = {};
@@ -112,7 +126,7 @@ export default function RelatoriosPage() {
   };
 
   const exportFinancialCSV = () => {
-    const data = financialEntries.map((e) => ({
+    const data = filteredFinancial.map((e) => ({
       Tipo: e.type, Categoria: e.category, Descricao: e.description,
       Valor: e.amount.toFixed(2), Data: new Date(e.date).toLocaleDateString("pt-BR"), Pago: e.paid ? "Sim" : "Não",
     }));
@@ -138,11 +152,7 @@ export default function RelatoriosPage() {
           <p className="text-muted-foreground">Vendas, entregas e análises</p>
         </div>
         <div className="flex gap-2">
-          {(["7d", "30d", "all"] as const).map((p) => (
-            <Button key={p} variant={period === p ? "default" : "outline"} size="sm" onClick={() => setPeriod(p)}>
-              {p === "7d" ? "7 dias" : p === "30d" ? "30 dias" : "Tudo"}
-            </Button>
-          ))}
+          <PeriodPicker value={period} onChange={setPeriod} className="min-w-[260px]" />
         </div>
       </div>
 
@@ -313,8 +323,8 @@ export default function RelatoriosPage() {
               <CardContent>
                 <ResponsiveContainer width="100%" height={250}>
                   <BarChart data={[
-                    { label: "Receitas", value: financialEntries.filter((e) => e.type === "receita").reduce((s, e) => s + e.amount, 0) },
-                    { label: "Despesas", value: financialEntries.filter((e) => e.type === "despesa").reduce((s, e) => s + e.amount, 0) },
+                    { label: "Receitas", value: filteredFinancial.filter((e) => e.type === "receita").reduce((s, e) => s + e.amount, 0) },
+                    { label: "Despesas", value: filteredFinancial.filter((e) => e.type === "despesa").reduce((s, e) => s + e.amount, 0) },
                   ]}>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                     <XAxis dataKey="label" fontSize={12} />
@@ -332,9 +342,9 @@ export default function RelatoriosPage() {
               <CardHeader><CardTitle className="font-display text-base">Resumo Financeiro</CardTitle></CardHeader>
               <CardContent className="space-y-4">
                 {(() => {
-                  const receitas = financialEntries.filter((e) => e.type === "receita").reduce((s, e) => s + e.amount, 0);
-                  const despesas = financialEntries.filter((e) => e.type === "despesa").reduce((s, e) => s + e.amount, 0);
-                  const pendentes = financialEntries.filter((e) => !e.paid).reduce((s, e) => s + e.amount, 0);
+                  const receitas = filteredFinancial.filter((e) => e.type === "receita").reduce((s, e) => s + e.amount, 0);
+                  const despesas = filteredFinancial.filter((e) => e.type === "despesa").reduce((s, e) => s + e.amount, 0);
+                  const pendentes = filteredFinancial.filter((e) => !e.paid).reduce((s, e) => s + e.amount, 0);
                   return (
                     <>
                       <div className="flex justify-between items-center p-3 rounded-lg bg-success/10">
