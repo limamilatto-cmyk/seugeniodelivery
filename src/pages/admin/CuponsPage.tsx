@@ -60,13 +60,13 @@ export default function CuponsPage() {
 
   const load = async () => {
     if (!store?.id) return;
-    const { data, error } = await supabase
+    const { data, error } = await (supabase as any)
       .from("store_coupons")
       .select("*")
       .eq("store_id", store.id)
       .order("created_at", { ascending: false });
     if (error) return;
-    setCoupons((data as DBCoupon[]).map(toCoupon));
+    setCoupons(((data || []) as DBCoupon[]).map(toCoupon));
   };
 
   useEffect(() => { load(); }, [store?.id]);
@@ -76,7 +76,7 @@ export default function CuponsPage() {
       toast({ title: "Preencha o código e a data de validade", variant: "destructive" });
       return;
     }
-    const { error } = await supabase.from("store_coupons").insert({
+    const { error } = await (supabase as any).from("store_coupons").insert({
       store_id: store.id,
       code: form.code.toUpperCase(),
       type: form.type,
@@ -99,14 +99,14 @@ export default function CuponsPage() {
   };
 
   const removeCoupon = async (id: string) => {
-    await supabase.from("store_coupons").delete().eq("id", id);
+    await (supabase as any).from("store_coupons").delete().eq("id", id);
     load();
   };
 
   const toggleCoupon = async (id: string) => {
     const c = coupons.find((x) => x.id === id);
     if (!c) return;
-    await supabase.from("store_coupons").update({ active: !c.active }).eq("id", id);
+    await (supabase as any).from("store_coupons").update({ active: !c.active }).eq("id", id);
     load();
   };
 
