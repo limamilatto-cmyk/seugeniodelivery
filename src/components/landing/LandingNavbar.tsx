@@ -46,18 +46,7 @@ export function LandingNavbar() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <nav className={`mx-auto flex h-16 items-center justify-between rounded-2xl px-6 transition-all duration-500 ${scrolled ? "bg-white/70 shadow-premium backdrop-blur-xl ring-1 ring-black/5" : "bg-transparent"}`}>
           {/* Logo */}
-          <Link to="/" className="group flex items-center gap-3">
-            <motion.div
-              whileHover={{ rotate: [0, -10, 10, 0] }}
-              className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-white shadow-soft ring-1 ring-black/5"
-            >
-              <img src={logoSeuGenio} alt="Seu Genio" className="h-8 w-8 object-contain" />
-            </motion.div>
-            <span className="hidden font-display text-xl font-bold tracking-tight sm:block">
-              <span className="text-foreground">Seu</span>
-              <span className="bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">Genio</span>
-            </span>
-          </Link>
+          <Link to="/" className="group flex items-center gap-3" aria-label="Início" />
 
           {/* Desktop nav */}
           <div className="hidden items-center gap-1 rounded-full bg-secondary/30 p-1 ring-1 ring-black/5 lg:flex">
