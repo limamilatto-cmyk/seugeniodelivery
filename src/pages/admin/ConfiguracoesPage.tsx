@@ -1163,7 +1163,7 @@ export default function ConfiguracoesPage() {
                         }
                         setUploadingBg(true);
                         const ext = file.name.split(".").pop();
-                        const filePath = `backgrounds/${store.id}/bg.${ext}`;
+                        const filePath = `${store.id}/backgrounds/bg-${Date.now()}.${ext}`;
                         await supabase.storage.from("product-images").remove([filePath]);
                         const { error: uploadError } = await supabase.storage.from("product-images").upload(filePath, file, { upsert: true });
                         if (uploadError) {
