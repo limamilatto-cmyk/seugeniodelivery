@@ -482,8 +482,18 @@ export default function PDVPage() {
   };
 
   const isDelivery = origin === "delivery";
-  const subtotal = cart.reduce((sum, i) => sum + i.product.price * i.qty, 0);
-  const total = subtotal + (isDelivery ? deliveryFee : 0);
+  const subtotal = useMemo(
+    () => cart.reduce((sum, i) => sum + i.product.price * i.qty, 0),
+    [cart]
+  );
+  const itemsCount = useMemo(
+    () => cart.reduce((s, i) => s + i.qty, 0),
+    [cart]
+  );
+  const total = useMemo(
+    () => subtotal + (isDelivery ? deliveryFee : 0),
+    [subtotal, isDelivery, deliveryFee]
+  );
 
   const finalizeSale = async () => {
     if (!store) return;
