@@ -333,6 +333,29 @@ export default function PDVPage() {
     return ["Todos", ...categoriesList.map(c => c.name)];
   }, [categoriesList]);
 
+  const getCategoryEmoji = (name: string, fallback?: string | null) => {
+    const n = name.toLowerCase();
+    if (/pizza/.test(n)) return "🍕";
+    if (/lanche|burger|hamburg|sandu/.test(n)) return "🍔";
+    if (/bebida|drink|suco|refri/.test(n)) return "🥤";
+    if (/cerveja|chopp|alco/.test(n)) return "🍺";
+    if (/vinho/.test(n)) return "🍷";
+    if (/sobremesa|doce|sorvete/.test(n)) return "🍰";
+    if (/almoç|marmita|prato|executivo/.test(n)) return "🍱";
+    if (/salada/.test(n)) return "🥗";
+    if (/massa|macarr|espag/.test(n)) return "🍝";
+    if (/sushi|japon|temaki/.test(n)) return "🍣";
+    if (/frango|galinha/.test(n)) return "🍗";
+    if (/carne|churras|picanha/.test(n)) return "🥩";
+    if (/peixe|salm/.test(n)) return "🐟";
+    if (/café|cafe|capuc/.test(n)) return "☕";
+    if (/porç|petisco|entrada/.test(n)) return "🍟";
+    if (/açaí|acai/.test(n)) return "🍧";
+    if (/pão|padaria|tapioca/.test(n)) return "🥖";
+    if (/combo|promo/.test(n)) return "🎁";
+    return fallback || "🍽️";
+  };
+
   const filtered = useMemo(() => {
     if (showPizzas) {
       if (!selectedPizzaSize) return [];
