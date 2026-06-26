@@ -14,6 +14,7 @@ import {
   Clock
 } from "lucide-react";
 import { motion } from "framer-motion";
+import { useEffect, useState } from "react";
 import pixPayment from "@/assets/pix-payment.jpg";
 import imgCardapio from "@/assets/features/cardapio-digital.jpg";
 import imgPdv from "@/assets/features/pdv.jpg";
@@ -26,6 +27,38 @@ const controlFeatures = [
   { icon: QrCode, label: "QR Code de mesas", image: imgQrcode, color: "bg-amber-500" },
   { icon: Truck, label: "Gestão de entregas", image: imgEntregas, color: "bg-emerald-500" },
 ];
+
+const DOMINATE_WORDS = [
+  "dominar o mercado",
+  "vender mais todo dia",
+  "escalar seu delivery",
+  "encantar seus clientes",
+];
+
+function useTypewriter(words: string[], typeMs = 100, deleteMs = 55, pauseMs = 1500) {
+  const [text, setText] = useState("");
+  const [i, setI] = useState(0);
+  const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    const current = words[i % words.length];
+    if (!deleting && text === current) {
+      const t = setTimeout(() => setDeleting(true), pauseMs);
+      return () => clearTimeout(t);
+    }
+    if (deleting && text === "") {
+      setDeleting(false);
+      setI((p) => (p + 1) % words.length);
+      return;
+    }
+    const t = setTimeout(() => {
+      setText(deleting ? current.slice(0, text.length - 1) : current.slice(0, text.length + 1));
+    }, deleting ? deleteMs : typeMs);
+    return () => clearTimeout(t);
+  }, [text, deleting, i, words, typeMs, deleteMs, pauseMs]);
+
+  return text;
+}
 
 const highlights = [
   {
