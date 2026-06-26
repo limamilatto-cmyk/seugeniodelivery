@@ -30,7 +30,7 @@ export default function RelatoriosPage() {
   }, [orders, period]);
 
   const filteredFinancial = useMemo(() => {
-    return filteredFinancial.filter((e) => {
+    return financialEntries.filter((e) => {
       const d = new Date(e.date);
       return d >= period.start && d <= period.end;
     });
