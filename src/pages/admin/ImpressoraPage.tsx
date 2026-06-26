@@ -14,7 +14,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import {
   Printer, Plus, Trash2, TestTube, CheckCircle2, Loader2, Info,
-  Utensils, Beer, Monitor, Usb, Settings, Power, HelpCircle,
+  Utensils, Beer, Monitor, Usb, Settings, Power, HelpCircle, XCircle,
 } from "lucide-react";
 
 type Role = "all" | "kitchen" | "bar";
@@ -59,6 +59,35 @@ export default function ImpressoraPage() {
   const [printWhen, setPrintWhen] = useState<string>(
     () => localStorage.getItem("printer_when") || "on_receive"
   );
+
+  // status do teste de impressão por impressora
+  type TestStatus = "idle" | "printing" | "success" | "error";
+  const [testStatus, setTestStatus] = useState<Record<string, TestStatus>>({});
+  const [testError, setTestError] = useState<Record<string, string>>({});
+
+  const handleTestPrint = async (p: any) => {
+    const id = p.id as string;
+    setTestStatus((s) => ({ ...s, [id]: "printing" }));
+    setTestError((s) => ({ ...s, [id]: "" }));
+    try {
+      const isSystem = p.type === "system" || p.device_name === "Driver do Sistema";
+      if (isSystem) {
+        try { await printer.connectSystemDriver?.(); } catch {}
+      } else if (!printer.isConnected) {
+        await printer.connect();
+      }
+      await printer.printTest();
+      setTestStatus((s) => ({ ...s, [id]: "success" }));
+      toast({ title: "Teste enviado!", description: `Comanda de teste enviada para ${p.name}.` });
+      setTimeout(() => setTestStatus((s) => ({ ...s, [id]: "idle" })), 3000);
+    } catch (err: any) {
+      const msg = err?.message ?? "Falha ao imprimir o teste.";
+      setTestStatus((s) => ({ ...s, [id]: "error" }));
+      setTestError((s) => ({ ...s, [id]: msg }));
+      toast({ title: "Erro no teste", description: msg, variant: "destructive" });
+      setTimeout(() => setTestStatus((s) => ({ ...s, [id]: "idle" })), 5000);
+    }
+  };
 
   useEffect(() => {
     localStorage.setItem("printer_when", printWhen);
@@ -229,14 +258,11 @@ export default function ImpressoraPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="gap-1.5"
-                        onClick={() => printer.printTest()}
-                      >
-                        <TestTube className="h-3.5 w-3.5" /> Testar
-                      </Button>
+                      <TestButton
+                        status={testStatus[p.id] ?? "idle"}
+                        error={testError[p.id]}
+                        onClick={() => handleTestPrint(p)}
+                      />
                       <Button
                         variant="ghost"
                         size="icon"
