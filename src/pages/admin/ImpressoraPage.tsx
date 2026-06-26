@@ -60,6 +60,68 @@ export default function ImpressoraPage() {
     () => localStorage.getItem("printer_when") || "on_receive"
   );
 
+  // Web Serial — dispositivos USB autorizados
+  const webSerialSupported =
+    typeof navigator !== "undefined" && "serial" in navigator;
+  const [serialPorts, setSerialPorts] = useState<any[]>([]);
+  const [scanning, setScanning] = useState(false);
+
+  const formatPort = (port: any, idx: number) => {
+    const info = port.getInfo?.() ?? {};
+    const vid = info.usbVendorId ? `VID 0x${info.usbVendorId.toString(16).padStart(4, "0")}` : null;
+    const pid = info.usbProductId ? `PID 0x${info.usbProductId.toString(16).padStart(4, "0")}` : null;
+    const tag = [vid, pid].filter(Boolean).join(" · ");
+    return tag || `Dispositivo serial #${idx + 1}`;
+  };
+
+  const refreshSerialPorts = async () => {
+    if (!webSerialSupported) return;
+    setScanning(true);
+    try {
+      const ports = await (navigator as any).serial.getPorts();
+      setSerialPorts(ports);
+    } catch {
+      setSerialPorts([]);
+    } finally {
+      setScanning(false);
+    }
+  };
+
+  const requestSerialPermission = async () => {
+    if (!webSerialSupported) {
+      toast({
+        title: "Navegador não suportado",
+        description: "Use Chrome ou Edge para conectar via USB direto.",
+        variant: "destructive",
+      });
+      return;
+    }
+    try {
+      await (navigator as any).serial.requestPort();
+      await refreshSerialPorts();
+      toast({ title: "Dispositivo autorizado!", description: "Impressora pronta para conectar." });
+    } catch {
+      // user cancelou
+    }
+  };
+
+  // Atualiza lista ao abrir o diálogo ou trocar para USB
+  useEffect(() => {
+    if (!addOpen || draft.conn !== "usb") return;
+    refreshSerialPorts();
+    if (!webSerialSupported) return;
+    const nav: any = navigator;
+    const onConnect = () => refreshSerialPorts();
+    const onDisconnect = () => refreshSerialPorts();
+    nav.serial.addEventListener?.("connect", onConnect);
+    nav.serial.addEventListener?.("disconnect", onDisconnect);
+    return () => {
+      nav.serial.removeEventListener?.("connect", onConnect);
+      nav.serial.removeEventListener?.("disconnect", onDisconnect);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [addOpen, draft.conn]);
+
   // status do teste de impressão por impressora
   type TestStatus = "idle" | "printing" | "success" | "error";
   const [testStatus, setTestStatus] = useState<Record<string, TestStatus>>({});
@@ -344,6 +406,67 @@ export default function ImpressoraPage() {
                 </label>
               </RadioGroup>
             </div>
+
+            {/* Lista de dispositivos USB (Web Serial) */}
+            {draft.conn === "usb" && (
+              <div className="space-y-2 rounded-lg border bg-muted/30 p-3">
+                <div className="flex items-center justify-between">
+                  <Label className="text-sm font-medium flex items-center gap-1.5">
+                    <Usb className="h-3.5 w-3.5" /> Dispositivos detectados
+                  </Label>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 text-xs gap-1"
+                    onClick={refreshSerialPorts}
+                    disabled={scanning || !webSerialSupported}
+                  >
+                    {scanning ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
+                    Atualizar
+                  </Button>
+                </div>
+
+                {!webSerialSupported ? (
+                  <p className="text-[11px] text-destructive">
+                    Seu navegador não suporta Web Serial. Use Chrome ou Edge no desktop.
+                  </p>
+                ) : serialPorts.length === 0 ? (
+                  <p className="text-[11px] text-muted-foreground">
+                    Nenhum dispositivo autorizado ainda. Clique em "Procurar impressora" e selecione
+                    sua térmica no diálogo do Chrome.
+                  </p>
+                ) : (
+                  <ul className="space-y-1">
+                    {serialPorts.map((port, idx) => (
+                      <li
+                        key={idx}
+                        className="flex items-center justify-between rounded-md border bg-background px-2.5 py-1.5"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                          <span className="text-xs font-medium truncate">
+                            {formatPort(port, idx)}
+                          </span>
+                        </div>
+                        <span className="text-[10px] text-muted-foreground">Autorizado</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="w-full gap-1.5"
+                  onClick={requestSerialPermission}
+                  disabled={!webSerialSupported}
+                >
+                  <Plus className="h-3.5 w-3.5" /> Procurar impressora
+                </Button>
+              </div>
+            )}
 
             {/* Nome */}
             <div className="space-y-1.5">
