@@ -502,10 +502,10 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
             <div className="my-3 h-px bg-slate-800" />
             <a
               href="/superadmin"
-              className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 transition-all hover:bg-white/5 hover:text-white"
+              className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 transition-all hover:bg-white/5 hover:text-white group-data-[collapsible=icon]:h-10 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
             >
               <Shield className="h-4 w-4 text-amber-400" />
-              <span>Super Admin</span>
+              <span className="group-data-[collapsible=icon]:hidden">Super Admin</span>
             </a>
           </>
         )}
