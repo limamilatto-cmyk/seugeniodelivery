@@ -486,25 +486,21 @@ export default function ImpressoraPage() {
                   </SelectContent>
                 </Select>
               ) : (
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2 rounded-md border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
-                    <Info className="h-3.5 w-3.5 shrink-0" />
-                    No navegador, conecte via USB. Para listar impressoras do Windows, use o app Desktop.
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="w-full gap-2"
-                    onClick={async () => {
-                      await printer.connect();
-                      setAddingPrinter(false);
-                    }}
-                    disabled={printer.connecting}
-                  >
-                    {printer.connecting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
-                    Conectar Impressora USB
-                  </Button>
-                </div>
+                <>
+                  <Select value={selectedDevice} onValueChange={setSelectedDevice}>
+                    <SelectTrigger className="w-full ring-1 ring-primary/40">
+                      <SelectValue placeholder="Escolha a impressora" />
+                    </SelectTrigger>
+                    <SelectContent className="max-h-[260px]">
+                      <SelectItem value="__system__">Impressora instalada no PC (Diálogo do Sistema)</SelectItem>
+                      <SelectItem value="__usb__">Impressora Térmica USB (conexão direta)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-[11px] text-muted-foreground flex items-start gap-1.5 mt-1.5">
+                    <Info className="h-3 w-3 shrink-0 mt-0.5" />
+                    Use "Diálogo do Sistema" para imprimir em qualquer impressora térmica já instalada no Windows (Bematech, Elgin, Epson, etc.).
+                  </p>
+                </>
               )}
             </div>
 
