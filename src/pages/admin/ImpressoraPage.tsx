@@ -487,3 +487,40 @@ function TestButton({
     </Button>
   );
 }
+
+function ConnBadge({
+  isSystem, connecting, connected, testStatus,
+}: {
+  isSystem: boolean;
+  connecting: boolean;
+  connected: boolean;
+  testStatus: "idle" | "printing" | "success" | "error";
+}) {
+  if (testStatus === "printing")
+    return <Pill icon={<Loader2 className="h-3 w-3 animate-spin" />} text="Imprimindo…" tone="info" />;
+  if (testStatus === "success")
+    return <Pill icon={<CheckCircle2 className="h-3 w-3" />} text="Impresso" tone="success" />;
+  if (testStatus === "error")
+    return <Pill icon={<XCircle className="h-3 w-3" />} text="Falhou" tone="danger" />;
+  if (isSystem)
+    return <Pill icon={<Wifi className="h-3 w-3" />} text="Pronto" tone="success" />;
+  if (connecting)
+    return <Pill icon={<Loader2 className="h-3 w-3 animate-spin" />} text="Conectando…" tone="info" />;
+  if (connected)
+    return <Pill icon={<Wifi className="h-3 w-3" />} text="Conectado" tone="success" />;
+  return <Pill icon={<WifiOff className="h-3 w-3" />} text="Desconectado" tone="muted" />;
+}
+
+function Pill({ icon, text, tone }: { icon: React.ReactNode; text: string; tone: "success" | "info" | "danger" | "muted" }) {
+  const cls = {
+    success: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    info: "bg-sky-50 text-sky-700 border-sky-200",
+    danger: "bg-destructive/10 text-destructive border-destructive/30",
+    muted: "bg-muted text-muted-foreground border-border",
+  }[tone];
+  return (
+    <span className={`text-[10px] font-medium inline-flex items-center gap-1 px-1.5 py-0.5 rounded border ${cls}`}>
+      {icon} {text}
+    </span>
+  );
+}
