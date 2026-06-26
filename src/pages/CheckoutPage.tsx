@@ -630,6 +630,7 @@ export default function CheckoutPage() {
                           setZoneId(v);
                           const z = zones.find((zn) => zn.id === v);
                           if (z) setNeighborhood(z.name);
+                          setZoneError("");
                         }}
                       >
                         <SelectTrigger id="neighborhood">
@@ -657,6 +658,12 @@ export default function CheckoutPage() {
                         Taxa: <strong>R$ {Number(selectedZone.fee).toFixed(2)}</strong>
                         {selectedZone.min_order_for_free && subtotal >= selectedZone.min_order_for_free ? " (grátis - pedido mínimo atingido)" : ""}
                       </p>
+                    )}
+                    {zoneError && !selectedZone && (
+                      <p className="text-xs text-destructive">{zoneError}</p>
+                    )}
+                    {!selectedZone && !zoneError && zones.length > 0 && (
+                      <p className="text-xs text-muted-foreground">Selecione um bairro para calcular a taxa.</p>
                     )}
                   </div>
                 </CardContent>
