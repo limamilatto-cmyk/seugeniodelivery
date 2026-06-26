@@ -31,7 +31,11 @@ export function LandingFooter() {
           {/* Brand */}
           <div className="lg:col-span-1">
             <Link to="/" className="inline-block">
-              <img src={logoSeuGenio} alt="Seu Gênio Delivery" className="h-10 w-auto object-contain" />
+              <img
+                src={logoSeuGenio}
+                alt="Seu Gênio Delivery"
+                className="h-10 w-auto max-w-[160px] object-contain sm:h-12 sm:max-w-[200px]"
+              />
             </Link>
             <p className="mt-3 text-sm text-white/60">
               Solução completa para gestão de restaurantes, delivery e varejo.
