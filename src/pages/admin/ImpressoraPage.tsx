@@ -60,6 +60,68 @@ export default function ImpressoraPage() {
     () => localStorage.getItem("printer_when") || "on_receive"
   );
 
+  // Web Serial — dispositivos USB autorizados
+  const webSerialSupported =
+    typeof navigator !== "undefined" && "serial" in navigator;
+  const [serialPorts, setSerialPorts] = useState<any[]>([]);
+  const [scanning, setScanning] = useState(false);
+
+  const formatPort = (port: any, idx: number) => {
+    const info = port.getInfo?.() ?? {};
+    const vid = info.usbVendorId ? `VID 0x${info.usbVendorId.toString(16).padStart(4, "0")}` : null;
+    const pid = info.usbProductId ? `PID 0x${info.usbProductId.toString(16).padStart(4, "0")}` : null;
+    const tag = [vid, pid].filter(Boolean).join(" · ");
+    return tag || `Dispositivo serial #${idx + 1}`;
+  };
+
+  const refreshSerialPorts = async () => {
+    if (!webSerialSupported) return;
+    setScanning(true);
+    try {
+      const ports = await (navigator as any).serial.getPorts();
+      setSerialPorts(ports);
+    } catch {
+      setSerialPorts([]);
+    } finally {
+      setScanning(false);
+    }
+  };
+
+  const requestSerialPermission = async () => {
+    if (!webSerialSupported) {
+      toast({
+        title: "Navegador não suportado",
+        description: "Use Chrome ou Edge para conectar via USB direto.",
+        variant: "destructive",
+      });
+      return;
+    }
+    try {
+      await (navigator as any).serial.requestPort();
+      await refreshSerialPorts();
+      toast({ title: "Dispositivo autorizado!", description: "Impressora pronta para conectar." });
+    } catch {
+      // user cancelou
+    }
+  };
+
+  // Atualiza lista ao abrir o diálogo ou trocar para USB
+  useEffect(() => {
+    if (!addOpen || draft.conn !== "usb") return;
+    refreshSerialPorts();
+    if (!webSerialSupported) return;
+    const nav: any = navigator;
+    const onConnect = () => refreshSerialPorts();
+    const onDisconnect = () => refreshSerialPorts();
+    nav.serial.addEventListener?.("connect", onConnect);
+    nav.serial.addEventListener?.("disconnect", onDisconnect);
+    return () => {
+      nav.serial.removeEventListener?.("connect", onConnect);
+      nav.serial.removeEventListener?.("disconnect", onDisconnect);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [addOpen, draft.conn]);
+
   // status do teste de impressão por impressora
   type TestStatus = "idle" | "printing" | "success" | "error";
   const [testStatus, setTestStatus] = useState<Record<string, TestStatus>>({});
