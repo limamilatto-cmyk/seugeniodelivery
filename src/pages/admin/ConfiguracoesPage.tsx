@@ -1475,6 +1475,15 @@ export default function ConfiguracoesPage() {
          </TabsContent>
  
        </Tabs>
+
+      <ImageCropDialog
+        file={cropFile}
+        aspect={cropTarget === "banner" ? 16 / 9 : 1}
+        cropShape={cropTarget === "logo" ? "round" : "rect"}
+        title={cropTarget === "banner" ? "Ajustar foto de capa" : "Ajustar logo"}
+        onCancel={() => { setCropFile(null); setCropTarget(null); }}
+        onConfirm={(blob) => uploadCroppedImage(blob, cropTarget!)}
+      />
     </div>
   );
 }
