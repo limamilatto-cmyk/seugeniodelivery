@@ -104,6 +104,14 @@ export default function CheckoutPage() {
 
   const selectedZone = useMemo(() => zones.find((z) => z.id === zoneId) || null, [zones, zoneId]);
 
+  // Se a zona selecionada deixar de existir (recarregamento/desativação), limpa seleção
+  useEffect(() => {
+    if (zoneId && zones.length > 0 && !zones.some((z) => z.id === zoneId)) {
+      setZoneId("");
+      setNeighborhood("");
+    }
+  }, [zones, zoneId]);
+
   // Payment
   const [selectedPayment, setSelectedPayment] = useState("pix");
   const [changeFor, setChangeFor] = useState("");
@@ -114,23 +122,33 @@ export default function CheckoutPage() {
   const [couponError, setCouponError] = useState("");
   const [validatingCoupon, setValidatingCoupon] = useState(false);
 
-  const subtotal = cartFromState.reduce((s, i) => s + (i.price + (i.addonsTotal || 0)) * i.qty, 0);
-  const deliveryFee = (() => {
+  const subtotal = useMemo(
+    () => cartFromState.reduce((s, i) => s + (i.price + (i.addonsTotal || 0)) * i.qty, 0),
+    [cartFromState]
+  );
+
+  const deliveryFee = useMemo(() => {
     if (isTableOrder || deliveryType === "pickup") return 0;
     if (!selectedZone) return 0;
-    if (selectedZone.min_order_for_free && subtotal >= selectedZone.min_order_for_free) return 0;
-    return Number(selectedZone.fee) || 0;
-  })();
+    const fee = Number(selectedZone.fee);
+    if (!Number.isFinite(fee) || fee < 0) return 0;
+    const minFree = Number(selectedZone.min_order_for_free);
+    if (Number.isFinite(minFree) && minFree > 0 && subtotal >= minFree) return 0;
+    return Math.round(fee * 100) / 100;
+  }, [isTableOrder, deliveryType, selectedZone, subtotal]);
 
-  const couponDiscount = (() => {
+  const couponDiscount = useMemo(() => {
     if (!appliedCoupon) return 0;
     if (appliedCoupon.type === "percentual") return Math.round(subtotal * (appliedCoupon.value / 100) * 100) / 100;
     if (appliedCoupon.type === "valor_fixo") return Math.min(appliedCoupon.value, subtotal);
     if (appliedCoupon.type === "frete_gratis") return deliveryFee;
     return 0;
-  })();
+  }, [appliedCoupon, subtotal, deliveryFee]);
 
-  const total = Math.max(0, subtotal + deliveryFee - couponDiscount);
+  const total = useMemo(
+    () => Math.max(0, subtotal + deliveryFee - couponDiscount),
+    [subtotal, deliveryFee, couponDiscount]
+  );
 
   const applyCoupon = () => {
     const code = couponCode.trim().toUpperCase();
