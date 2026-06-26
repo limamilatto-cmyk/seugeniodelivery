@@ -224,37 +224,6 @@ export function LandingFeatures() {
           </div>
         </div>
 
-        {/* --- Highlights Grid (Services) --- */}
-        <div className="space-y-16">
-          <div className="mx-auto max-w-3xl text-center">
-            <h2 className="font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-              Tudo o que seu negócio precisa <br />
-              <span className="text-muted-foreground">em um único ecossistema</span>
-            </h2>
-          </div>
-
-          <div className="grid gap-8 sm:grid-cols-2">
-            {highlights.map((h, i) => (
-              <motion.div
-                key={h.title}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.1 }}
-                className="group relative rounded-[2.5rem] bg-white p-8 ring-1 ring-black/5 transition-all hover:shadow-premium"
-              >
-                <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-secondary transition-all group-hover:scale-110 group-hover:bg-primary group-hover:text-white">
-                  <h.icon className="h-7 w-7 transition-colors" />
-                </div>
-                <h3 className="font-display text-xl font-bold text-foreground">{h.title}</h3>
-                <p className="mt-3 text-base leading-relaxed text-muted-foreground">{h.desc}</p>
-                <div className="mt-6 flex items-center gap-2 font-bold text-primary opacity-0 transition-all group-hover:opacity-100">
-                  Saiba mais <ArrowRight className="h-4 w-4" />
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
       </div>
     </section>
   );
