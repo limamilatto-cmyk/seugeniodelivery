@@ -427,11 +427,8 @@ export default function ConfiguracoesPage() {
             <TabsTrigger value="horarios" className="rounded-md data-[state=active]:bg-primary data-[state=active]:text-primary-foreground px-3 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold transition-all shrink-0">Horários</TabsTrigger>
             <TabsTrigger value="geral" className="rounded-md data-[state=active]:bg-primary data-[state=active]:text-primary-foreground px-3 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold transition-all shrink-0">Informações</TabsTrigger>
             <TabsTrigger value="pedidos" className="rounded-md data-[state=active]:bg-primary data-[state=active]:text-primary-foreground px-3 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold transition-all shrink-0">Pedidos</TabsTrigger>
-            <TabsTrigger value="agendamentos" className="rounded-md data-[state=active]:bg-primary data-[state=active]:text-primary-foreground px-3 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold transition-all shrink-0">Agenda</TabsTrigger>
             <TabsTrigger value="tema" className="rounded-md data-[state=active]:bg-primary data-[state=active]:text-primary-foreground px-3 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold transition-all shrink-0">Personalizar</TabsTrigger>
             <TabsTrigger value="notificacoes" className="rounded-md data-[state=active]:bg-primary data-[state=active]:text-primary-foreground px-3 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold transition-all shrink-0">Alertas</TabsTrigger>
-            <TabsTrigger value="impressao" className="rounded-md data-[state=active]:bg-primary data-[state=active]:text-primary-foreground px-3 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold transition-all shrink-0">Impressão</TabsTrigger>
-            <TabsTrigger value="painel" className="rounded-md data-[state=active]:bg-primary data-[state=active]:text-primary-foreground px-3 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold transition-all shrink-0">Painel</TabsTrigger>
           </TabsList>
         </div>
 
