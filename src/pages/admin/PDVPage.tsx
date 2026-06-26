@@ -512,6 +512,12 @@ export default function PDVPage() {
 
   finalizeSaleRef.current = finalizeSale;
 
+  useEffect(() => {
+    if (cart.length > 0 && step === 1) setStep(2);
+    if (cart.length === 0 && step !== 1) setStep(1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cart.length]);
+
   return (
     <div className="flex flex-col h-[calc(100vh-110px)] -m-6 bg-muted/30">
       <div className="flex items-center justify-between px-6 py-3 bg-card border-b shrink-0">
