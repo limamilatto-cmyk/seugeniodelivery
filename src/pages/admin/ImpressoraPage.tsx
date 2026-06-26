@@ -1,0 +1,416 @@
+import { useOutletContext } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useThermalPrinter } from "@/hooks/useThermalPrinter";
+import { useToast } from "@/hooks/use-toast";
+import type { CurrentStore } from "@/hooks/useCurrentStore";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import {
+  Printer, Plus, Trash2, TestTube, CheckCircle2, Loader2, Info,
+  Utensils, Beer, Monitor, Usb, Settings, Power, HelpCircle,
+} from "lucide-react";
+
+type Role = "all" | "kitchen" | "bar";
+type ConnType = "system" | "usb";
+
+interface NewPrinter {
+  name: string;
+  conn: ConnType;
+  role: Role;
+  paperWidth: "58" | "80";
+  copies: number;
+  kitchenStub: boolean;
+  motoboyStub: boolean;
+  defaultNfce: boolean;
+}
+
+const DEFAULT_NEW: NewPrinter = {
+  name: "",
+  conn: "system",
+  role: "all",
+  paperWidth: "80",
+  copies: 1,
+  kitchenStub: false,
+  motoboyStub: false,
+  defaultNfce: false,
+};
+
+const ROLE_META: Record<Role, { label: string; icon: typeof Printer }> = {
+  all: { label: "Geral", icon: Printer },
+  kitchen: { label: "Cozinha", icon: Utensils },
+  bar: { label: "Bar / Bebidas", icon: Beer },
+};
+
+export default function ImpressoraPage() {
+  const { store } = useOutletContext<{ store: CurrentStore; refetch: () => Promise<void> }>();
+  const { toast } = useToast();
+  const printer = useThermalPrinter();
+
+  const [addOpen, setAddOpen] = useState(false);
+  const [draft, setDraft] = useState<NewPrinter>(DEFAULT_NEW);
+  const [saving, setSaving] = useState(false);
+  const [printWhen, setPrintWhen] = useState<string>(
+    () => localStorage.getItem("printer_when") || "on_receive"
+  );
+
+  useEffect(() => {
+    localStorage.setItem("printer_when", printWhen);
+  }, [printWhen]);
+
+  const resetDraft = () => setDraft(DEFAULT_NEW);
+
+  const handleSave = async () => {
+    if (!store?.id) return;
+    setSaving(true);
+    try {
+      // Conecta conforme tipo escolhido
+      if (draft.conn === "system") {
+        try { await printer.connectSystemDriver(); } catch {}
+      } else {
+        try { await printer.connect(); } catch {}
+      }
+
+      const finalName =
+        draft.name.trim() ||
+        (draft.conn === "system" ? "Impressora do Sistema" : "Impressora USB");
+
+      const { error } = await supabase.from("store_printers").insert({
+        store_id: store.id,
+        name: finalName,
+        device_name: draft.conn === "system" ? "Driver do Sistema" : "USB",
+        role: draft.role,
+        paper_width: draft.paperWidth,
+        type: draft.conn,
+      });
+      if (error) throw error;
+
+      if (!printer.autoPrint) {
+        try { await printer.toggleAutoPrint(true); } catch {}
+      }
+
+      toast({ title: "Impressora adicionada!", description: "Impressão automática ativada." });
+      setAddOpen(false);
+      resetDraft();
+    } catch (err: any) {
+      toast({
+        title: "Erro ao adicionar",
+        description: err?.message ?? "Tente novamente.",
+        variant: "destructive",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    const { error } = await supabase.from("store_printers").delete().eq("id", id);
+    if (error) {
+      toast({ title: "Erro ao remover", description: error.message, variant: "destructive" });
+      return;
+    }
+    toast({ title: "Impressora removida" });
+  };
+
+  const printers = printer.printers ?? [];
+
+  return (
+    <div className="container mx-auto p-4 lg:p-8 max-w-5xl space-y-6 animate-in fade-in duration-500">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+        <div className="space-y-1">
+          <h2 className="text-2xl font-display font-bold flex items-center gap-2">
+            <Printer className="h-6 w-6 text-primary" /> Impressoras
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Conecte impressoras térmicas para imprimir comandas automaticamente quando um pedido chegar.
+          </p>
+        </div>
+        <Button onClick={() => { resetDraft(); setAddOpen(true); }} className="gap-2 shadow-sm">
+          <Plus className="h-4 w-4" /> Adicionar impressora
+        </Button>
+      </div>
+
+      {/* Status geral */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base font-display flex items-center gap-2">
+            <Power className="h-4 w-4 text-primary" /> Comportamento da impressão
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-2">
+          <div className="flex items-center justify-between rounded-xl border p-4 bg-muted/20">
+            <div className="space-y-0.5">
+              <Label className="text-sm font-medium">Impressão automática</Label>
+              <p className="text-xs text-muted-foreground">
+                Imprimir comanda assim que o pedido chegar
+              </p>
+            </div>
+            <Switch
+              checked={printer.autoPrint}
+              onCheckedChange={(v) => printer.toggleAutoPrint(v)}
+            />
+          </div>
+          <div className="space-y-1.5 rounded-xl border p-4 bg-muted/20">
+            <Label className="text-sm font-medium">Quando imprimir</Label>
+            <Select value={printWhen} onValueChange={setPrintWhen}>
+              <SelectTrigger className="h-9 bg-background">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="on_receive">Ao receber o pedido</SelectItem>
+                <SelectItem value="on_accept">Ao aceitar o pedido</SelectItem>
+                <SelectItem value="manual">Somente manualmente</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Lista de impressoras */}
+      <Card>
+        <CardHeader className="pb-3">
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-base font-display">Suas impressoras</CardTitle>
+            <span className="text-xs text-muted-foreground">{printers.length} cadastrada(s)</span>
+          </div>
+        </CardHeader>
+        <CardContent className="p-0">
+          {printers.length === 0 ? (
+            <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
+              <div className="h-14 w-14 rounded-full bg-primary/10 flex items-center justify-center mb-3">
+                <Printer className="h-7 w-7 text-primary" />
+              </div>
+              <p className="text-sm font-semibold">Nenhuma impressora cadastrada</p>
+              <p className="text-xs text-muted-foreground max-w-sm mt-1">
+                Adicione uma impressora térmica para imprimir comandas automaticamente.
+              </p>
+              <Button
+                size="sm"
+                className="mt-4 gap-2"
+                onClick={() => { resetDraft(); setAddOpen(true); }}
+              >
+                <Plus className="h-4 w-4" /> Adicionar agora
+              </Button>
+            </div>
+          ) : (
+            <div className="divide-y">
+              {printers.map((p: any) => {
+                const role = (p.role as Role) ?? "all";
+                const meta = ROLE_META[role] ?? ROLE_META.all;
+                const Icon = meta.icon;
+                const isSystem = p.type === "system" || p.device_name === "Driver do Sistema";
+                return (
+                  <div key={p.id} className="flex items-center justify-between gap-3 p-4">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="h-11 w-11 shrink-0 rounded-xl bg-primary/10 flex items-center justify-center">
+                        <Icon className="h-5 w-5 text-primary" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold truncate">{p.name}</p>
+                        <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                          <span className="text-[10px] font-medium uppercase tracking-wide bg-muted px-1.5 py-0.5 rounded">
+                            {meta.label}
+                          </span>
+                          <span className="text-[10px] text-muted-foreground">
+                            {p.paper_width || 80}mm
+                          </span>
+                          <span className="text-[10px] text-muted-foreground inline-flex items-center gap-1">
+                            {isSystem ? <Monitor className="h-3 w-3" /> : <Usb className="h-3 w-3" />}
+                            {isSystem ? "Sistema (Windows)" : "USB direto"}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="gap-1.5"
+                        onClick={() => printer.printTest()}
+                      >
+                        <TestTube className="h-3.5 w-3.5" /> Testar
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="text-destructive hover:bg-destructive/10"
+                        onClick={() => handleDelete(p.id)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Ajuda */}
+      <Card className="border-amber-100 bg-amber-50/50">
+        <CardContent className="flex gap-3 p-4">
+          <HelpCircle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
+          <div className="text-xs text-amber-900 space-y-1">
+            <p className="font-bold">Como conectar sua térmica</p>
+            <p>
+              <b>Sistema (Windows):</b> use se a impressora já está instalada no PC (Bematech,
+              Elgin, Epson, etc.) — abre o diálogo de impressão do Windows.
+            </p>
+            <p>
+              <b>USB direto:</b> conecta direto no navegador via Web Serial. Funciona apenas em
+              Chrome ou Edge.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Dialog Adicionar */}
+      <Dialog open={addOpen} onOpenChange={(v) => { setAddOpen(v); if (!v) resetDraft(); }}>
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-display">Adicionar impressora</DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-5 py-2">
+            {/* Tipo de conexão */}
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Tipo de conexão</Label>
+              <RadioGroup
+                value={draft.conn}
+                onValueChange={(v: ConnType) => setDraft({ ...draft, conn: v })}
+                className="grid grid-cols-1 gap-2"
+              >
+                <label className={`flex items-start gap-3 rounded-lg border-2 p-3 cursor-pointer transition-colors ${draft.conn === "system" ? "border-primary bg-primary/5" : "border-border hover:bg-muted/40"}`}>
+                  <RadioGroupItem value="system" className="mt-0.5" />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 text-sm font-semibold">
+                      <Monitor className="h-4 w-4" /> Impressora instalada no PC
+                    </div>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">
+                      Usa o diálogo do Windows. Funciona com qualquer impressora térmica instalada.
+                    </p>
+                  </div>
+                </label>
+                <label className={`flex items-start gap-3 rounded-lg border-2 p-3 cursor-pointer transition-colors ${draft.conn === "usb" ? "border-primary bg-primary/5" : "border-border hover:bg-muted/40"}`}>
+                  <RadioGroupItem value="usb" className="mt-0.5" />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 text-sm font-semibold">
+                      <Usb className="h-4 w-4" /> USB direto (Web Serial)
+                    </div>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">
+                      Conecta direto na térmica sem driver. Requer Chrome ou Edge.
+                    </p>
+                  </div>
+                </label>
+              </RadioGroup>
+            </div>
+
+            {/* Nome */}
+            <div className="space-y-1.5">
+              <Label className="text-sm font-medium">Nome (opcional)</Label>
+              <Input
+                placeholder="Ex: Impressora da Cozinha"
+                value={draft.name}
+                onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+              />
+            </div>
+
+            {/* Setor + Largura */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-sm font-medium">Setor</Label>
+                <Select
+                  value={draft.role}
+                  onValueChange={(v: Role) => setDraft({ ...draft, role: v })}
+                >
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Geral (Tudo)</SelectItem>
+                    <SelectItem value="kitchen">Cozinha</SelectItem>
+                    <SelectItem value="bar">Bar / Bebidas</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-sm font-medium">Largura</Label>
+                <Select
+                  value={draft.paperWidth}
+                  onValueChange={(v: "58" | "80") => setDraft({ ...draft, paperWidth: v })}
+                >
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="58">58mm</SelectItem>
+                    <SelectItem value="80">80mm</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* Opções */}
+            <div className="space-y-2">
+              <Label className="text-sm font-medium flex items-center gap-1.5">
+                <Settings className="h-3.5 w-3.5" /> Opções de impressão
+              </Label>
+              <div className="rounded-lg border divide-y">
+                <ToggleRow
+                  label="Imprimir duas cópias da comanda"
+                  checked={draft.copies === 2}
+                  onChange={(v) => setDraft({ ...draft, copies: v ? 2 : 1 })}
+                />
+                <ToggleRow
+                  label="Canhoto da cozinha"
+                  checked={draft.kitchenStub}
+                  onChange={(v) => setDraft({ ...draft, kitchenStub: v })}
+                />
+                <ToggleRow
+                  label="Canhoto do motoboy"
+                  checked={draft.motoboyStub}
+                  onChange={(v) => setDraft({ ...draft, motoboyStub: v })}
+                />
+                <ToggleRow
+                  label="Impressora padrão para NFC-e"
+                  checked={draft.defaultNfce}
+                  onChange={(v) => setDraft({ ...draft, defaultNfce: v })}
+                />
+              </div>
+            </div>
+
+            <div className="flex items-start gap-2 rounded-md bg-muted/40 p-2.5 text-[11px] text-muted-foreground">
+              <Info className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+              Ao adicionar, a impressão automática será ativada para que as comandas saiam sozinhas.
+            </div>
+          </div>
+
+          <DialogFooter className="gap-2 sm:gap-2">
+            <Button variant="outline" onClick={() => setAddOpen(false)} disabled={saving}>
+              Cancelar
+            </Button>
+            <Button onClick={handleSave} disabled={saving} className="gap-2">
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+              Conectar e adicionar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+function ToggleRow({
+  label, checked, onChange,
+}: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <div className="flex items-center justify-between gap-3 px-3 py-2.5">
+      <Label className="text-sm font-normal">{label}</Label>
+      <Switch checked={checked} onCheckedChange={onChange} />
+    </div>
+  );
+}
