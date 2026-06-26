@@ -4,8 +4,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from "recharts";
-import { Download, FileText, TrendingUp, ShoppingBag, Clock, Truck } from "lucide-react";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
+import { Download, TrendingUp, ShoppingBag, Clock, Truck } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const CHART_COLORS = ["hsl(12, 80%, 50%)", "hsl(25, 95%, 55%)", "hsl(38, 92%, 50%)", "hsl(142, 70%, 45%)", "hsl(210, 80%, 55%)", "hsl(0, 84%, 60%)"];
@@ -67,6 +67,25 @@ export default function RelatoriosPage() {
   const avgTicket = filteredOrders.length > 0 ? totalRevenue / filteredOrders.length : 0;
   const deliveryOrders = filteredOrders.filter((o) => o.address).length;
 
+  const deliveryStats = useMemo(() => {
+    const delivs = filteredOrders.filter((o) => o.address);
+    const byMotoboy: Record<string, { name: string; qty: number; fees: number }> = {};
+    let totalFees = 0;
+    delivs.forEach((o) => {
+      totalFees += o.deliveryFee || 0;
+      const name = o.motoboy || "Não atribuído";
+      if (!byMotoboy[name]) byMotoboy[name] = { name, qty: 0, fees: 0 };
+      byMotoboy[name].qty += 1;
+      byMotoboy[name].fees += o.deliveryFee || 0;
+    });
+    return {
+      total: delivs.length,
+      totalFees,
+      avgFee: delivs.length ? totalFees / delivs.length : 0,
+      byMotoboy: Object.values(byMotoboy).sort((a, b) => b.qty - a.qty),
+    };
+  }, [filteredOrders]);
+
   const exportCSV = (data: Record<string, unknown>[], filename: string) => {
     if (!data.length) { toast({ title: "Sem dados para exportar", variant: "destructive" }); return; }
     const headers = Object.keys(data[0]);
@@ -98,6 +117,17 @@ export default function RelatoriosPage() {
       Valor: e.amount.toFixed(2), Data: new Date(e.date).toLocaleDateString("pt-BR"), Pago: e.paid ? "Sim" : "Não",
     }));
     exportCSV(data, "relatorio-financeiro");
+  };
+
+  const exportDeliveriesCSV = () => {
+    exportCSV(
+      deliveryStats.byMotoboy.map((m) => ({
+        Motoboy: m.name,
+        Entregas: m.qty,
+        Total_Taxas: m.fees.toFixed(2),
+      })),
+      "relatorio-entregas"
+    );
   };
 
   return (
@@ -139,6 +169,7 @@ export default function RelatoriosPage() {
         <TabsList>
           <TabsTrigger value="vendas">Vendas</TabsTrigger>
           <TabsTrigger value="produtos">Produtos</TabsTrigger>
+          <TabsTrigger value="entregas">Entregas</TabsTrigger>
           <TabsTrigger value="financeiro">Financeiro</TabsTrigger>
         </TabsList>
 
