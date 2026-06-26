@@ -73,7 +73,7 @@ export default function ImpressoraPage() {
       const isSystem = p.type === "system" || p.device_name === "Driver do Sistema";
       if (isSystem) {
         try { await printer.connectSystemDriver?.(); } catch {}
-      } else if (!printer.isConnected) {
+      } else if (!printer.connected) {
         await printer.connect();
       }
       await printer.printTest();
@@ -438,5 +438,46 @@ function ToggleRow({
       <Label className="text-sm font-normal">{label}</Label>
       <Switch checked={checked} onCheckedChange={onChange} />
     </div>
+  );
+}
+
+function TestButton({
+  status, error, onClick,
+}: {
+  status: "idle" | "printing" | "success" | "error";
+  error?: string;
+  onClick: () => void;
+}) {
+  if (status === "printing") {
+    return (
+      <Button variant="outline" size="sm" className="gap-1.5" disabled>
+        <Loader2 className="h-3.5 w-3.5 animate-spin" /> Enviando…
+      </Button>
+    );
+  }
+  if (status === "success") {
+    return (
+      <Button variant="outline" size="sm" className="gap-1.5 border-emerald-300 text-emerald-700 bg-emerald-50" onClick={onClick}>
+        <CheckCircle2 className="h-3.5 w-3.5" /> Impresso
+      </Button>
+    );
+  }
+  if (status === "error") {
+    return (
+      <Button
+        variant="outline"
+        size="sm"
+        className="gap-1.5 border-destructive/40 text-destructive bg-destructive/5"
+        onClick={onClick}
+        title={error}
+      >
+        <XCircle className="h-3.5 w-3.5" /> Falhou
+      </Button>
+    );
+  }
+  return (
+    <Button variant="outline" size="sm" className="gap-1.5" onClick={onClick}>
+      <TestTube className="h-3.5 w-3.5" /> Testar
+    </Button>
   );
 }
