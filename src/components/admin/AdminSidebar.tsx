@@ -362,17 +362,17 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
          collapsible={isMobile ? "offcanvas" : "icon"}
          className="border-r-0 bg-slate-900 transition-colors duration-300"
        >
-        <SidebarHeader className="bg-slate-900 px-4 py-4 group-data-[collapsible=icon]:px-2">
+        <SidebarHeader className="bg-slate-900 px-3 py-3 sm:px-4 sm:py-4 group-data-[collapsible=icon]:px-2">
         <div className="flex items-center justify-between gap-2 group-data-[collapsible=icon]:justify-center">
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
-                <NavLink to="/admin" className="flex flex-1 items-center justify-center px-2 group-data-[collapsible=icon]:hidden">
+                <NavLink to="/admin" className="flex flex-1 items-center justify-center px-1 sm:px-2 group-data-[collapsible=icon]:hidden">
                   {!logoError ? (
                     <img 
                       src={logoSeuGenioFull} 
                       alt="Seu Gênio" 
-                      className="h-9 w-auto object-contain" 
+                      className="h-10 w-auto max-w-[180px] object-contain sm:h-12 sm:max-w-[200px] lg:h-14 lg:max-w-[220px]" 
                       onError={() => setLogoError(true)}
                     />
                   ) : (
