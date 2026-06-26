@@ -121,6 +121,25 @@ export default function PDVPage() {
   const [selectedLunch, setSelectedLunch] = useState<PDVProduct | null>(null);
   const [halfHalf, setHalfHalf] = useState<HalfHalfState | null>(null);
   const [step, setStep] = useState<1 | 2 | 3>(1);
+  type PDVHistoryEntry = { id: string; customer: string; total: number; payment: PaymentMethod; origin: OrderOrigin; itemsCount: number; time: string; items: { name: string; qty: number; price: number }[] };
+  const todayKey = new Date().toISOString().slice(0, 10);
+  const historyKey = store ? `pdv_history_${store.id}_${todayKey}` : "";
+  const [history, setHistory] = useState<PDVHistoryEntry[]>([]);
+
+  useEffect(() => {
+    if (!store || !historyKey) return;
+    try {
+      Object.keys(localStorage).forEach((k) => {
+        if (k.startsWith(`pdv_history_${store.id}_`) && k !== historyKey) {
+          localStorage.removeItem(k);
+        }
+      });
+      const raw = localStorage.getItem(historyKey);
+      setHistory(raw ? JSON.parse(raw) : []);
+    } catch {
+      setHistory([]);
+    }
+  }, [historyKey, store]);
 
   const { setOpen: setSidebarOpen } = useSidebar();
   const sidebarWasOpen = useRef(true);
