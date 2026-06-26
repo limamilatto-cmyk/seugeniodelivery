@@ -14,6 +14,7 @@ import { useToast } from "@/hooks/use-toast";
  import { useThermalPrinter } from "@/hooks/useThermalPrinter";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
 import { Facebook, Instagram } from "lucide-react";
+import { ImageCropDialog } from "@/components/admin/ImageCropDialog";
 
 interface StoreForm {
   name: string;
