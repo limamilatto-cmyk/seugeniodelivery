@@ -257,9 +257,53 @@ export default function RelatoriosPage() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="financeiro" className="space-y-4 mt-4">
-
+        <TabsContent value="entregas" className="space-y-4 mt-4">
+          <div className="flex justify-end">
+            <Button variant="outline" size="sm" onClick={exportDeliveriesCSV}><Download className="mr-2 h-4 w-4" />Exportar CSV</Button>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Card>
+              <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">Total de Entregas</CardTitle></CardHeader>
+              <CardContent><div className="text-2xl font-bold font-display">{deliveryStats.total}</div></CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">Total Taxas</CardTitle></CardHeader>
+              <CardContent><div className="text-2xl font-bold font-display">R$ {deliveryStats.totalFees.toFixed(2)}</div></CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground">Taxa Média</CardTitle></CardHeader>
+              <CardContent><div className="text-2xl font-bold font-display">R$ {deliveryStats.avgFee.toFixed(2)}</div></CardContent>
+            </Card>
+          </div>
+          <Card>
+            <CardHeader><CardTitle className="font-display">Entregas por Motoboy</CardTitle></CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Motoboy</TableHead>
+                    <TableHead className="text-center">Entregas</TableHead>
+                    <TableHead className="text-right">Total Taxas</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {deliveryStats.byMotoboy.map((m) => (
+                    <TableRow key={m.name}>
+                      <TableCell className="font-medium">{m.name}</TableCell>
+                      <TableCell className="text-center">{m.qty}</TableCell>
+                      <TableCell className="text-right font-medium">R$ {m.fees.toFixed(2)}</TableCell>
+                    </TableRow>
+                  ))}
+                  {deliveryStats.byMotoboy.length === 0 && (
+                    <TableRow><TableCell colSpan={3} className="text-center py-8 text-muted-foreground">Sem entregas no período</TableCell></TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
         </TabsContent>
+
+        <TabsContent value="financeiro" className="space-y-4 mt-4">
           <div className="flex justify-end">
             <Button variant="outline" size="sm" onClick={exportFinancialCSV}><Download className="mr-2 h-4 w-4" />Exportar CSV</Button>
           </div>
