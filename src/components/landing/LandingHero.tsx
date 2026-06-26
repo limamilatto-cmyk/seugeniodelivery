@@ -54,16 +54,6 @@ export function LandingHero() {
             transition={{ duration: 0.8, ease: "easeOut" }}
             className="flex flex-col items-center text-center lg:items-start lg:text-left"
           >
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2 }}
-              className="mb-6 flex items-center gap-2 rounded-full bg-primary/5 px-4 py-1.5 ring-1 ring-inset ring-primary/10"
-            >
-              <span className="flex h-2 w-2 rounded-full bg-primary animate-pulse" />
-              <span className="text-xs font-bold uppercase tracking-wider text-primary">Sistema PDV Nº1 em Performance</span>
-            </motion.div>
-
             <h1 className="font-display text-5xl font-bold leading-[1.1] tracking-tight text-foreground sm:text-6xl lg:text-7xl">
               <span className="relative inline-block min-h-[1.1em]">
                 <span className="relative z-10 bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
