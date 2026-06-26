@@ -152,8 +152,8 @@ export function AdminLayout() {
             </div>
           </header>
 
-          <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-8 bg-slate-50 dark:bg-slate-950/20">
-            <div className="max-w-[1280px] mx-auto w-full">
+          <main className="flex-1 overflow-y-auto overflow-x-hidden bg-slate-50 dark:bg-slate-950/20">
+            <div className="mx-auto w-full max-w-[1280px] min-w-0 px-4 sm:px-6 lg:px-10 xl:px-12 py-4 sm:py-6 lg:py-8">
               <PageTransition>
                 <Outlet context={{ store, refetch }} />
               </PageTransition>
