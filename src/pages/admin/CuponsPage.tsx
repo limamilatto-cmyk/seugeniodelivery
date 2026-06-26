@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { usePhase4 } from "@/contexts/Phase4Context";
+import { useEffect, useState } from "react";
+import { useOutletContext } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,11 +11,40 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Plus, Trash2, Copy, Ticket } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import type { CouponType } from "@/types/delivery";
+import type { Coupon, CouponType } from "@/types/delivery";
 import { COUPON_TYPE_LABELS } from "@/types/delivery";
 
+type DBCoupon = {
+  id: string;
+  code: string;
+  type: CouponType;
+  value: number;
+  min_order: number | null;
+  max_uses: number;
+  used_count: number;
+  valid_from: string;
+  valid_until: string;
+  active: boolean;
+  description: string | null;
+};
+
+const toCoupon = (r: DBCoupon): Coupon => ({
+  id: r.id,
+  code: r.code,
+  type: r.type,
+  value: Number(r.value),
+  minOrder: r.min_order ?? undefined,
+  maxUses: r.max_uses,
+  usedCount: r.used_count,
+  validFrom: new Date(r.valid_from),
+  validUntil: new Date(r.valid_until),
+  active: r.active,
+  description: r.description ?? undefined,
+});
+
 export default function CuponsPage() {
-  const { coupons, addCoupon, removeCoupon, toggleCoupon } = usePhase4();
+  const { store } = useOutletContext<{ store: { id: string } }>();
+  const [coupons, setCoupons] = useState<Coupon[]>([]);
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({
@@ -28,25 +58,56 @@ export default function CuponsPage() {
     description: "",
   });
 
-  const handleAdd = () => {
+  const load = async () => {
+    if (!store?.id) return;
+    const { data, error } = await (supabase as any)
+      .from("store_coupons")
+      .select("*")
+      .eq("store_id", store.id)
+      .order("created_at", { ascending: false });
+    if (error) return;
+    setCoupons(((data || []) as DBCoupon[]).map(toCoupon));
+  };
+
+  useEffect(() => { load(); }, [store?.id]);
+
+  const handleAdd = async () => {
     if (!form.code || !form.validUntil) {
       toast({ title: "Preencha o código e a data de validade", variant: "destructive" });
       return;
     }
-    addCoupon({
+    const { error } = await (supabase as any).from("store_coupons").insert({
+      store_id: store.id,
       code: form.code.toUpperCase(),
       type: form.type,
       value: form.value,
-      minOrder: form.minOrder || undefined,
-      maxUses: form.maxUses,
-      validFrom: new Date(form.validFrom),
-      validUntil: new Date(form.validUntil),
+      min_order: form.minOrder || null,
+      max_uses: form.maxUses,
+      valid_from: new Date(form.validFrom).toISOString(),
+      valid_until: new Date(form.validUntil).toISOString(),
       active: true,
-      description: form.description,
+      description: form.description || null,
     });
+    if (error) {
+      toast({ title: "Erro ao criar cupom", description: error.message, variant: "destructive" });
+      return;
+    }
     setForm({ code: "", type: "percentual", value: 0, minOrder: 0, maxUses: 50, validFrom: new Date().toISOString().split("T")[0], validUntil: "", description: "" });
     setOpen(false);
     toast({ title: "Cupom criado com sucesso!" });
+    load();
+  };
+
+  const removeCoupon = async (id: string) => {
+    await (supabase as any).from("store_coupons").delete().eq("id", id);
+    load();
+  };
+
+  const toggleCoupon = async (id: string) => {
+    const c = coupons.find((x) => x.id === id);
+    if (!c) return;
+    await (supabase as any).from("store_coupons").update({ active: !c.active }).eq("id", id);
+    load();
   };
 
   const copyCode = (code: string) => {
