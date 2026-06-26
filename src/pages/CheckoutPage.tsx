@@ -104,13 +104,18 @@ export default function CheckoutPage() {
 
   const selectedZone = useMemo(() => zones.find((z) => z.id === zoneId) || null, [zones, zoneId]);
 
-  // Se a zona selecionada deixar de existir (recarregamento/desativação), limpa seleção
+  const [zoneError, setZoneError] = useState<string>("");
+
+  // Se a zona selecionada deixar de existir (recarregamento/desativação), limpa seleção e alerta
   useEffect(() => {
     if (zoneId && zones.length > 0 && !zones.some((z) => z.id === zoneId)) {
       setZoneId("");
       setNeighborhood("");
+      const msg = "O bairro selecionado não está mais disponível. Escolha outro.";
+      setZoneError(msg);
+      toast({ title: "Bairro indisponível", description: msg, variant: "destructive" });
     }
-  }, [zones, zoneId]);
+  }, [zones, zoneId, toast]);
 
   // Payment
   const [selectedPayment, setSelectedPayment] = useState("pix");
