@@ -14,6 +14,7 @@ import {
   Clock
 } from "lucide-react";
 import { motion } from "framer-motion";
+import { useEffect, useState } from "react";
 import pixPayment from "@/assets/pix-payment.jpg";
 import imgCardapio from "@/assets/features/cardapio-digital.jpg";
 import imgPdv from "@/assets/features/pdv.jpg";
@@ -26,6 +27,38 @@ const controlFeatures = [
   { icon: QrCode, label: "QR Code de mesas", image: imgQrcode, color: "bg-amber-500" },
   { icon: Truck, label: "Gestão de entregas", image: imgEntregas, color: "bg-emerald-500" },
 ];
+
+const DOMINATE_WORDS = [
+  "dominar o mercado",
+  "vender mais todo dia",
+  "escalar seu delivery",
+  "encantar seus clientes",
+];
+
+function useTypewriter(words: string[], typeMs = 100, deleteMs = 55, pauseMs = 1500) {
+  const [text, setText] = useState("");
+  const [i, setI] = useState(0);
+  const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    const current = words[i % words.length];
+    if (!deleting && text === current) {
+      const t = setTimeout(() => setDeleting(true), pauseMs);
+      return () => clearTimeout(t);
+    }
+    if (deleting && text === "") {
+      setDeleting(false);
+      setI((p) => (p + 1) % words.length);
+      return;
+    }
+    const t = setTimeout(() => {
+      setText(deleting ? current.slice(0, text.length - 1) : current.slice(0, text.length + 1));
+    }, deleting ? deleteMs : typeMs);
+    return () => clearTimeout(t);
+  }, [text, deleting, i, words, typeMs, deleteMs, pauseMs]);
+
+  return text;
+}
 
 const highlights = [
   {
@@ -55,6 +88,7 @@ const highlights = [
 ];
 
 export function LandingFeatures() {
+  const dominate = useTypewriter(DOMINATE_WORDS);
   return (
     <section id="funcionalidades" className="relative bg-white py-24 sm:py-32">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-32">
@@ -79,7 +113,10 @@ export function LandingFeatures() {
               className="mt-6 font-display text-4xl font-bold tracking-tight text-foreground sm:text-5xl"
             >
               O ecossistema definitivo para <br />
-              <span className="bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">dominar o mercado</span>
+              <span className="bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
+                {dominate}
+              </span>
+              <span className="ml-1 inline-block h-[0.9em] w-[3px] -mb-1 animate-pulse bg-primary align-middle" />
             </motion.h2>
           </div>
 
