@@ -9,6 +9,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   ArrowLeft,
   MapPin,
@@ -103,16 +104,21 @@ export default function CheckoutPage() {
   const [neighborhood, setNeighborhood] = useState("");
   const [zoneId, setZoneId] = useState<string>("");
   const [zones, setZones] = useState<Array<{ id: string; name: string; fee: number; estimated_time: string | null; min_order_for_free: number | null }>>([]);
+  const [zonesLoading, setZonesLoading] = useState(true);
 
   useEffect(() => {
     if (!storeId) return;
+    setZonesLoading(true);
     supabase
       .from("store_delivery_zones")
       .select("id,name,fee,estimated_time,min_order_for_free")
       .eq("store_id", storeId)
       .eq("is_active", true)
       .order("fee", { ascending: true })
-      .then(({ data }) => setZones(data || []));
+      .then(({ data }) => {
+        setZones(data || []);
+        setZonesLoading(false);
+      });
   }, [storeId]);
 
   const selectedZone = useMemo(() => zones.find((z) => z.id === zoneId) || null, [zones, zoneId]);
@@ -636,7 +642,12 @@ export default function CheckoutPage() {
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="neighborhood">Bairro</Label>
-                    {zones.length > 0 ? (
+                    {zonesLoading ? (
+                      <div className="space-y-2">
+                        <Skeleton className="h-10 w-full" />
+                        <Skeleton className="h-3 w-40" />
+                      </div>
+                    ) : zones.length > 0 ? (
                       <Select
                         value={zoneId}
                         onValueChange={(v) => {
