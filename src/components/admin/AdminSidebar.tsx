@@ -497,11 +497,11 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
               <Shield className="h-4 w-4 text-amber-400" />
               <span className="group-data-[collapsible=icon]:hidden">Super Admin</span>
             </a>
-            <div className="mt-3 flex justify-center group-data-[collapsible=icon]:hidden">
+            <div className="mt-3 flex justify-center group-data-[collapsible=icon]:mt-2">
               <img
                 src={genioMascote}
                 alt="Gênio"
-                className="h-12 w-auto max-w-[48px] object-contain opacity-90 sm:h-14 sm:max-w-[56px] lg:h-16 lg:max-w-[64px]"
+                className="h-12 w-auto max-w-[48px] object-contain opacity-90 sm:h-14 sm:max-w-[56px] lg:h-16 lg:max-w-[64px] group-data-[collapsible=icon]:h-8 group-data-[collapsible=icon]:max-w-[32px]"
               />
             </div>
           </>
