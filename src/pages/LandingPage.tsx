@@ -6,7 +6,6 @@ import { LandingFeatures } from "@/components/landing/LandingFeatures";
 import { LandingPricing } from "@/components/landing/LandingPricing";
 import { LandingSegments } from "@/components/landing/LandingSegments";
 import { LandingTestimonials } from "@/components/landing/LandingTestimonials";
-import { LandingCTA } from "@/components/landing/LandingCTA";
 import { LandingFooter } from "@/components/landing/LandingFooter";
 import { WhatsAppFab } from "@/components/WhatsAppFab";
 
@@ -22,7 +21,6 @@ export default function LandingPage() {
       <LandingPricing />
       <LandingSegments />
       <LandingTestimonials />
-      <LandingCTA />
       <LandingFooter />
       <WhatsAppFab />
     </div>
