@@ -620,30 +620,49 @@ export default function PDVPage() {
         {activeTab === "venda" ? (
           <>
             <div className="flex-1 flex flex-col overflow-hidden px-6 py-4 space-y-4">
-              <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-hide shrink-0">
-                <button
-                  className={`shrink-0 rounded-full h-9 px-4 inline-flex items-center gap-1.5 text-sm font-medium transition-colors ${
-                    selectedCategory === "Todos" ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:text-foreground border border-border"
-                  }`}
-                  onClick={() => { setSelectedCategory("Todos"); setHalfHalf(null); setShowPizzas(false); }}
-                >
-                  <Utensils className="h-3.5 w-3.5" /> Todos
-                </button>
-                {categoriesList.map((cat) => (
-                  <button
-                    key={cat.id}
-                    className={`shrink-0 rounded-full h-9 px-4 inline-flex items-center gap-1.5 text-sm font-medium transition-colors ${
-                      selectedCategory === cat.name ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:text-foreground border border-border"
-                    }`}
-                    onClick={() => {
-                      setSelectedCategory(cat.name);
-                      setHalfHalf(null);
-                      setShowPizzas(cat.allow_half);
-                    }}
-                  >
-                    <span className="text-base leading-none">{cat.emoji || "🍽️"}</span> {cat.name}
-                  </button>
-                ))}
+              <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide shrink-0">
+                {(() => {
+                  const items: { key: string; name: string; emoji: string; active: boolean; onClick: () => void }[] = [
+                    {
+                      key: "todos",
+                      name: "Todos",
+                      emoji: "🍽️",
+                      active: selectedCategory === "Todos",
+                      onClick: () => { setSelectedCategory("Todos"); setHalfHalf(null); setShowPizzas(false); },
+                    },
+                    ...categoriesList.map((cat) => ({
+                      key: cat.id,
+                      name: cat.name,
+                      emoji: getCategoryEmoji(cat.name, cat.emoji),
+                      active: selectedCategory === cat.name,
+                      onClick: () => { setSelectedCategory(cat.name); setHalfHalf(null); setShowPizzas(cat.allow_half); },
+                    })),
+                  ];
+                  return items.map((it) => (
+                    <button
+                      key={it.key}
+                      onClick={it.onClick}
+                      className={`group shrink-0 flex flex-col items-center gap-1.5 w-20 transition-transform hover:-translate-y-0.5`}
+                    >
+                      <div
+                        className={`h-16 w-16 rounded-2xl flex items-center justify-center text-3xl shadow-sm transition-all ${
+                          it.active
+                            ? "bg-gradient-to-br from-primary to-primary/70 text-primary-foreground ring-2 ring-primary ring-offset-2 ring-offset-background scale-105"
+                            : "bg-gradient-to-br from-card to-muted border border-border group-hover:border-primary/40"
+                        }`}
+                      >
+                        <span className="drop-shadow-sm">{it.emoji}</span>
+                      </div>
+                      <span
+                        className={`text-xs font-medium text-center leading-tight line-clamp-1 ${
+                          it.active ? "text-primary" : "text-muted-foreground group-hover:text-foreground"
+                        }`}
+                      >
+                        {it.name}
+                      </span>
+                    </button>
+                  ));
+                })()}
               </div>
 
               {showPizzas && pizzaSizes.length > 0 && (
