@@ -11,7 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 const CHART_COLORS = ["hsl(12, 80%, 50%)", "hsl(25, 95%, 55%)", "hsl(38, 92%, 50%)", "hsl(142, 70%, 45%)", "hsl(210, 80%, 55%)", "hsl(0, 84%, 60%)"];
 
 export default function RelatoriosPage() {
-  const { orders, financialEntries } = useStore();
+  const { orders, financialEntries, motoboys } = useStore();
   const { toast } = useToast();
   const [period, setPeriod] = useState<"7d" | "30d" | "all">("7d");
 
@@ -73,7 +73,7 @@ export default function RelatoriosPage() {
     let totalFees = 0;
     delivs.forEach((o) => {
       totalFees += o.deliveryFee || 0;
-      const name = o.motoboy || "Não atribuído";
+      const name = motoboys.find((m) => m.id === o.motoboyId)?.name || "Não atribuído";
       if (!byMotoboy[name]) byMotoboy[name] = { name, qty: 0, fees: 0 };
       byMotoboy[name].qty += 1;
       byMotoboy[name].fees += o.deliveryFee || 0;
@@ -84,7 +84,7 @@ export default function RelatoriosPage() {
       avgFee: delivs.length ? totalFees / delivs.length : 0,
       byMotoboy: Object.values(byMotoboy).sort((a, b) => b.qty - a.qty),
     };
-  }, [filteredOrders]);
+  }, [filteredOrders, motoboys]);
 
   const exportCSV = (data: Record<string, unknown>[], filename: string) => {
     if (!data.length) { toast({ title: "Sem dados para exportar", variant: "destructive" }); return; }
