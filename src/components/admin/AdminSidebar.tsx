@@ -36,6 +36,7 @@ import { NavLink } from "@/components/NavLink";
 import { Button } from "@/components/ui/button";
 import logoSeuGenio from "@/assets/logo-seu-genio-painel.png";
 import logoSeuGenioFull from "@/assets/logo-seu-genio-painel.png";
+import genioMascote from "@/assets/genio-mascote.png";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useNewOrdersCount } from "@/hooks/useNewOrdersCount";
@@ -496,6 +497,13 @@ export function AdminSidebar({ storeName }: AdminSidebarProps) {
               <Shield className="h-4 w-4 text-amber-400" />
               <span className="group-data-[collapsible=icon]:hidden">Super Admin</span>
             </a>
+            <div className="mt-3 flex justify-center group-data-[collapsible=icon]:hidden">
+              <img
+                src={genioMascote}
+                alt="Gênio"
+                className="h-24 w-auto object-contain opacity-90 sm:h-28 lg:h-32"
+              />
+            </div>
           </>
         )}
       </SidebarContent>
