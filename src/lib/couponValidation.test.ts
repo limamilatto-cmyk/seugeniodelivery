@@ -50,6 +50,6 @@ describe("validateCoupon", () => {
   it("rejeita pedido abaixo do mínimo", () => {
     const r = validateCoupon(base, 10, now);
     expect(r.valid).toBe(false);
-    if (!r.valid) expect(r.error).toContain("Pedido mínimo");
+    expect((r as { error: string }).error).toContain("Pedido mínimo");
   });
 });
