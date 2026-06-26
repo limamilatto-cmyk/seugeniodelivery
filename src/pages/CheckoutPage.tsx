@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { useNavigate, useLocation, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   ArrowLeft,
   MapPin,
@@ -87,6 +88,21 @@ export default function CheckoutPage() {
   const [number, setNumber] = useState("");
   const [complement, setComplement] = useState("");
   const [neighborhood, setNeighborhood] = useState("");
+  const [zoneId, setZoneId] = useState<string>("");
+  const [zones, setZones] = useState<Array<{ id: string; name: string; fee: number; estimated_time: string | null; min_order_for_free: number | null }>>([]);
+
+  useEffect(() => {
+    if (!storeId) return;
+    supabase
+      .from("store_delivery_zones")
+      .select("id,name,fee,estimated_time,min_order_for_free")
+      .eq("store_id", storeId)
+      .eq("is_active", true)
+      .order("fee", { ascending: true })
+      .then(({ data }) => setZones(data || []));
+  }, [storeId]);
+
+  const selectedZone = useMemo(() => zones.find((z) => z.id === zoneId) || null, [zones, zoneId]);
 
   // Payment
   const [selectedPayment, setSelectedPayment] = useState("pix");
@@ -99,7 +115,12 @@ export default function CheckoutPage() {
   const [validatingCoupon, setValidatingCoupon] = useState(false);
 
   const subtotal = cartFromState.reduce((s, i) => s + (i.price + (i.addonsTotal || 0)) * i.qty, 0);
-  const deliveryFee = isTableOrder ? 0 : deliveryType === "pickup" ? 0 : 5;
+  const deliveryFee = (() => {
+    if (isTableOrder || deliveryType === "pickup") return 0;
+    if (!selectedZone) return 0;
+    if (selectedZone.min_order_for_free && subtotal >= selectedZone.min_order_for_free) return 0;
+    return Number(selectedZone.fee) || 0;
+  })();
 
   const couponDiscount = (() => {
     if (!appliedCoupon) return 0;
@@ -138,7 +159,7 @@ export default function CheckoutPage() {
   };
 
   const canProceedCustomer = name.trim() && phone.trim();
-  const canProceedDelivery = isTableOrder || deliveryType === "pickup" || (street.trim() && number.trim() && neighborhood.trim());
+  const canProceedDelivery = isTableOrder || deliveryType === "pickup" || (street.trim() && number.trim() && (zones.length === 0 ? neighborhood.trim() : !!zoneId));
 
   const buildWhatsAppMessage = (orderNumber?: number) => {
     let msg = `🛒 *Novo Pedido${orderNumber ? ` #${orderNumber}` : ""}*\n`;
@@ -579,7 +600,41 @@ export default function CheckoutPage() {
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="neighborhood">Bairro</Label>
-                    <Input id="neighborhood" placeholder="Bairro" value={neighborhood} onChange={(e) => setNeighborhood(e.target.value)} maxLength={100} />
+                    {zones.length > 0 ? (
+                      <Select
+                        value={zoneId}
+                        onValueChange={(v) => {
+                          setZoneId(v);
+                          const z = zones.find((zn) => zn.id === v);
+                          if (z) setNeighborhood(z.name);
+                        }}
+                      >
+                        <SelectTrigger id="neighborhood">
+                          <SelectValue placeholder="Selecione seu bairro" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {zones.map((z) => (
+                            <SelectItem key={z.id} value={z.id}>
+                              <div className="flex w-full items-center justify-between gap-4">
+                                <span>{z.name}</span>
+                                <span className="text-xs text-muted-foreground">
+                                  R$ {Number(z.fee).toFixed(2)}
+                                  {z.estimated_time ? ` • ${z.estimated_time}` : ""}
+                                </span>
+                              </div>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      <Input id="neighborhood" placeholder="Bairro" value={neighborhood} onChange={(e) => setNeighborhood(e.target.value)} maxLength={100} />
+                    )}
+                    {selectedZone && (
+                      <p className="text-xs text-muted-foreground">
+                        Taxa: <strong>R$ {Number(selectedZone.fee).toFixed(2)}</strong>
+                        {selectedZone.min_order_for_free && subtotal >= selectedZone.min_order_for_free ? " (grátis - pedido mínimo atingido)" : ""}
+                      </p>
+                    )}
                   </div>
                 </CardContent>
               </Card>
