@@ -258,6 +258,8 @@ export default function RelatoriosPage() {
         </TabsContent>
 
         <TabsContent value="financeiro" className="space-y-4 mt-4">
+
+        </TabsContent>
           <div className="flex justify-end">
             <Button variant="outline" size="sm" onClick={exportFinancialCSV}><Download className="mr-2 h-4 w-4" />Exportar CSV</Button>
           </div>
