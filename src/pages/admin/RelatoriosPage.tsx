@@ -23,18 +23,50 @@ export default function RelatoriosPage() {
     return { start, end };
   });
 
+  const toNum = (v: unknown) => {
+    const n = typeof v === "number" ? v : parseFloat(String(v ?? 0));
+    return Number.isFinite(n) ? n : 0;
+  };
+
   const filteredOrders = useMemo(() => {
-    return orders.filter((o) => {
+    const result = orders.filter((o) => {
+      if (!o?.createdAt) return false;
       const d = new Date(o.createdAt);
+      if (isNaN(d.getTime())) return false;
       return d >= period.start && d <= period.end;
-    });
+    }).map((o) => ({
+      ...o,
+      subtotal: toNum(o.subtotal),
+      deliveryFee: toNum(o.deliveryFee),
+      discount: toNum(o.discount),
+      total: toNum(o.total),
+    }));
+    if (import.meta.env.DEV) {
+      console.log("[Relatórios] Pedidos:", {
+        totalDisponivel: orders.length,
+        noPeriodo: result.length,
+        periodo: { de: period.start.toISOString(), ate: period.end.toISOString() },
+        faturamento: result.reduce((s, o) => s + o.total, 0),
+        invalidos: orders.length - result.length,
+      });
+    }
+    return result;
   }, [orders, period]);
 
   const filteredFinancial = useMemo(() => {
-    return financialEntries.filter((e) => {
+    const result = financialEntries.filter((e) => {
+      if (!e?.date) return false;
       const d = new Date(e.date);
+      if (isNaN(d.getTime())) return false;
       return d >= period.start && d <= period.end;
-    });
+    }).map((e) => ({ ...e, amount: toNum(e.amount) }));
+    if (import.meta.env.DEV) {
+      console.log("[Relatórios] Financeiro:", {
+        totalDisponivel: financialEntries.length,
+        noPeriodo: result.length,
+      });
+    }
+    return result;
   }, [financialEntries, period]);
 
   const salesByDay = useMemo(() => {
