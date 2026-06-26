@@ -50,7 +50,7 @@ export function LandingNavbar() {
             <img
               src={logoSeuGenio}
               alt="Seu Gênio Delivery"
-              className="h-9 w-auto max-w-[140px] object-contain sm:h-11 sm:max-w-[180px] lg:h-12 lg:max-w-[200px]"
+              className="h-14 w-auto max-w-[200px] object-contain sm:h-16 sm:max-w-[260px] lg:h-20 lg:max-w-[320px]"
             />
           </Link>
 

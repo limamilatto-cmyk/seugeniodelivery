@@ -34,7 +34,7 @@ export function LandingFooter() {
               <img
                 src={logoSeuGenio}
                 alt="Seu Gênio Delivery"
-                className="h-10 w-auto max-w-[160px] object-contain sm:h-12 sm:max-w-[200px]"
+                className="h-16 w-auto max-w-[240px] object-contain sm:h-20 sm:max-w-[300px]"
               />
             </Link>
             <p className="mt-3 text-sm text-white/60">
