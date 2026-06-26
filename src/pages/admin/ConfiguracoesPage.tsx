@@ -740,7 +740,31 @@ export default function ConfiguracoesPage() {
                   >
                     Checar Disponibilidade
                   </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="rounded-md h-10 px-4 gap-2"
+                    onClick={handleCopyLink}
+                    disabled={!form.slug}
+                  >
+                    {copied ? <Check className="h-4 w-4 text-[#00a884]" /> : <Copy className="h-4 w-4" />}
+                    {copied ? "Copiado!" : "Copiar link"}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="rounded-md h-10 px-3 gap-2"
+                    onClick={() => window.open(storeUrl, "_blank")}
+                    disabled={!form.slug}
+                  >
+                    <ExternalLink className="h-4 w-4" /> Abrir
+                  </Button>
                 </div>
+                {form.slug && (
+                  <p className="text-xs text-muted-foreground break-all">
+                    Link completo: <span className="font-mono text-foreground">{storeUrl}</span>
+                  </p>
+                )}
               </div>
             </CardContent>
           </Card>
