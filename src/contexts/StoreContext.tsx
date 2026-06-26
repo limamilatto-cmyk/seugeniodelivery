@@ -79,13 +79,7 @@ const INITIAL_PAYMENT_METHODS: PaymentMethodConfig[] = [
 
 const DELIVERY_ZONES_KEY = "seugenio:deliveryZones";
 
-const DEFAULT_DELIVERY_ZONES: DeliveryZone[] = [
-  { id: "z1", name: "Centro", fee: 0, estimatedTime: "20-30 min", active: true },
-  { id: "z2", name: "Zona Norte", fee: 0, estimatedTime: "30-45 min", active: true },
-  { id: "z3", name: "Zona Sul", fee: 0, estimatedTime: "30-45 min", active: true },
-  { id: "z4", name: "Zona Leste", fee: 0, estimatedTime: "40-55 min", active: true },
-  { id: "z5", name: "Zona Oeste", fee: 0, estimatedTime: "45-60 min", active: false },
-];
+const DEFAULT_DELIVERY_ZONES: DeliveryZone[] = [];
 
 function loadDeliveryZones(): DeliveryZone[] {
   if (typeof window === "undefined") return DEFAULT_DELIVERY_ZONES;
