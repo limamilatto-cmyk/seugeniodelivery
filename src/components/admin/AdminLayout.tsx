@@ -1,7 +1,7 @@
 import { Navigate, Outlet, Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { WhatsAppFab } from "@/components/WhatsAppFab";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar";
 import { AdminSidebar } from "./AdminSidebar";
 import { PrinterStatus } from "./PrinterStatus";
 import { PageTransition } from "./PageTransition";
@@ -58,9 +58,9 @@ export function AdminLayout() {
 
   return (
     <SidebarProvider defaultOpen={true}>
-      <div className="flex h-screen w-full overflow-hidden bg-background">
+      <div className="flex min-h-screen w-full bg-background">
         <AdminSidebar storeName={store?.name} />
-        <div className="flex flex-1 flex-col min-w-0 overflow-hidden">
+        <SidebarInset className="flex flex-1 flex-col min-w-0 overflow-hidden">
           {isOverride && (
             <div className="flex items-center justify-between bg-primary px-4 py-2 text-primary-foreground shrink-0">
               <div className="flex items-center gap-2 text-sm">
@@ -159,7 +159,7 @@ export function AdminLayout() {
               </PageTransition>
             </div>
           </main>
-        </div>
+        </SidebarInset>
       </div>
       <WhatsAppFab />
     </SidebarProvider>
