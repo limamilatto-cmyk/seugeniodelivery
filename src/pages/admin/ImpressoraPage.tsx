@@ -14,7 +14,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import {
   Printer, Plus, Trash2, TestTube, CheckCircle2, Loader2, Info,
-  Utensils, Beer, Monitor, Usb, Settings, Power, HelpCircle, XCircle, Wifi, WifiOff, Network,
+  Utensils, Beer, Monitor, Usb, Settings, Power, HelpCircle, XCircle, Wifi, WifiOff, Network, RefreshCw,
 } from "lucide-react";
 import { z } from "zod";
 
@@ -303,9 +303,31 @@ export default function ImpressoraPage() {
             Conecte impressoras térmicas para imprimir comandas automaticamente quando um pedido chegar.
           </p>
         </div>
-        <Button onClick={() => { resetDraft(); setAddOpen(true); }} className="gap-2 shadow-sm">
-          <Plus className="h-4 w-4" /> Adicionar impressora
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={async () => {
+              await Promise.all([
+                printer.refreshPrinters?.(),
+                printer.refreshStorePrinters?.(),
+              ]);
+              toast({ title: "Lista atualizada", description: "Impressoras recarregadas com sucesso." });
+            }}
+            disabled={printer.loadingElectron}
+            className="gap-2"
+          >
+            {printer.loadingElectron ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <RefreshCw className="h-4 w-4" />
+            )}
+            Atualizar lista
+          </Button>
+          <Button onClick={() => { resetDraft(); setAddOpen(true); }} className="gap-2 shadow-sm">
+            <Plus className="h-4 w-4" /> Adicionar impressora
+          </Button>
+        </div>
       </div>
 
       {/* Status geral */}
