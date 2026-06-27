@@ -29,22 +29,27 @@
     ],
     "win": {
       "target": [
-        "nsis"
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
       ],
       "icon": "public/logo-seu-genio.png",
-      "publisherName": "Seu Genio",
-      "signingHashAlgorithms": ["sha256"],
-      "signAndEditExecutable": true,
-      "rfc3161TimeStampServer": "http://timestamp.digicert.com",
-      "timeStampServer": "http://timestamp.digicert.com"
+      "publisherName": "Seu Genio"
     },
     "nsis": {
       "oneClick": false,
+      "perMachine": false,
       "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "menuCategory": "Seu Genio",
       "shortcutName": "Seu Gênio",
       "artifactName": "${productName} Setup ${version}.${ext}",
       "uninstallDisplayName": "Desinstalar Seu Gênio",
-      "verifyUpdateCodeSignature": true
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": true,
+      "verifyUpdateCodeSignature": false
     }
   },
   "dependencies": {
