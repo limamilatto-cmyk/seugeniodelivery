@@ -182,9 +182,6 @@ export function StoreHero({
             </div>
           )}
 
-          {showPanel === "info" && (
-            null
-          )}
           {showPanel === "payments" && (
             <div className="mt-3 w-full max-w-sm rounded-xl border bg-white p-4 shadow-sm animate-in fade-in slide-in-from-top-2 duration-200">
               <div className="flex items-center justify-between mb-3">
