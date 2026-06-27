@@ -161,8 +161,12 @@ export default function AuthPage() {
           className="relative overflow-hidden rounded-[2.5rem] bg-white p-8 shadow-premium ring-1 ring-black/5 sm:p-12"
         >
           <div className="mb-10 flex flex-col items-center text-center">
-            <Link to="/" className="group mb-8 inline-flex items-center justify-center transition-transform hover:scale-105">
-              <img src={logoSeuGenio} alt="Seu Gênio Delivery" className="h-44 w-auto object-contain sm:h-56" />
+            <Link to="/" className="group mb-8 inline-flex w-full items-center justify-center transition-transform hover:scale-105">
+              <img
+                src={logoSeuGenio}
+                alt="Seu Gênio Delivery"
+                className="h-auto w-full max-w-[280px] object-contain sm:max-w-[340px]"
+              />
             </Link>
 
             <h1 className="font-display text-3xl font-bold tracking-tight text-foreground">
