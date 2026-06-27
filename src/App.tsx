@@ -3,7 +3,7 @@
  import { TooltipProvider } from "@/components/ui/tooltip";
  import { ThemeProvider } from "next-themes";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, HashRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { StoreProvider } from "@/contexts/StoreContext";
 import { Phase4Provider } from "@/contexts/Phase4Context";
@@ -57,6 +57,9 @@ const queryClient = new QueryClient();
                <Toaster />
                <Sonner />
                
+               {(import.meta.env.VITE_ELECTRON === "true" || (typeof window !== "undefined" && (window as any).electronAPI?.isElectron))
+                 ? <HashRouter>{(
+               <></>) || null}</HashRouter> : null}
                <BrowserRouter>
               <Routes>
                 {/* Auth */}
