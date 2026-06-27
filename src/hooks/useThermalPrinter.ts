@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCurrentStore } from "./useCurrentStore";
 import { toast } from "sonner";
 import { buildOrderReceipt, buildTestReceipt, type ReceiptOrder } from "@/utils/escpos";
-import { printReceiptHTML } from "@/utils/printSystem";
+import { printReceiptHTML, buildReceiptHTML } from "@/utils/printSystem";
 
 export type OrderToPrint = ReceiptOrder;
 
@@ -457,21 +457,27 @@ export function useThermalPrinter() {
       });
 
       if (isElectron && window.electronAPI) {
+        const hostAddr = (prnt as any).host || undefined;
+        const widthMm = parseInt(prnt.paper_width || paperWidth) || 80;
+        const html = hostAddr
+          ? undefined
+          : buildReceiptHTML({ ...order, items: filteredItems }, widthMm);
         const res = await window.electronAPI.printReceipt({
           printerName: prnt.device_name,
-          host: (prnt as any).host || undefined,
+          host: hostAddr,
           port: (prnt as any).port || 9100,
           data: Array.from(escPosData),
+          html,
           options: {
             raw: true,
             copies: (prnt as any).copies || (store as any)?.printer_copies || 1,
-            paperWidth: parseInt(prnt.paper_width || paperWidth) || 80,
+            paperWidth: widthMm,
           }
         });
         if (!res.success) allSuccess = false;
         addHistory(`Pedido #${order.orderNumber} (${prnt.role})`, res.success);
       } else if (state.printerInfo?.name === "Driver do Sistema") {
-        printReceiptHTML({ ...order, items: filteredItems });
+        printReceiptHTML({ ...order, items: filteredItems }, { paperWidth: parseInt(paperWidth) || 80 });
       } else {
         const success = await writeToPort(escPosData);
         if (!success) allSuccess = false;
