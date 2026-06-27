@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import { Link } from "react-router-dom";
 import logoSeuGenio from "@/assets/logo-seu-genio.png";
 import windowsBuild from "@/assets/SeuGenio-Windows-Portable.zip.asset.json";
+import { LandingNavbar } from "@/components/landing/LandingNavbar";
+import { LandingFooter } from "@/components/landing/LandingFooter";
 
 export default function DownloadPage() {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
@@ -81,22 +83,9 @@ export default function DownloadPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-50 via-background to-orange-50/30">
-      {/* Header */}
-      <header className="border-b border-border/40 bg-background/80 backdrop-blur-sm">
-        <div className="mx-auto flex h-16 max-w-4xl items-center gap-4 px-4">
-          <Button variant="ghost" size="icon" asChild>
-            <Link to="/">
-              <ArrowLeft className="h-5 w-5" />
-            </Link>
-          </Button>
-          <img src={logoSeuGenio} alt="Seu Gênio" className="h-10 w-10 rounded-lg" />
-          <h1 className="font-display text-xl font-bold">
-            Baixar <span className="text-primary">Seu Gênio</span>
-          </h1>
-        </div>
-      </header>
+      <LandingNavbar />
 
-      <main className="mx-auto max-w-4xl px-4 py-12">
+      <main className="mx-auto max-w-4xl px-4 pb-16 pt-32 sm:pt-36">
         {/* Hero */}
         <div className="mb-12 text-center">
           <div className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-3xl bg-gradient-to-br from-primary to-orange-600 shadow-xl shadow-primary/30">
@@ -108,6 +97,14 @@ export default function DownloadPage() {
           <p className="mx-auto max-w-lg text-muted-foreground">
             Acesse tudo mais rápido direto da sua tela inicial. Funciona como um app nativo, sem precisar de loja de aplicativos!
           </p>
+          <div className="mt-8 flex justify-center">
+            <Button asChild size="lg" className="gap-3 rounded-full bg-gradient-to-r from-primary to-orange-600 px-8 py-6 text-lg font-bold shadow-lg shadow-primary/30 hover:shadow-xl hover:shadow-primary/40 transition-all">
+              <a href={windowsBuild.url} download={windowsBuild.original_filename}>
+                <Download className="h-6 w-6" />
+                Baixar agora para Windows
+              </a>
+            </Button>
+          </div>
         </div>
 
         {/* Install Button (if browser supports it) */}
@@ -365,6 +362,7 @@ export default function DownloadPage() {
           </div>
         </div>
       </main>
+      <LandingFooter />
     </div>
   );
 }
