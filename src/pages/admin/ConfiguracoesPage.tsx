@@ -568,6 +568,29 @@ export default function ConfiguracoesPage() {
                 </div>
                 <Switch checked={true} />
               </div>
+              <div className="p-4 rounded-xl border bg-muted/5 space-y-3">
+                <div className="flex items-center gap-2">
+                  <Printer className="h-4 w-4 text-primary" />
+                  <Label className="text-base font-medium">Impressora padrão para pedidos</Label>
+                </div>
+                <p className="text-sm text-muted-foreground">Selecione qual impressora cadastrada deve receber automaticamente os pedidos.</p>
+                <Select value={defaultPrinter || "none"} onValueChange={(v) => handleSaveDefaultPrinter(v === "none" ? "" : v)}>
+                  <SelectTrigger disabled={savingPrinter}>
+                    <SelectValue placeholder="Selecione uma impressora" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Nenhuma</SelectItem>
+                    {(printer as any).state?.printers?.map((p: any) => (
+                      <SelectItem key={p.id} value={p.device_name || p.name}>
+                        {p.name} {p.role ? `· ${p.role}` : ""}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {(!((printer as any).state?.printers?.length)) && (
+                  <p className="text-xs text-muted-foreground">Nenhuma impressora cadastrada. Vá em <strong>Impressora</strong> no menu lateral para adicionar.</p>
+                )}
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
