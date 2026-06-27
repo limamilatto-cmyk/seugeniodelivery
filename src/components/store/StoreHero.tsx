@@ -54,20 +54,40 @@ export function StoreHero({
 
   useEffect(() => {
     if (!storeId) return;
-    supabase
-      .from("store_payment_methods")
-      .select("id, name, method, icon, fee")
-      .eq("store_id", storeId)
-      .eq("enabled", true)
-      .order("sort_order", { ascending: true })
-      .then(({ data }) => setPaymentMethods(data || []));
-    supabase
-      .from("store_delivery_zones")
-      .select("id, name, fee, estimated_time")
-      .eq("store_id", storeId)
-      .eq("is_active", true)
-      .order("fee", { ascending: true })
-      .then(({ data }) => setDeliveryZones((data || []) as any));
+    const fetchPayments = () =>
+      supabase
+        .from("store_payment_methods")
+        .select("id, name, method, icon, fee")
+        .eq("store_id", storeId)
+        .eq("enabled", true)
+        .order("sort_order", { ascending: true })
+        .then(({ data }) => setPaymentMethods(data || []));
+    const fetchZones = () =>
+      supabase
+        .from("store_delivery_zones")
+        .select("id, name, fee, estimated_time")
+        .eq("store_id", storeId)
+        .eq("is_active", true)
+        .order("fee", { ascending: true })
+        .then(({ data }) => setDeliveryZones((data || []) as any));
+    fetchPayments();
+    fetchZones();
+    const channel = supabase
+      .channel(`store_hero_${storeId}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "store_delivery_zones", filter: `store_id=eq.${storeId}` },
+        () => fetchZones()
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "store_payment_methods", filter: `store_id=eq.${storeId}` },
+        () => fetchPayments()
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [storeId]);
 
   const methodIcon = (m: string) => {
