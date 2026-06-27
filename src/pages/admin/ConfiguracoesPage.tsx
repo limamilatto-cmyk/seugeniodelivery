@@ -68,6 +68,28 @@ export default function ConfiguracoesPage() {
   const [uploadingBg, setUploadingBg] = useState(false);
   const bgInputRef = useRef<HTMLInputElement>(null);
   const printer = useThermalPrinter();
+  const [defaultPrinter, setDefaultPrinter] = useState<string>(store?.printer_name || "");
+  const [savingPrinter, setSavingPrinter] = useState(false);
+
+  useEffect(() => {
+    setDefaultPrinter(store?.printer_name || "");
+  }, [store?.printer_name]);
+
+  const handleSaveDefaultPrinter = async (value: string) => {
+    if (!store) return;
+    setDefaultPrinter(value);
+    setSavingPrinter(true);
+    const { error } = await supabase
+      .from("stores")
+      .update({ printer_name: value })
+      .eq("id", store.id);
+    setSavingPrinter(false);
+    if (error) {
+      toast({ title: "Erro ao salvar", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Impressora padrão salva", description: value || "Nenhuma" });
+    }
+  };
   const [notifConfig, setNotifConfig] = useState({
     newOrder: true,
     orderReady: true,
