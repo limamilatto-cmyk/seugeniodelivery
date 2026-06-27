@@ -1157,36 +1157,54 @@ export type Database = {
       }
       store_printers: {
         Row: {
+          auto_cut: boolean
+          connection_type: string
+          copies: number
           created_at: string
           device_name: string
+          host: string | null
           id: string
           is_active: boolean | null
           name: string
+          open_drawer: boolean
           paper_width: string | null
+          port: number | null
           role: string
           store_id: string
           type: string
           updated_at: string
         }
         Insert: {
+          auto_cut?: boolean
+          connection_type?: string
+          copies?: number
           created_at?: string
           device_name: string
+          host?: string | null
           id?: string
           is_active?: boolean | null
           name: string
+          open_drawer?: boolean
           paper_width?: string | null
+          port?: number | null
           role?: string
           store_id: string
           type?: string
           updated_at?: string
         }
         Update: {
+          auto_cut?: boolean
+          connection_type?: string
+          copies?: number
           created_at?: string
           device_name?: string
+          host?: string | null
           id?: string
           is_active?: boolean | null
           name?: string
+          open_drawer?: boolean
           paper_width?: string | null
+          port?: number | null
           role?: string
           store_id?: string
           type?: string
