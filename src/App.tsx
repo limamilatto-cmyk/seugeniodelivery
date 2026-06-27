@@ -57,10 +57,7 @@ const queryClient = new QueryClient();
                <Toaster />
                <Sonner />
                
-               {(import.meta.env.VITE_ELECTRON === "true" || (typeof window !== "undefined" && (window as any).electronAPI?.isElectron))
-                 ? <HashRouter>{(
-               <></>) || null}</HashRouter> : null}
-               <BrowserRouter>
+                <Router>
               <Routes>
                 {/* Auth */}
                 <Route path="/auth" element={<AuthPage />} />
@@ -143,7 +140,7 @@ const queryClient = new QueryClient();
                 <Route path="/" element={<LandingPage />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
-               </BrowserRouter>
+               </Router>
              </Phase4Provider>
            </StoreProvider>
          </AuthProvider>
