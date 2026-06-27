@@ -17,6 +17,13 @@ import {
   Utensils, Beer, Monitor, Usb, Settings, Power, HelpCircle, XCircle, Wifi, WifiOff, Network, RefreshCw,
 } from "lucide-react";
 import { z } from "zod";
+import {
+  isPrinterDebugEnabled,
+  setPrinterDebugEnabled,
+  subscribePrinterLogs,
+  clearPrinterLogs,
+  type PrinterLogEntry,
+} from "@/utils/printerDebug";
 
 type Role = "all" | "kitchen" | "bar";
 type ConnType = "system" | "usb" | "network";
@@ -762,6 +769,7 @@ export default function ImpressoraPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <PrinterDebugPanel />
     </div>
   );
 }
@@ -852,5 +860,82 @@ function Pill({ icon, text, tone }: { icon: React.ReactNode; text: string; tone:
     <span className={`text-[10px] font-medium inline-flex items-center gap-1 px-1.5 py-0.5 rounded border ${cls}`}>
       {icon} {text}
     </span>
+  );
+}
+
+function PrinterDebugPanel() {
+  const [enabled, setEnabled] = useState(isPrinterDebugEnabled());
+  const [logs, setLogs] = useState<PrinterLogEntry[]>([]);
+  const [expanded, setExpanded] = useState<string | null>(null);
+
+  useEffect(() => subscribePrinterLogs(setLogs), []);
+
+  return (
+    <Card className="mt-4">
+      <CardHeader className="flex flex-row items-center justify-between gap-3">
+        <div>
+          <CardTitle className="text-base flex items-center gap-2">
+            <Info className="h-4 w-4" /> Modo Debug de Impressão
+          </CardTitle>
+          <p className="text-xs text-muted-foreground mt-1">
+            Registra cada comando enviado (HTML/ESC-POS) e erros no console e aqui.
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          <Label className="text-xs">Ativar</Label>
+          <Switch
+            checked={enabled}
+            onCheckedChange={(v) => {
+              setPrinterDebugEnabled(v);
+              setEnabled(v);
+            }}
+          />
+          <Button variant="outline" size="sm" onClick={clearPrinterLogs}>
+            <Trash2 className="h-3.5 w-3.5 mr-1" /> Limpar
+          </Button>
+        </div>
+      </CardHeader>
+      <CardContent>
+        {logs.length === 0 ? (
+          <p className="text-sm text-muted-foreground text-center py-6">
+            Nenhum log ainda. {enabled ? "Envie uma impressão para registrar." : "Ative o debug para registrar comandos."}
+          </p>
+        ) : (
+          <div className="max-h-96 overflow-y-auto space-y-1 text-xs font-mono">
+            {logs.map((l) => {
+              const isOpen = expanded === l.id;
+              const color =
+                l.level === "error"
+                  ? "border-destructive/40 bg-destructive/5 text-destructive"
+                  : l.level === "success"
+                  ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                  : "border-border bg-muted/30";
+              return (
+                <div key={l.id} className={`border rounded px-2 py-1.5 ${color}`}>
+                  <button
+                    className="w-full flex items-center justify-between gap-2 text-left"
+                    onClick={() => setExpanded(isOpen ? null : l.id)}
+                  >
+                    <span className="truncate">
+                      <span className="opacity-60">{new Date(l.timestamp).toLocaleTimeString()}</span>{" "}
+                      <strong>{l.action}</strong>
+                      {l.printerName ? ` → ${l.printerName}` : ""}
+                      {l.format ? ` [${l.format}]` : ""}
+                      {l.error ? ` — ${l.error}` : ""}
+                    </span>
+                    <span className="opacity-60">{isOpen ? "▾" : "▸"}</span>
+                  </button>
+                  {isOpen && (
+                    <pre className="mt-2 whitespace-pre-wrap break-all text-[10px] opacity-80 max-h-60 overflow-auto">
+{JSON.stringify({ meta: l.meta, payloadSize: l.payloadSize, payloadPreview: l.payloadPreview }, null, 2)}
+                    </pre>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }

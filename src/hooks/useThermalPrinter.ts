@@ -4,6 +4,7 @@ import { useCurrentStore } from "./useCurrentStore";
 import { toast } from "sonner";
 import { buildOrderReceipt, buildTestReceipt, type ReceiptOrder } from "@/utils/escpos";
 import { printReceiptHTML, buildReceiptHTML } from "@/utils/printSystem";
+import { printerLog } from "@/utils/printerDebug";
 
 export type OrderToPrint = ReceiptOrder;
 
@@ -462,6 +463,15 @@ export function useThermalPrinter() {
         const html = hostAddr
           ? undefined
           : buildReceiptHTML({ ...order, items: filteredItems }, widthMm);
+        printerLog({
+          level: "info",
+          action: "printOrder",
+          printerName: prnt.device_name,
+          format: html ? "html" : "escpos",
+          payloadPreview: html || Array.from(escPosData).slice(0, 200).join(","),
+          payloadSize: html ? html.length : escPosData.length,
+          meta: { orderNumber: order.orderNumber, role: prnt.role, host: hostAddr, port: (prnt as any).port },
+        });
         const res = await window.electronAPI.printReceipt({
           printerName: prnt.device_name,
           host: hostAddr,
@@ -474,13 +484,57 @@ export function useThermalPrinter() {
             paperWidth: widthMm,
           }
         });
-        if (!res.success) allSuccess = false;
+        if (!res.success) {
+          allSuccess = false;
+          printerLog({
+            level: "error",
+            action: "printOrder",
+            printerName: prnt.device_name,
+            error: res.error || "Falha desconhecida",
+            meta: { orderNumber: order.orderNumber },
+          });
+        } else {
+          printerLog({
+            level: "success",
+            action: "printOrder",
+            printerName: prnt.device_name,
+            meta: { orderNumber: order.orderNumber },
+          });
+        }
         addHistory(`Pedido #${order.orderNumber} (${prnt.role})`, res.success);
       } else if (state.printerInfo?.name === "Driver do Sistema") {
+        const widthN = parseInt(paperWidth) || 80;
+        const html = buildReceiptHTML({ ...order, items: filteredItems }, widthN);
+        printerLog({
+          level: "info",
+          action: "printOrder",
+          printerName: "Driver do Sistema",
+          format: "html",
+          payloadPreview: html,
+          payloadSize: html.length,
+          meta: { orderNumber: order.orderNumber },
+        });
         printReceiptHTML({ ...order, items: filteredItems }, { paperWidth: parseInt(paperWidth) || 80 });
       } else {
+        printerLog({
+          level: "info",
+          action: "printOrder",
+          printerName: state.printerInfo?.name,
+          format: "escpos",
+          payloadPreview: Array.from(escPosData).slice(0, 200).join(","),
+          payloadSize: escPosData.length,
+          meta: { orderNumber: order.orderNumber, role: prnt.role },
+        });
         const success = await writeToPort(escPosData);
-        if (!success) allSuccess = false;
+        if (!success) {
+          allSuccess = false;
+          printerLog({
+            level: "error",
+            action: "printOrder",
+            printerName: state.printerInfo?.name,
+            error: state.error || "Falha ao escrever na porta serial",
+          });
+        }
       }
     }
      return allSuccess;
@@ -500,14 +554,32 @@ export function useThermalPrinter() {
     }
 
     if (isElectron && window.electronAPI) {
+      printerLog({
+        level: "info",
+        action: "printTest",
+        printerName: state.printerInfo?.name,
+        format: "html",
+        meta: { width: paperWidth + "mm" },
+      });
       const res = await window.electronAPI.printTest({
         printerName: state.printerInfo?.name,
         width: paperWidth + 'mm'
       });
       if (!res.success) {
+        printerLog({
+          level: "error",
+          action: "printTest",
+          printerName: state.printerInfo?.name,
+          error: res.error || "Falha no teste",
+        });
         toast.error("Erro no teste: " + res.error);
         return false;
       }
+      printerLog({
+        level: "success",
+        action: "printTest",
+        printerName: state.printerInfo?.name,
+      });
       toast.success("Teste enviado para " + state.printerInfo?.name);
       return true;
     }
@@ -518,7 +590,22 @@ export function useThermalPrinter() {
     }
 
     const data = buildTestReceipt();
-    return writeToPort(data);
+    printerLog({
+      level: "info",
+      action: "printTest",
+      printerName: state.printerInfo?.name,
+      format: "escpos",
+      payloadSize: data.length,
+      payloadPreview: Array.from(data).slice(0, 200).join(","),
+    });
+    const ok = await writeToPort(data);
+    printerLog({
+      level: ok ? "success" : "error",
+      action: "printTest",
+      printerName: state.printerInfo?.name,
+      error: ok ? undefined : state.error || "Falha ao escrever",
+    });
+    return ok;
   }, [state.connected, state.printerInfo, writeToPort]);
 
   const changeBaudRate = useCallback(
