@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from "react";
-import { X, Send } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { X, Send, Pencil } from "lucide-react";
 
 const WHATSAPP_NUMBER = "5521995489601";
+const STORAGE_KEY = "seu-genio:chat-customer-name";
 
 interface WhatsAppFabProps {
   /** Mensagem inicial exibida no chat. Use {nome}, {loja} e {hora} como placeholders. */
@@ -35,11 +36,24 @@ export function WhatsAppFab({
 }: WhatsAppFabProps = {}) {
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
+  const [savedName, setSavedName] = useState("");
+  const [nameInput, setNameInput] = useState("");
+  const [editingName, setEditingName] = useState(false);
+
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) setSavedName(stored);
+    } catch {
+      /* ignore */
+    }
+  }, []);
 
   const now = new Date();
   const hourLabel = `${getGreeting(now.getHours())}`;
-  const nome = customerName?.trim() || "";
+  const nome = (customerName?.trim() || savedName).trim();
   const loja = storeName?.trim() || "";
+  const needsName = !nome || editingName;
 
   const defaultTemplate = nome
     ? "{hora}, {nome}! 👋 Como posso ajudar você{loja_suffix} hoje?"
@@ -67,6 +81,20 @@ export function WhatsAppFab({
     setOpen(false);
   };
 
+  const handleSaveName = (e: FormEvent) => {
+    e.preventDefault();
+    const trimmed = nameInput.trim();
+    if (!trimmed) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, trimmed);
+    } catch {
+      /* ignore */
+    }
+    setSavedName(trimmed);
+    setNameInput("");
+    setEditingName(false);
+  };
+
   return (
     <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-3">
       {open && (
@@ -82,7 +110,7 @@ export function WhatsAppFab({
               <div className="text-sm font-semibold leading-tight">{agentName}</div>
               <div className="flex items-center gap-1.5 text-xs opacity-90">
                 <span className="inline-block h-2 w-2 rounded-full bg-green-400 animate-pulse" />
-                Online agora
+                {nome && !editingName ? `Conversando com ${nome}` : "Online agora"}
               </div>
             </div>
             <button
@@ -103,29 +131,64 @@ export function WhatsAppFab({
                 className="h-8 w-8 flex-shrink-0 rounded-full bg-white object-contain p-0.5 ring-1 ring-black/5"
               />
               <div className="max-w-[80%] rounded-2xl rounded-tl-sm bg-white px-3.5 py-2.5 text-sm text-foreground shadow-sm">
-                {finalMessage}
+                {needsName
+                  ? "Olá! 👋 Antes de começar, como podemos te chamar?"
+                  : finalMessage}
               </div>
             </div>
+            {nome && !editingName && (
+              <button
+                type="button"
+                onClick={() => {
+                  setNameInput(nome);
+                  setEditingName(true);
+                }}
+                className="ml-10 inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-primary"
+              >
+                <Pencil className="h-3 w-3" /> alterar nome
+              </button>
+            )}
           </div>
 
           {/* Composer */}
-          <form onSubmit={handleSend} className="flex items-center gap-2 border-t border-gray-100 bg-white p-3">
-            <input
-              type="text"
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              placeholder="Digite sua mensagem..."
-              autoFocus
-              className="flex-1 rounded-full border border-gray-200 bg-gray-50 px-4 py-2 text-sm outline-none transition focus:border-primary focus:bg-white"
-            />
-            <button
-              type="submit"
-              aria-label="Enviar para WhatsApp"
-              className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-primary text-white shadow-md transition hover:scale-105 active:scale-95"
-            >
-              <Send className="h-4 w-4" />
-            </button>
-          </form>
+          {needsName ? (
+            <form onSubmit={handleSaveName} className="flex items-center gap-2 border-t border-gray-100 bg-white p-3">
+              <input
+                type="text"
+                value={nameInput}
+                onChange={(e) => setNameInput(e.target.value)}
+                placeholder="Seu nome..."
+                autoFocus
+                maxLength={60}
+                className="flex-1 rounded-full border border-gray-200 bg-gray-50 px-4 py-2 text-sm outline-none transition focus:border-primary focus:bg-white"
+              />
+              <button
+                type="submit"
+                disabled={!nameInput.trim()}
+                className="flex-shrink-0 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-white shadow-md transition hover:scale-105 active:scale-95 disabled:opacity-50 disabled:hover:scale-100"
+              >
+                Continuar
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleSend} className="flex items-center gap-2 border-t border-gray-100 bg-white p-3">
+              <input
+                type="text"
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                placeholder="Digite sua mensagem..."
+                autoFocus
+                className="flex-1 rounded-full border border-gray-200 bg-gray-50 px-4 py-2 text-sm outline-none transition focus:border-primary focus:bg-white"
+              />
+              <button
+                type="submit"
+                aria-label="Enviar para WhatsApp"
+                className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-primary text-white shadow-md transition hover:scale-105 active:scale-95"
+              >
+                <Send className="h-4 w-4" />
+              </button>
+            </form>
+          )}
         </div>
       )}
 
