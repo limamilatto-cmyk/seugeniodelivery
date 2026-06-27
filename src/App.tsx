@@ -4,6 +4,9 @@
  import { ThemeProvider } from "next-themes";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, HashRouter, Routes, Route } from "react-router-dom";
+
+const isElectron = typeof window !== "undefined" && (window as any).electronAPI?.isElectron;
+const Router = isElectron ? HashRouter : BrowserRouter;
 import { AuthProvider } from "@/contexts/AuthContext";
 import { StoreProvider } from "@/contexts/StoreContext";
 import { Phase4Provider } from "@/contexts/Phase4Context";
