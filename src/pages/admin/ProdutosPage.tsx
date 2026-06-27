@@ -19,6 +19,7 @@ import { PizzaSizesTab } from "@/components/admin/PizzaSizesTab";
 import { LunchManagerTab } from "@/components/admin/LunchManagerTab";
 import { ProductAddonsInline } from "@/components/admin/ProductAddonsInline";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
+import { cloneAddonGroups } from "@/utils/duplicateAddonGroups";
 import {
   DndContext,
   closestCenter,
@@ -250,19 +251,7 @@ export default function ProdutosPage() {
       const oldOrder: string[] = JSON.parse(
         localStorage.getItem(`addon_group_order_${p.id}`) || '["Complementos"]'
       );
-      // Remap addon->group with new IDs
-      const newGroups: Record<string, string> = {};
-      for (const [oldAddonId, groupName] of Object.entries(oldGroups)) {
-        const newId = idMap[oldAddonId];
-        if (newId) newGroups[newId] = groupName;
-      }
-      // Build full group list = persisted order ∪ groups referenced by addons
-      const allGroups = new Set<string>(oldOrder);
-      Object.values(oldGroups).forEach((g) => allGroups.add(g));
-      const finalOrder = [
-        ...oldOrder,
-        ...Array.from(allGroups).filter((g) => !oldOrder.includes(g)),
-      ];
+      const { newGroups, finalOrder } = cloneAddonGroups(oldGroups, oldOrder, idMap);
       localStorage.setItem(`addon_groups_${created.id}`, JSON.stringify(newGroups));
       localStorage.setItem(`addon_group_order_${created.id}`, JSON.stringify(finalOrder));
     } catch {}
