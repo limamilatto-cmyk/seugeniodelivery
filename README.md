@@ -64,6 +64,33 @@ This project is built with:
 
 Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
 
+## Checklist de Deploy na Vercel (SPA Routing)
+
+Antes de testar rotas profundas como `/admin/cupons`, `/admin/pedidos` etc., confirme:
+
+- [ ] **`vercel.json` está na raiz do projeto** (mesmo nível do `package.json`), com o conteúdo:
+  ```json
+  {
+    "rewrites": [
+      { "source": "/(.*)", "destination": "/index.html" }
+    ]
+  }
+  ```
+- [ ] O arquivo foi **commitado e enviado** para o repositório conectado à Vercel (`git status` limpo).
+- [ ] No dashboard da Vercel: **Deployments → último deploy → Source** lista o `vercel.json`.
+- [ ] O build finalizou com status **Ready** (verde), sem erros no log.
+- [ ] Em **Settings → Build & Output**: Framework = `Vite`, Build Command = `npm run build`, Output Directory = `dist`.
+- [ ] Variáveis de ambiente `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` configuradas em **Settings → Environment Variables** (Production).
+- [ ] Após o deploy, limpar cache do navegador (Ctrl+Shift+R) antes de testar.
+
+### Teste das rotas
+
+1. Acesse `https://seugeniodelivery.vercel.app/admin/cupons` digitando direto na barra → deve abrir sem 404.
+2. Pressione **F5** na página → deve recarregar mantendo a rota.
+3. Repita com `/admin/pedidos`, `/admin/configuracoes` e `/<slug-da-loja>`.
+
+Se algum passo falhar, refaça **Redeploy** na Vercel sem cache (`Deployments → ⋯ → Redeploy → Use existing Build Cache: OFF`).
+
 ## Can I connect a custom domain to my Lovable project?
 
 Yes, you can!
