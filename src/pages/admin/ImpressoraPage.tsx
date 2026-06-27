@@ -14,11 +14,12 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import {
   Printer, Plus, Trash2, TestTube, CheckCircle2, Loader2, Info,
-  Utensils, Beer, Monitor, Usb, Settings, Power, HelpCircle, XCircle, Wifi, WifiOff,
+  Utensils, Beer, Monitor, Usb, Settings, Power, HelpCircle, XCircle, Wifi, WifiOff, Network,
 } from "lucide-react";
+import { z } from "zod";
 
 type Role = "all" | "kitchen" | "bar";
-type ConnType = "system" | "usb";
+type ConnType = "system" | "usb" | "network";
 
 interface NewPrinter {
   name: string;
@@ -26,6 +27,8 @@ interface NewPrinter {
   role: Role;
   paperWidth: "58" | "80";
   copies: number;
+  host: string;
+  port: number;
   kitchenStub: boolean;
   motoboyStub: boolean;
   defaultNfce: boolean;
@@ -37,10 +40,31 @@ const DEFAULT_NEW: NewPrinter = {
   role: "all",
   paperWidth: "80",
   copies: 1,
+  host: "",
+  port: 9100,
   kitchenStub: false,
   motoboyStub: false,
   defaultNfce: false,
 };
+
+const IPV4 = /^(25[0-5]|2[0-4]\d|[01]?\d?\d)(\.(25[0-5]|2[0-4]\d|[01]?\d?\d)){3}$/;
+const HOSTNAME = /^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
+
+const printerSchema = z.object({
+  name: z.string().trim().max(60, "Nome muito longo"),
+  conn: z.enum(["system", "usb", "network"]),
+  role: z.enum(["all", "kitchen", "bar"]),
+  paperWidth: z.enum(["58", "80"]),
+  copies: z.number().int().min(1, "Mínimo 1 cópia").max(5, "Máximo 5 cópias"),
+  host: z.string().trim().max(253).optional(),
+  port: z.number().int().min(1, "Porta inválida").max(65535, "Porta inválida"),
+}).superRefine((v, ctx) => {
+  if (v.conn === "network") {
+    if (!v.host || (!IPV4.test(v.host) && !HOSTNAME.test(v.host))) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["host"], message: "IP ou hostname inválido" });
+    }
+  }
+});
 
 const ROLE_META: Record<Role, { label: string; icon: typeof Printer }> = {
   all: { label: "Geral", icon: Printer },
@@ -159,27 +183,49 @@ export default function ImpressoraPage() {
 
   const handleSave = async () => {
     if (!store?.id) return;
+    const parsed = printerSchema.safeParse(draft);
+    if (!parsed.success) {
+      const first = parsed.error.errors[0];
+      toast({
+        title: "Dados inválidos",
+        description: first?.message ?? "Verifique os campos.",
+        variant: "destructive",
+      });
+      return;
+    }
     setSaving(true);
     try {
-      // Conecta conforme tipo escolhido
+      // Conecta conforme tipo escolhido (rede não precisa de conexão local)
       if (draft.conn === "system") {
         try { await printer.connectSystemDriver(); } catch {}
-      } else {
+      } else if (draft.conn === "usb") {
         try { await printer.connect(); } catch {}
       }
 
       const finalName =
         draft.name.trim() ||
-        (draft.conn === "system" ? "Impressora do Sistema" : "Impressora USB");
+        (draft.conn === "system"
+          ? "Impressora do Sistema"
+          : draft.conn === "usb"
+            ? "Impressora USB"
+            : `Impressora ${draft.host}`);
 
       const { error } = await supabase.from("store_printers").insert({
         store_id: store.id,
         name: finalName,
-        device_name: draft.conn === "system" ? "Driver do Sistema" : "USB",
+        device_name:
+          draft.conn === "system" ? "Driver do Sistema"
+          : draft.conn === "usb" ? "USB"
+          : `${draft.host}:${draft.port}`,
         role: draft.role,
         paper_width: draft.paperWidth,
         type: draft.conn,
-      });
+        connection_type: draft.conn,
+        host: draft.conn === "network" ? draft.host.trim() : null,
+        port: draft.conn === "network" ? draft.port : null,
+        copies: draft.copies,
+        is_active: true,
+      } as any);
       if (error) throw error;
 
       if (!printer.autoPrint) {
@@ -404,8 +450,44 @@ export default function ImpressoraPage() {
                     </p>
                   </div>
                 </label>
+                <label className={`flex items-start gap-3 rounded-lg border-2 p-3 cursor-pointer transition-colors ${draft.conn === "network" ? "border-primary bg-primary/5" : "border-border hover:bg-muted/40"}`}>
+                  <RadioGroupItem value="network" className="mt-0.5" />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 text-sm font-semibold">
+                      <Network className="h-4 w-4" /> Rede (TCP/IP — porta 9100)
+                    </div>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">
+                      Para impressoras LAN/Wi-Fi com IP fixo. Disponível no instalador desktop.
+                    </p>
+                  </div>
+                </label>
               </RadioGroup>
             </div>
+
+            {/* Campos de rede */}
+            {draft.conn === "network" && (
+              <div className="grid grid-cols-3 gap-3 rounded-lg border bg-muted/30 p-3">
+                <div className="space-y-1.5 col-span-2">
+                  <Label className="text-sm font-medium">IP ou hostname</Label>
+                  <Input
+                    placeholder="192.168.0.100"
+                    value={draft.host}
+                    onChange={(e) => setDraft({ ...draft, host: e.target.value })}
+                    maxLength={253}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-medium">Porta</Label>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={65535}
+                    value={draft.port}
+                    onChange={(e) => setDraft({ ...draft, port: parseInt(e.target.value) || 9100 })}
+                  />
+                </div>
+              </div>
+            )}
 
             {/* Lista de dispositivos USB (Web Serial) */}
             {draft.conn === "usb" && (
@@ -479,7 +561,7 @@ export default function ImpressoraPage() {
             </div>
 
             {/* Setor + Largura */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-3 gap-3">
               <div className="space-y-1.5">
                 <Label className="text-sm font-medium">Setor</Label>
                 <Select
@@ -507,6 +589,18 @@ export default function ImpressoraPage() {
                   </SelectContent>
                 </Select>
               </div>
+              <div className="space-y-1.5">
+                <Label className="text-sm font-medium">Cópias</Label>
+                <Input
+                  type="number"
+                  min={1}
+                  max={5}
+                  value={draft.copies}
+                  onChange={(e) =>
+                    setDraft({ ...draft, copies: Math.max(1, Math.min(5, parseInt(e.target.value) || 1)) })
+                  }
+                />
+              </div>
             </div>
 
             {/* Opções */}
@@ -515,11 +609,6 @@ export default function ImpressoraPage() {
                 <Settings className="h-3.5 w-3.5" /> Opções de impressão
               </Label>
               <div className="rounded-lg border divide-y">
-                <ToggleRow
-                  label="Imprimir duas cópias da comanda"
-                  checked={draft.copies === 2}
-                  onChange={(v) => setDraft({ ...draft, copies: v ? 2 : 1 })}
-                />
                 <ToggleRow
                   label="Canhoto da cozinha"
                   checked={draft.kitchenStub}
