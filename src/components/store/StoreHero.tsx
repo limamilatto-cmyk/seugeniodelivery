@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { MapPin, Clock, Truck, Package, CreditCard, Info, Phone, X, Wallet, QrCode, Banknote } from "lucide-react";
+import { MapPin, Clock, Truck, Package, CreditCard, Info, Phone, X, Wallet, QrCode, Banknote, Bike } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import defaultBanner from "@/assets/store-banner-default.jpg";
 
@@ -47,8 +47,9 @@ export function StoreHero({
   phone,
   storeId,
 }: StoreHeroProps) {
-  const [showPanel, setShowPanel] = useState<"hours" | "info" | "payments" | null>(null);
+  const [showPanel, setShowPanel] = useState<"hours" | "info" | "payments" | "fees" | null>(null);
   const [paymentMethods, setPaymentMethods] = useState<Array<{ id: string; name: string; method: string; icon: string; fee: number }>>([]);
+  const [deliveryZones, setDeliveryZones] = useState<Array<{ id: string; name: string; fee: number; estimated_time: string | null }>>([]);
   const schedule = parseSchedule(openingHours);
 
   useEffect(() => {
@@ -60,6 +61,13 @@ export function StoreHero({
       .eq("enabled", true)
       .order("sort_order", { ascending: true })
       .then(({ data }) => setPaymentMethods(data || []));
+    supabase
+      .from("store_delivery_zones")
+      .select("id, name, fee, estimated_time")
+      .eq("store_id", storeId)
+      .eq("active", true)
+      .order("fee", { ascending: true })
+      .then(({ data }) => setDeliveryZones((data || []) as any));
   }, [storeId]);
 
   const methodIcon = (m: string) => {
@@ -134,6 +142,17 @@ export function StoreHero({
               </div>
               <span className="text-[11px]">Pagamentos</span>
             </button>
+            {deliveryActive && (
+              <button
+                onClick={() => setShowPanel(showPanel === "fees" ? null : "fees")}
+                className="flex flex-col items-center gap-1 text-muted-foreground hover:text-foreground transition-colors group"
+              >
+                <div className={`flex h-10 w-10 items-center justify-center rounded-full transition-all border border-slate-200/50 shadow-sm ${showPanel === "fees" ? "bg-primary/10 text-primary border-primary/20" : "bg-gradient-to-b from-white to-slate-100 group-hover:to-white"}`}>
+                  <Bike className="h-4 w-4" />
+                </div>
+                <span className="text-[11px]">Taxas</span>
+              </button>
+            )}
             <button
               onClick={() => setShowPanel(showPanel === "hours" ? null : "hours")}
               className="flex flex-col items-center gap-1 text-muted-foreground hover:text-foreground transition-colors group"
