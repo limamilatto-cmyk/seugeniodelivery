@@ -52,6 +52,26 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
   const [editingProductName, setEditingProductName] = useState("");
   const [editingProductPrice, setEditingProductPrice] = useState("");
   const [customCategories, setCustomCategories] = useState<string[]>([]);
+  const [hiddenDefaults, setHiddenDefaults] = useState<string[]>([]);
+
+  const lsKey = `lunch_cats_${storeId}`;
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(lsKey);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        setCustomCategories(parsed.custom || []);
+        setHiddenDefaults(parsed.hidden || []);
+      }
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storeId]);
+  useEffect(() => {
+    try {
+      localStorage.setItem(lsKey, JSON.stringify({ custom: customCategories, hidden: hiddenDefaults }));
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [customCategories, hiddenDefaults, storeId]);
 
   const saveProductEdit = async (prod: LunchProduct) => {
     const newName = editingProductName.trim();
@@ -282,11 +302,11 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
 
   const defaultCategories = ["acompanhamento", "carne", "salada"];
   const categories = Array.from(new Set([
-    ...defaultCategories,
+    ...defaultCategories.filter(c => !hiddenDefaults.includes(c)),
     ...customCategories,
     ...settings.map(s => s.category),
     ...options.map(o => o.category),
-  ]));
+  ])).filter(c => !hiddenDefaults.includes(c));
   const formatCategoryTitle = (cat: string) =>
     cat.charAt(0).toUpperCase() + cat.slice(1);
 
@@ -310,12 +330,21 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
     if (!name) return;
     const slug = name.trim().toLowerCase().replace(/\s+/g, "_");
     if (!slug || slug === oldCat) return;
+    if (categories.includes(slug)) {
+      toast({ title: "Já existe uma categoria com esse nome", variant: "destructive" });
+      return;
+    }
     // Atualização otimista na UI
     setCustomCategories(prev => {
       const next = prev.filter(c => c !== oldCat);
-      if (!next.includes(slug) && !defaultCategories.includes(slug)) next.push(slug);
+      if (!next.includes(slug)) next.push(slug);
       return next;
     });
+    // Se renomeou uma categoria padrão, esconde a antiga
+    if (defaultCategories.includes(oldCat)) {
+      setHiddenDefaults(prev => prev.includes(oldCat) ? prev : [...prev, oldCat]);
+    }
+    if (newCategory === oldCat) setNewCategory(slug);
     setOptions(prev => prev.map(o => o.category === oldCat ? { ...o, category: slug } : o));
     setSettings(prev => prev.map(s => s.category === oldCat ? { ...s, category: slug } : s));
     toast({ title: "Categoria renomeada!" });
@@ -332,14 +361,23 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
           if (error) console.warn("[lunch] rename options falhou:", error.message);
         });
     }
+    const existingSetting = settings.find(s => s.category === oldCat);
     supabase
       .from("store_lunch_settings")
-      .update({ category: slug })
-      .eq("store_id", storeId)
-      .eq("category", oldCat)
+      .upsert({ store_id: storeId, category: slug, max_items: existingSetting?.max_items ?? 1 }, { onConflict: "store_id,category" })
       .then(({ error }) => {
         if (error) console.warn("[lunch] rename settings falhou:", error.message);
       });
+    if (existingSetting) {
+      supabase
+        .from("store_lunch_settings")
+        .delete()
+        .eq("store_id", storeId)
+        .eq("category", oldCat)
+        .then(({ error }) => {
+          if (error) console.warn("[lunch] delete old settings falhou:", error.message);
+        });
+    }
   };
 
   const handleDeleteCategory = async (cat: string) => {
@@ -349,6 +387,9 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
     setOptions(prev => prev.filter(o => o.category !== cat));
     setSettings(prev => prev.filter(s => s.category !== cat));
     setCustomCategories(prev => prev.filter(c => c !== cat));
+    if (defaultCategories.includes(cat)) {
+      setHiddenDefaults(prev => prev.includes(cat) ? prev : [...prev, cat]);
+    }
     if (newCategory === cat) setNewCategory("acompanhamento");
     toast({ title: "Categoria excluída!" });
   };
@@ -360,6 +401,7 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
     setOptions([]);
     setSettings([]);
     setCustomCategories([]);
+    setHiddenDefaults([...defaultCategories]);
     setNewCategory("acompanhamento");
     toast({ title: "Todas as categorias foram excluídas!" });
   };
