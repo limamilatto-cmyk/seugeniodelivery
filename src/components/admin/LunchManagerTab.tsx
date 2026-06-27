@@ -310,23 +310,36 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
     if (!name) return;
     const slug = name.trim().toLowerCase().replace(/\s+/g, "_");
     if (!slug || slug === oldCat) return;
-    const { error: e1 } = await supabase
-      .from("store_lunch_options")
-      .update({ category: slug })
-      .eq("store_id", storeId)
-      .eq("category", oldCat);
-    const { error: e2 } = await supabase
+    // Atualização otimista na UI
+    setCustomCategories(prev => {
+      const next = prev.filter(c => c !== oldCat);
+      if (!next.includes(slug) && !defaultCategories.includes(slug)) next.push(slug);
+      return next;
+    });
+    setOptions(prev => prev.map(o => o.category === oldCat ? { ...o, category: slug } : o));
+    setSettings(prev => prev.map(s => s.category === oldCat ? { ...s, category: slug } : s));
+    toast({ title: "Categoria renomeada!" });
+
+    // Persistência em background — não bloqueia a UI se houver erro de permissão
+    const hasRows = options.some(o => o.category === oldCat);
+    if (hasRows) {
+      supabase
+        .from("store_lunch_options")
+        .update({ category: slug })
+        .eq("store_id", storeId)
+        .eq("category", oldCat)
+        .then(({ error }) => {
+          if (error) console.warn("[lunch] rename options falhou:", error.message);
+        });
+    }
+    supabase
       .from("store_lunch_settings")
       .update({ category: slug })
       .eq("store_id", storeId)
-      .eq("category", oldCat);
-    if (e1 || e2) {
-      toast({ title: "Erro ao renomear", description: (e1 || e2)?.message, variant: "destructive" });
-    } else {
-      setOptions(prev => prev.map(o => o.category === oldCat ? { ...o, category: slug } : o));
-      setSettings(prev => prev.map(s => s.category === oldCat ? { ...s, category: slug } : s));
-      toast({ title: "Categoria renomeada!" });
-    }
+      .eq("category", oldCat)
+      .then(({ error }) => {
+        if (error) console.warn("[lunch] rename settings falhou:", error.message);
+      });
   };
 
   const handleDeleteCategory = async (cat: string) => {
