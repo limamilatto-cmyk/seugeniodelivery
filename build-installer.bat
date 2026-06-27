@@ -8,8 +8,9 @@ call npm install
 if errorlevel 1 goto erro
 
 echo.
-echo [2/3] Compilando o app (Vite build)...
-call npm run build
+echo [2/3] Compilando o app (Vite build para Electron)...
+set ELECTRON=true
+call npx vite build
 if errorlevel 1 goto erro
 
 echo.
