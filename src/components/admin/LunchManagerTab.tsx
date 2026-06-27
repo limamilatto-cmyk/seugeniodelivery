@@ -583,6 +583,18 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
           <Settings2 className="h-5 w-5 text-emerald-600" />
           Opções de Acompanhamento (Cardápio Compartilhado)
         </h2>
+        {categories.length > 0 && (
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleDeleteAllCategories}
+              className="h-9 border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700"
+            >
+              <Trash2 className="h-4 w-4 mr-1.5" /> Excluir todas as categorias
+            </Button>
+          </div>
+        )}
         <div className="bg-emerald-50 border border-emerald-100 rounded-xl p-4 flex flex-col sm:flex-row items-end gap-3">
           <div className="flex-1 w-full space-y-1.5">
             <label className="text-xs font-bold text-emerald-700 uppercase">Novo item de Almoço</label>
