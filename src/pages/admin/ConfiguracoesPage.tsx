@@ -70,6 +70,7 @@ export default function ConfiguracoesPage() {
   const printer = useThermalPrinter();
   const [defaultPrinter, setDefaultPrinter] = useState<string>(store?.printer_name || "");
   const [savingPrinter, setSavingPrinter] = useState(false);
+  const [testingPrinter, setTestingPrinter] = useState(false);
 
   useEffect(() => {
     setDefaultPrinter(store?.printer_name || "");
@@ -88,6 +89,37 @@ export default function ConfiguracoesPage() {
       toast({ title: "Erro ao salvar", description: error.message, variant: "destructive" });
     } else {
       toast({ title: "Impressora padrão salva", description: value || "Nenhuma" });
+    }
+  };
+
+  const handleTestPrinter = async () => {
+    if (!defaultPrinter) {
+      toast({ title: "Selecione uma impressora", variant: "destructive" });
+      return;
+    }
+    setTestingPrinter(true);
+    try {
+      const anyWin = window as any;
+      if (anyWin?.electronAPI?.printTest) {
+        const res = await anyWin.electronAPI.printTest({
+          printerName: defaultPrinter,
+          width: "80mm",
+        });
+        if (res?.success) {
+          toast({ title: "Teste enviado", description: defaultPrinter });
+        } else {
+          toast({ title: "Falha no teste", description: res?.error || "Erro desconhecido", variant: "destructive" });
+        }
+      } else {
+        const ok = await printer.printTest();
+        if (!ok) {
+          toast({ title: "Falha no teste", description: "Conecte a impressora na aba Impressora primeiro.", variant: "destructive" });
+        }
+      }
+    } catch (e: any) {
+      toast({ title: "Erro", description: e?.message || String(e), variant: "destructive" });
+    } finally {
+      setTestingPrinter(false);
     }
   };
   const [notifConfig, setNotifConfig] = useState({
@@ -590,6 +622,18 @@ export default function ConfiguracoesPage() {
                 {!printer.printers?.length && (
                   <p className="text-xs text-muted-foreground">Nenhuma impressora cadastrada. Vá em <strong>Impressora</strong> no menu lateral para adicionar.</p>
                 )}
+                <div className="flex justify-end">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleTestPrinter}
+                    disabled={!defaultPrinter || testingPrinter}
+                  >
+                    <Printer className="h-4 w-4 mr-2" />
+                    {testingPrinter ? "Enviando teste..." : "Teste de impressão"}
+                  </Button>
+                </div>
               </div>
             </CardContent>
           </Card>
