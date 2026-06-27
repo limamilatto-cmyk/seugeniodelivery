@@ -3,15 +3,63 @@ import { X, Send } from "lucide-react";
 
 const WHATSAPP_NUMBER = "5521995489601";
 
-export function WhatsAppFab() {
+interface WhatsAppFabProps {
+  /** Mensagem inicial exibida no chat. Use {nome}, {loja} e {hora} como placeholders. */
+  welcomeMessage?: string;
+  /** Nome do cliente para personalizar a saudação. */
+  customerName?: string;
+  /** Nome da loja para personalizar a saudação. */
+  storeName?: string;
+  /** Número do WhatsApp (somente dígitos, com DDI). */
+  phoneNumber?: string;
+  /** Título exibido no header do chat. */
+  agentName?: string;
+}
+
+function getGreeting(hour: number): string {
+  if (hour < 12) return "Bom dia";
+  if (hour < 18) return "Boa tarde";
+  return "Boa noite";
+}
+
+function interpolate(template: string, vars: Record<string, string>): string {
+  return template.replace(/\{(\w+)\}/g, (_, key) => vars[key] ?? "");
+}
+
+export function WhatsAppFab({
+  welcomeMessage,
+  customerName,
+  storeName,
+  phoneNumber = WHATSAPP_NUMBER,
+  agentName = "Seu Gênio - Suporte",
+}: WhatsAppFabProps = {}) {
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
 
+  const now = new Date();
+  const hourLabel = `${getGreeting(now.getHours())}`;
+  const nome = customerName?.trim() || "";
+  const loja = storeName?.trim() || "";
+
+  const defaultTemplate = nome
+    ? "{hora}, {nome}! 👋 Como posso ajudar você{loja_suffix} hoje?"
+    : "{hora}! 👋 Quer simplificar a gestão do seu delivery{loja_suffix}? Envie sua mensagem que respondo no WhatsApp!";
+
+  const finalMessage = interpolate(welcomeMessage ?? defaultTemplate, {
+    hora: hourLabel,
+    nome,
+    loja,
+    loja_suffix: loja ? ` na ${loja}` : "",
+  });
+
   const handleSend = (e: FormEvent) => {
     e.preventDefault();
-    const text = message.trim() || "Olá! Quero saber mais sobre o Seu Gênio.";
+    const fallback = nome
+      ? `Olá! Aqui é ${nome}${loja ? ` da ${loja}` : ""}, quero saber mais sobre o Seu Gênio.`
+      : "Olá! Quero saber mais sobre o Seu Gênio.";
+    const text = message.trim() || fallback;
     window.open(
-      `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`,
+      `https://wa.me/${phoneNumber}?text=${encodeURIComponent(text)}`,
       "_blank",
       "noopener,noreferrer"
     );
@@ -31,7 +79,7 @@ export function WhatsAppFab() {
               className="h-10 w-10 rounded-full bg-white object-contain p-1"
             />
             <div className="flex-1">
-              <div className="text-sm font-semibold leading-tight">Seu Gênio - Suporte</div>
+              <div className="text-sm font-semibold leading-tight">{agentName}</div>
               <div className="flex items-center gap-1.5 text-xs opacity-90">
                 <span className="inline-block h-2 w-2 rounded-full bg-green-400 animate-pulse" />
                 Online agora
@@ -55,7 +103,7 @@ export function WhatsAppFab() {
                 className="h-8 w-8 flex-shrink-0 rounded-full bg-white object-contain p-0.5 ring-1 ring-black/5"
               />
               <div className="max-w-[80%] rounded-2xl rounded-tl-sm bg-white px-3.5 py-2.5 text-sm text-foreground shadow-sm">
-                Olá! 👋 Quer simplificar a gestão do seu delivery? Envie sua mensagem que respondo no WhatsApp!
+                {finalMessage}
               </div>
             </div>
           </div>
