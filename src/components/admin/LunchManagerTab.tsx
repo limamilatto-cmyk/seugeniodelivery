@@ -343,17 +343,25 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
   };
 
   const handleDeleteCategory = async (cat: string) => {
-    if (defaultCategories.includes(cat)) {
-      toast({ title: "Categoria padrão não pode ser excluída", variant: "destructive" });
-      return;
-    }
     if (!window.confirm(`Excluir categoria "${formatCategoryTitle(cat)}" e todos os itens dela?`)) return;
     await supabase.from("store_lunch_options").delete().eq("store_id", storeId).eq("category", cat);
     await supabase.from("store_lunch_settings").delete().eq("store_id", storeId).eq("category", cat);
     setOptions(prev => prev.filter(o => o.category !== cat));
     setSettings(prev => prev.filter(s => s.category !== cat));
+    setCustomCategories(prev => prev.filter(c => c !== cat));
     if (newCategory === cat) setNewCategory("acompanhamento");
     toast({ title: "Categoria excluída!" });
+  };
+
+  const handleDeleteAllCategories = async () => {
+    if (!window.confirm("Excluir TODAS as categorias e seus itens? Esta ação não pode ser desfeita.")) return;
+    await supabase.from("store_lunch_options").delete().eq("store_id", storeId);
+    await supabase.from("store_lunch_settings").delete().eq("store_id", storeId);
+    setOptions([]);
+    setSettings([]);
+    setCustomCategories([]);
+    setNewCategory("acompanhamento");
+    toast({ title: "Todas as categorias foram excluídas!" });
   };
 
   const renderCategory = (cat: string, title: string) => {
@@ -374,11 +382,9 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
               <Button variant="ghost" size="sm" onClick={() => handleRenameCategory(cat)} className="h-7 w-7 p-0 text-slate-400 hover:text-emerald-600" title="Renomear categoria">
                 <Pencil className="h-3 w-3" />
               </Button>
-              {!defaultCategories.includes(cat) && (
-                <Button variant="ghost" size="sm" onClick={() => handleDeleteCategory(cat)} className="h-7 w-7 p-0 text-slate-400 hover:text-red-500" title="Excluir categoria">
-                  <Trash2 className="h-3 w-3" />
-                </Button>
-              )}
+              <Button variant="ghost" size="sm" onClick={() => handleDeleteCategory(cat)} className="h-7 w-7 p-0 text-slate-400 hover:text-red-500" title="Excluir categoria">
+                <Trash2 className="h-3 w-3" />
+              </Button>
             </div>
           </div>
           <div className="flex items-center justify-between bg-emerald-50/50 p-2 rounded-lg border border-emerald-100/50">
