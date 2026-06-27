@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Plus, Search, Pizza, ShoppingBag, Star, Pencil, Trash2, FileUp, Eye, GripVertical, Tag, LayoutGrid, Layout, Utensils, ChevronDown, ChevronRight } from "lucide-react";
+import { Plus, Search, Pizza, ShoppingBag, Star, Pencil, Trash2, FileUp, Eye, GripVertical, Tag, LayoutGrid, Layout, Utensils, ChevronDown, ChevronRight, Copy } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ProductImportDialog } from "@/components/admin/ProductImportDialog";
 import { cn } from "@/lib/utils";
@@ -154,6 +154,45 @@ export default function ProdutosPage() {
     }
   };
 
+  const handleDuplicate = async (p: Product) => {
+    if (!store) return;
+    // Fetch full row to copy all fields
+    const { data: full, error: fetchErr } = await supabase
+      .from("store_products")
+      .select("*")
+      .eq("id", p.id)
+      .single();
+    if (fetchErr || !full) {
+      toast({ title: "Erro ao duplicar", description: fetchErr?.message, variant: "destructive" });
+      return;
+    }
+    const { id, created_at, updated_at, ...rest } = full as any;
+    const insertPayload = { ...rest, name: `${rest.name} (cópia)` };
+    const { data: created, error } = await supabase
+      .from("store_products")
+      .insert(insertPayload)
+      .select()
+      .single();
+    if (error || !created) {
+      toast({ title: "Erro ao duplicar", description: error?.message, variant: "destructive" });
+      return;
+    }
+    // Duplicate addons
+    const { data: addons } = await supabase
+      .from("store_product_addons")
+      .select("*")
+      .eq("product_id", p.id);
+    if (addons && addons.length > 0) {
+      const newAddons = addons.map((a: any) => {
+        const { id, created_at, updated_at, ...arest } = a;
+        return { ...arest, product_id: created.id };
+      });
+      await supabase.from("store_product_addons").insert(newAddons);
+    }
+    toast({ title: "Produto duplicado!" });
+    refetchData();
+  };
+
   const handleToggleActive = async (p: Product) => {
     const { error } = await supabase.
     from("store_products").
@@ -232,6 +271,9 @@ export default function ProdutosPage() {
           <Switch checked={p.is_active} onCheckedChange={() => handleToggleActive(p)} className="scale-90" />
           <Button variant="ghost" size="sm" onClick={() => openEdit(p)} className="h-8 w-8 p-0 text-slate-500 hover:text-primary">
             <Pencil className="h-3.5 w-3.5" />
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => handleDuplicate(p)} className="h-8 w-8 p-0 text-slate-500 hover:text-primary" title="Duplicar">
+            <Copy className="h-3.5 w-3.5" />
           </Button>
           <Button variant="ghost" size="sm" onClick={() => handleDelete(p.id)} className="h-8 w-8 p-0 text-slate-400 hover:text-red-500">
             <Trash2 className="h-3.5 w-3.5" />
