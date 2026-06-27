@@ -68,6 +68,28 @@ export default function ConfiguracoesPage() {
   const [uploadingBg, setUploadingBg] = useState(false);
   const bgInputRef = useRef<HTMLInputElement>(null);
   const printer = useThermalPrinter();
+  const [defaultPrinter, setDefaultPrinter] = useState<string>(store?.printer_name || "");
+  const [savingPrinter, setSavingPrinter] = useState(false);
+
+  useEffect(() => {
+    setDefaultPrinter(store?.printer_name || "");
+  }, [store?.printer_name]);
+
+  const handleSaveDefaultPrinter = async (value: string) => {
+    if (!store) return;
+    setDefaultPrinter(value);
+    setSavingPrinter(true);
+    const { error } = await supabase
+      .from("stores")
+      .update({ printer_name: value })
+      .eq("id", store.id);
+    setSavingPrinter(false);
+    if (error) {
+      toast({ title: "Erro ao salvar", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Impressora padrão salva", description: value || "Nenhuma" });
+    }
+  };
   const [notifConfig, setNotifConfig] = useState({
     newOrder: true,
     orderReady: true,
@@ -545,6 +567,29 @@ export default function ConfiguracoesPage() {
                   <p className="text-sm text-muted-foreground">Tocar som quando um novo pedido for recebido no painel</p>
                 </div>
                 <Switch checked={true} />
+              </div>
+              <div className="p-4 rounded-xl border bg-muted/5 space-y-3">
+                <div className="flex items-center gap-2">
+                  <Printer className="h-4 w-4 text-primary" />
+                  <Label className="text-base font-medium">Impressora padrão para pedidos</Label>
+                </div>
+                <p className="text-sm text-muted-foreground">Selecione qual impressora cadastrada deve receber automaticamente os pedidos.</p>
+                <Select value={defaultPrinter || "none"} onValueChange={(v) => handleSaveDefaultPrinter(v === "none" ? "" : v)}>
+                  <SelectTrigger disabled={savingPrinter}>
+                    <SelectValue placeholder="Selecione uma impressora" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Nenhuma</SelectItem>
+                    {printer.printers?.map((p: any) => (
+                      <SelectItem key={p.id} value={p.device_name || p.name}>
+                        {p.name} {p.role ? `· ${p.role}` : ""}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {!printer.printers?.length && (
+                  <p className="text-xs text-muted-foreground">Nenhuma impressora cadastrada. Vá em <strong>Impressora</strong> no menu lateral para adicionar.</p>
+                )}
               </div>
             </CardContent>
           </Card>
