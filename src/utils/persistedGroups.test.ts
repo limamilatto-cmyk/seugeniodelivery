@@ -1,6 +1,10 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import {
+  DEFAULT_ADDON_GROUP_ORDER,
+  createAlwaysLoadedGuard,
   createLoadedGuard,
+  getAddonGroupStorageKeys,
+  loadPersistedAddonGroups,
   loadJSON,
   safePersist,
   type StorageLike,
@@ -25,6 +29,44 @@ describe("createLoadedGuard", () => {
     expect(g.isLoaded()).toBe(false);
     g.markLoaded();
     expect(g.isLoaded()).toBe(true);
+  });
+});
+
+describe("createAlwaysLoadedGuard", () => {
+  it("allows persistence immediately when state is synchronously hydrated", () => {
+    const guard = createAlwaysLoadedGuard();
+    expect(guard.isLoaded()).toBe(true);
+  });
+});
+
+describe("addon group storage helpers", () => {
+  it("builds stable localStorage keys for a product", () => {
+    expect(getAddonGroupStorageKeys("prod-1")).toEqual({
+      groupsKey: "addon_groups_prod-1",
+      orderKey: "addon_group_order_prod-1",
+    });
+  });
+
+  it("hydrates group map and order synchronously before any persist effect can run", () => {
+    const storage = memStorage({
+      "addon_groups_prod-1": JSON.stringify({ addon1: "Bebidas", addon2: "Sobremesas" }),
+      "addon_group_order_prod-1": JSON.stringify(["Complementos", "Bebidas", "Sobremesas", "Sem itens"]),
+    });
+
+    const hydrated = loadPersistedAddonGroups(storage, "prod-1");
+
+    expect(hydrated.groupMap).toEqual({ addon1: "Bebidas", addon2: "Sobremesas" });
+    expect(hydrated.groupOrder).toEqual(["Complementos", "Bebidas", "Sobremesas", "Sem itens"]);
+  });
+
+  it("uses a fresh default order when nothing is saved", () => {
+    const storage = memStorage();
+    const first = loadPersistedAddonGroups(storage, "prod-1");
+    const second = loadPersistedAddonGroups(storage, "prod-1");
+
+    expect(first.groupOrder).toEqual(DEFAULT_ADDON_GROUP_ORDER);
+    expect(second.groupOrder).toEqual(DEFAULT_ADDON_GROUP_ORDER);
+    expect(first.groupOrder).not.toBe(second.groupOrder);
   });
 });
 
@@ -84,5 +126,23 @@ describe("safePersist", () => {
     // 3) Subsequent writes (with loaded state) succeed.
     expect(safePersist(guard, storage, "groups", groups)).toBe(true);
     expect(JSON.parse(storage.data.groups)).toEqual(groups);
+  });
+
+  it("synchronous hydration + immediate persist keeps all duplicated categories", () => {
+    const productId = "duplicated-product";
+    const { groupsKey, orderKey } = getAddonGroupStorageKeys(productId);
+    const storage = memStorage({
+      [groupsKey]: JSON.stringify({ new1: "Bebidas", new2: "Sobremesas" }),
+      [orderKey]: JSON.stringify(["Complementos", "Bebidas", "Sobremesas", "Grupo vazio"]),
+    });
+
+    const hydrated = loadPersistedAddonGroups(storage, productId);
+    const guard = createAlwaysLoadedGuard();
+
+    expect(safePersist(guard, storage, groupsKey, hydrated.groupMap)).toBe(true);
+    expect(safePersist(guard, storage, orderKey, hydrated.groupOrder)).toBe(true);
+
+    expect(JSON.parse(storage.data[groupsKey])).toEqual({ new1: "Bebidas", new2: "Sobremesas" });
+    expect(JSON.parse(storage.data[orderKey])).toEqual(["Complementos", "Bebidas", "Sobremesas", "Grupo vazio"]);
   });
 });

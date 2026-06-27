@@ -19,6 +19,20 @@ export interface LoadedGuard {
   markLoaded(): void;
 }
 
+export interface PersistedAddonGroups {
+  groupMap: Record<string, string>;
+  groupOrder: string[];
+}
+
+export const DEFAULT_ADDON_GROUP_ORDER = ["Complementos"];
+
+export function getAddonGroupStorageKeys(productId: string): { groupsKey: string; orderKey: string } {
+  return {
+    groupsKey: `addon_groups_${productId}`,
+    orderKey: `addon_group_order_${productId}`,
+  };
+}
+
 export function createLoadedGuard(): LoadedGuard {
   let loaded = false;
   return {
@@ -26,6 +40,13 @@ export function createLoadedGuard(): LoadedGuard {
     markLoaded: () => {
       loaded = true;
     },
+  };
+}
+
+export function createAlwaysLoadedGuard(): LoadedGuard {
+  return {
+    isLoaded: () => true,
+    markLoaded: () => undefined,
   };
 }
 
@@ -37,6 +58,15 @@ export function loadJSON<T>(storage: StorageLike, key: string, fallback: T): T {
   } catch {
     return fallback;
   }
+}
+
+export function loadPersistedAddonGroups(storage: StorageLike, productId: string): PersistedAddonGroups {
+  const { groupsKey, orderKey } = getAddonGroupStorageKeys(productId);
+
+  return {
+    groupMap: loadJSON<Record<string, string>>(storage, groupsKey, {}),
+    groupOrder: loadJSON<string[]>(storage, orderKey, [...DEFAULT_ADDON_GROUP_ORDER]),
+  };
 }
 
 /**

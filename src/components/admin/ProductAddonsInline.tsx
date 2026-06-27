@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { createLoadedGuard, loadJSON, safePersist } from "@/utils/persistedGroups";
+import { useEffect, useMemo, useState } from "react";
+import { createAlwaysLoadedGuard, getAddonGroupStorageKeys, loadPersistedAddonGroups, safePersist } from "@/utils/persistedGroups";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
@@ -43,13 +43,12 @@ export function ProductAddonsInline({ productId, storeId, productName }: Props) 
   const [loading, setLoading] = useState(true);
 
   // Agrupamento local (persistido por produto): { [addonId]: groupName }
-  const groupsKey = `addon_groups_${productId}`;
-  const orderKey = `addon_group_order_${productId}`;
-  const [groupMap, setGroupMap] = useState<Record<string, string>>({});
-  const [groupOrder, setGroupOrder] = useState<string[]>([]);
+  const { groupsKey, orderKey } = getAddonGroupStorageKeys(productId);
+  const initialGroups = () => loadPersistedAddonGroups(localStorage, productId);
+  const [groupMap, setGroupMap] = useState<Record<string, string>>(() => initialGroups().groupMap);
+  const [groupOrder, setGroupOrder] = useState<string[]>(() => initialGroups().groupOrder);
   const [newInputs, setNewInputs] = useState<Record<string, { name: string; price: string }>>({});
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
-  const guardRef = useRef(createLoadedGuard());
 
   const toggleGroup = (g: string) =>
     setCollapsedGroups(prev => ({ ...prev, [g]: !prev[g] }));
@@ -69,21 +68,11 @@ export function ProductAddonsInline({ productId, storeId, productName }: Props) 
   };
 
   useEffect(() => {
-    guardRef.current = createLoadedGuard();
-    setGroupMap(loadJSON<Record<string, string>>(localStorage, groupsKey, {}));
-    setGroupOrder(loadJSON<string[]>(localStorage, orderKey, ["Complementos"]));
-    guardRef.current.markLoaded();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [productId]);
-
+    safePersist(createAlwaysLoadedGuard(), localStorage, groupsKey, groupMap);
+  }, [groupMap, groupsKey]);
   useEffect(() => {
-    safePersist(guardRef.current, localStorage, groupsKey, groupMap);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [groupMap]);
-  useEffect(() => {
-    safePersist(guardRef.current, localStorage, orderKey, groupOrder);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [groupOrder]);
+    safePersist(createAlwaysLoadedGuard(), localStorage, orderKey, groupOrder);
+  }, [groupOrder, orderKey]);
 
   const fetchAddons = async () => {
     setLoading(true);
