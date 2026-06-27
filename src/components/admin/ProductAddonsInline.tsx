@@ -5,6 +5,21 @@ import { Button } from "@/components/ui/button";
 import { Plus, Trash2, GripVertical, Pencil, ChevronDown, ChevronRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import {
+  DndContext,
+  closestCenter,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  verticalListSortingStrategy,
+  arrayMove,
+  useSortable,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 
 interface Addon {
   id: string;
@@ -36,6 +51,20 @@ export function ProductAddonsInline({ productId, storeId, productName }: Props) 
 
   const toggleGroup = (g: string) =>
     setCollapsedGroups(prev => ({ ...prev, [g]: !prev[g] }));
+
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
+
+  const handleGroupDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    setGroupOrder(prev => {
+      const list = [...allGroups];
+      const oldIdx = list.indexOf(String(active.id));
+      const newIdx = list.indexOf(String(over.id));
+      if (oldIdx === -1 || newIdx === -1) return prev;
+      return arrayMove(list, oldIdx, newIdx);
+    });
+  };
 
   useEffect(() => {
     try {
@@ -154,14 +183,30 @@ export function ProductAddonsInline({ productId, storeId, productName }: Props) 
     return Array.from(set);
   }, [groupOrder, groupMap, addons]);
 
-  const renderGroup = (group: string) => {
+  const SortableGroup = ({ group }: { group: string }) => {
+    const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: group });
+    const style = {
+      transform: CSS.Transform.toString(transform),
+      transition,
+      zIndex: isDragging ? 30 : "auto",
+      opacity: isDragging ? 0.85 : 1,
+    } as React.CSSProperties;
     const items = addons.filter(a => (groupMap[a.id] || "Complementos") === group);
     const input = newInputs[group] || { name: "", price: "" };
     const collapsed = !!collapsedGroups[group];
     return (
-      <div key={group} className="border-t border-slate-200 first:border-t-0">
+      <div ref={setNodeRef} style={style} className="border-t border-slate-200 first:border-t-0 bg-white">
         <div className="flex items-center justify-between px-6 py-3 bg-amber-50/60 border-b border-amber-100">
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              className="cursor-grab active:cursor-grabbing touch-none text-slate-400 hover:text-slate-600 shrink-0"
+              aria-label="Arrastar grupo"
+              {...attributes}
+              {...listeners}
+            >
+              <GripVertical className="h-4 w-4" />
+            </button>
             <button
               type="button"
               onClick={() => toggleGroup(group)}
@@ -264,7 +309,11 @@ export function ProductAddonsInline({ productId, storeId, productName }: Props) 
         <div className="px-6 py-4 text-xs text-slate-400">Carregando complementos...</div>
       ) : (
         <>
-          {allGroups.map(renderGroup)}
+          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleGroupDragEnd}>
+            <SortableContext items={allGroups} strategy={verticalListSortingStrategy}>
+              {allGroups.map((g) => <SortableGroup key={g} group={g} />)}
+            </SortableContext>
+          </DndContext>
           <div className="px-6 py-3 border-t border-slate-200 bg-white flex justify-center">
             <Button variant="outline" size="sm" onClick={addGroup} className="h-8">
               <Plus className="h-3.5 w-3.5 mr-1" /> Adicionar outro grupo de complementos
