@@ -229,13 +229,33 @@ export default function ProdutosPage() {
       .from("store_product_addons")
       .select("*")
       .eq("product_id", p.id);
+    const idMap: Record<string, string> = {};
     if (addons && addons.length > 0) {
-      const newAddons = addons.map((a: any) => {
-        const { id, created_at, updated_at, ...arest } = a;
-        return { ...arest, product_id: created.id };
-      });
-      await supabase.from("store_product_addons").insert(newAddons);
+      // Insert one-by-one to map old -> new ids (needed to rebuild group assignments)
+      for (const a of addons as any[]) {
+        const { id: oldId, created_at, updated_at, ...arest } = a;
+        const { data: ins } = await supabase
+          .from("store_product_addons")
+          .insert({ ...arest, product_id: created.id })
+          .select()
+          .single();
+        if (ins) idMap[oldId] = (ins as any).id;
+      }
     }
+    // Copy addon groups (stored in localStorage per product)
+    try {
+      const oldGroups = JSON.parse(localStorage.getItem(`addon_groups_${p.id}`) || "{}");
+      const oldOrder = JSON.parse(localStorage.getItem(`addon_group_order_${p.id}`) || "[]");
+      const newGroups: Record<string, string> = {};
+      for (const [oldAddonId, groupName] of Object.entries(oldGroups)) {
+        const newId = idMap[oldAddonId];
+        if (newId) newGroups[newId] = groupName as string;
+      }
+      localStorage.setItem(`addon_groups_${created.id}`, JSON.stringify(newGroups));
+      if (oldOrder.length > 0) {
+        localStorage.setItem(`addon_group_order_${created.id}`, JSON.stringify(oldOrder));
+      }
+    } catch {}
     toast({ title: "Produto duplicado!" });
     refetchData();
   };
