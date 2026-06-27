@@ -19,6 +19,21 @@ import { PizzaSizesTab } from "@/components/admin/PizzaSizesTab";
 import { LunchManagerTab } from "@/components/admin/LunchManagerTab";
 import { ProductAddonsInline } from "@/components/admin/ProductAddonsInline";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
+import {
+  DndContext,
+  closestCenter,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  verticalListSortingStrategy,
+  arrayMove,
+  useSortable,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 
 interface Product {
   id: string;
@@ -55,6 +70,38 @@ export default function ProdutosPage() {
       if (next.has(id)) next.delete(id); else next.add(id);
       return next;
     });
+  };
+
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
+
+  const persistOrder = async (ordered: Product[]) => {
+    await Promise.all(
+      ordered.map((p, idx) =>
+        supabase.from("store_products").update({ sort_order: idx }).eq("id", p.id)
+      )
+    );
+  };
+
+  const handleDragEnd = (event: DragEndEvent, scope: Product[]) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    const oldIdx = scope.findIndex((p) => p.id === active.id);
+    const newIdx = scope.findIndex((p) => p.id === over.id);
+    if (oldIdx === -1 || newIdx === -1) return;
+    const reordered = arrayMove(scope, oldIdx, newIdx);
+    // Update global products list, preserving items outside scope
+    setProducts((prev) => {
+      const scopeIds = new Set(scope.map((p) => p.id));
+      const reorderedMap = new Map(reordered.map((p, i) => [p.id, i]));
+      const others = prev.filter((p) => !scopeIds.has(p.id));
+      return [...others, ...reordered].sort((a, b) => {
+        const ai = reorderedMap.get(a.id);
+        const bi = reorderedMap.get(b.id);
+        if (ai !== undefined && bi !== undefined) return ai - bi;
+        return 0;
+      });
+    });
+    persistOrder(reordered);
   };
 
   const fetchData = async (showLoading = true) => {
@@ -230,17 +277,32 @@ export default function ProdutosPage() {
 
   }
 
-  const renderProductRow = (p: Product) => {
+  const ProductRow = ({ p }: { p: Product }) => {
+    const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: p.id });
+    const style = {
+      transform: CSS.Transform.toString(transform),
+      transition,
+      zIndex: isDragging ? 50 : "auto",
+      opacity: isDragging ? 0.8 : 1,
+    } as React.CSSProperties;
     const expanded = expandedProducts.has(p.id);
     return (
-      <div key={p.id} className="border-b border-slate-100 last:border-b-0">
+      <div ref={setNodeRef} style={style} className="border-b border-slate-100 last:border-b-0 bg-white">
         <div
           className={cn(
             "flex items-center gap-3 px-4 py-3 hover:bg-slate-50/60 transition-colors",
             !p.is_active && "opacity-60"
           )}
         >
-          <GripVertical className="h-4 w-4 text-slate-300 shrink-0" />
+          <button
+            type="button"
+            className="cursor-grab active:cursor-grabbing touch-none text-slate-300 hover:text-slate-500 shrink-0"
+            aria-label="Arrastar para reordenar"
+            {...attributes}
+            {...listeners}
+          >
+            <GripVertical className="h-4 w-4" />
+          </button>
           <button
             type="button"
             onClick={() => toggleExpand(p.id)}
@@ -285,6 +347,18 @@ export default function ProdutosPage() {
       </div>
     );
   };
+
+  const SortableProductList = ({ items }: { items: Product[] }) => (
+    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={(e) => handleDragEnd(e, items)}>
+      <SortableContext items={items.map((p) => p.id)} strategy={verticalListSortingStrategy}>
+        <div>
+          {items.map((p) => (
+            <ProductRow key={p.id} p={p} />
+          ))}
+        </div>
+      </SortableContext>
+    </DndContext>
+  );
 
   return (
     <div className="space-y-6">
@@ -398,7 +472,7 @@ export default function ProdutosPage() {
                   {groups.promo.length === 0 ? (
                     <p className="px-4 py-6 text-sm text-slate-400 text-center">Nenhum item em promoção</p>
                   ) : (
-                    <div>{groups.promo.map(renderProductRow)}</div>
+                    <SortableProductList items={groups.promo} />
                   )}
                 </AccordionContent>
               </AccordionItem>
@@ -439,7 +513,7 @@ export default function ProdutosPage() {
                       {catProducts.length === 0 ? (
                         <p className="px-4 py-6 text-sm text-slate-400 text-center">Nenhum item</p>
                       ) : (
-                        <div>{catProducts.map(renderProductRow)}</div>
+                        <SortableProductList items={catProducts} />
                       )}
                     </AccordionContent>
                   </AccordionItem>
