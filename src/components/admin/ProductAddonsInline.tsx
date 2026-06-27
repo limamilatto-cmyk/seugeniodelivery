@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
@@ -48,6 +48,7 @@ export function ProductAddonsInline({ productId, storeId, productName }: Props) 
   const [groupOrder, setGroupOrder] = useState<string[]>([]);
   const [newInputs, setNewInputs] = useState<Record<string, { name: string; price: string }>>({});
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  const loadedRef = useRef(false);
 
   const toggleGroup = (g: string) =>
     setCollapsedGroups(prev => ({ ...prev, [g]: !prev[g] }));
@@ -73,14 +74,17 @@ export function ProductAddonsInline({ productId, storeId, productName }: Props) 
     } catch {
       setGroupOrder(["Complementos"]);
     }
+    loadedRef.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [productId]);
 
   useEffect(() => {
+    if (!loadedRef.current) return;
     try { localStorage.setItem(groupsKey, JSON.stringify(groupMap)); } catch {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [groupMap]);
   useEffect(() => {
+    if (!loadedRef.current) return;
     try { localStorage.setItem(orderKey, JSON.stringify(groupOrder)); } catch {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [groupOrder]);
