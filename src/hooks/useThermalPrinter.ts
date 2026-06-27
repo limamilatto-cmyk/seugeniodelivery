@@ -459,8 +459,14 @@ export function useThermalPrinter() {
       if (isElectron && window.electronAPI) {
         const res = await window.electronAPI.printReceipt({
           printerName: prnt.device_name,
+          host: (prnt as any).host || undefined,
+          port: (prnt as any).port || 9100,
           data: Array.from(escPosData),
-          options: { raw: true, copies: (store as any)?.printer_copies || 1 }
+          options: {
+            raw: true,
+            copies: (prnt as any).copies || (store as any)?.printer_copies || 1,
+            paperWidth: parseInt(prnt.paper_width || paperWidth) || 80,
+          }
         });
         if (!res.success) allSuccess = false;
         addHistory(`Pedido #${order.orderNumber} (${prnt.role})`, res.success);
