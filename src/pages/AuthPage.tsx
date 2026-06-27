@@ -150,17 +150,17 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-primary px-4">
-      {/* Top white band */}
-      <div className="absolute inset-x-0 top-0 -z-0 h-[55vh] bg-white" />
-      <div className="absolute left-1/2 top-[55vh] -z-0 h-[600px] w-[600px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/10 blur-3xl" />
+    <div className="relative min-h-screen overflow-hidden bg-gray-100 px-4">
+      {/* Top blue band */}
+      <div className="absolute inset-x-0 top-0 -z-0 h-[55vh] bg-primary" />
+      <div className="absolute left-1/2 top-[55vh] -z-0 h-[600px] w-[600px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/5 blur-3xl" />
 
       <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-[440px] flex-col items-center justify-center gap-6 py-12">
         <Link to="/" className="group inline-flex items-center justify-center transition-transform hover:scale-105">
           <img
             src={logoSeuGenio}
             alt="Seu Gênio Delivery"
-            className="h-auto w-full max-w-[260px] object-contain drop-shadow-lg sm:max-w-[300px]"
+            className="h-auto w-full max-w-[260px] object-contain drop-shadow-lg sm:max-w-[300px] [filter:brightness(0)_invert(1)_drop-shadow(0_4px_12px_rgba(0,0,0,0.25))]"
           />
         </Link>
         <motion.div
@@ -284,7 +284,7 @@ export default function AuthPage() {
         </motion.div>
 
         <div className="mt-8 flex justify-center">
-          <Link to="/" className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-white/80 transition-colors hover:text-white">
+          <Link to="/" className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-muted-foreground transition-colors hover:text-foreground">
             <ArrowLeft className="h-3 w-3" />
             Voltar ao site
           </Link>
