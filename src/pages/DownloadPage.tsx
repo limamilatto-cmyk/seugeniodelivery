@@ -362,6 +362,7 @@ export default function DownloadPage() {
           </div>
         </div>
       </main>
+      <LandingFooter />
     </div>
   );
 }
