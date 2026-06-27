@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import logoSeuGenio from "@/assets/logo-seu-genio.png";
+import logoSeuGenio from "/logo-seu-genio-login.png";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Link } from "react-router-dom";
@@ -161,13 +161,8 @@ export default function AuthPage() {
           className="relative overflow-hidden rounded-[2.5rem] bg-white p-8 shadow-premium ring-1 ring-black/5 sm:p-12"
         >
           <div className="mb-10 flex flex-col items-center text-center">
-            <Link to="/" className="group mb-8 flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white shadow-soft ring-1 ring-black/5 transition-transform group-hover:scale-110">
-                <img src={logoSeuGenio} alt="Seu Genio" className="h-8 w-8 object-contain" />
-              </div>
-              <span className="font-display text-2xl font-bold tracking-tight">
-                Seu<span className="text-primary">Genio</span>
-              </span>
+            <Link to="/" className="group mb-8 inline-flex items-center justify-center transition-transform hover:scale-105">
+              <img src={logoSeuGenio} alt="Seu Gênio Delivery" className="h-28 w-auto object-contain sm:h-32" />
             </Link>
 
             <h1 className="font-display text-3xl font-bold tracking-tight text-foreground">
