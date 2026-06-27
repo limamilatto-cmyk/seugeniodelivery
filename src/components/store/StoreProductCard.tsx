@@ -1,6 +1,9 @@
 import { Plus } from "lucide-react";
 import genioMascote from "@/assets/genio-mascote.png";
 
+// Emojis "vazios"/padrão que devem cair no placeholder do mascote
+const isPlaceholderEmoji = (e?: string | null) => !e || e.trim() === "" || e === "🍽️" || e === "🍽";
+
 interface ProductData {
   id: string;
   name: string;
@@ -75,10 +78,10 @@ export function StoreProductCard({ product, onAdd, disabled, layout = "grid", me
         style={fontFamily ? { fontFamily } : undefined}
         className={`group flex w-full items-center gap-2 ${borderClass} border bg-white px-3 py-2 text-left transition-all ${disabled ? "opacity-60 cursor-not-allowed" : "hover:shadow-sm"}`}
       >
-        {product.emoji ? (
-          <span className="text-lg shrink-0">{product.emoji}</span>
-        ) : (
+        {isPlaceholderEmoji(product.emoji) ? (
           <img src={genioMascote} alt="" className="h-6 w-6 shrink-0 object-contain" />
+        ) : (
+          <span className="text-lg shrink-0">{product.emoji}</span>
         )}
         <span className="flex-1 text-xs font-medium truncate">{product.name}</span>
         <span className="text-xs font-bold shrink-0" style={priceColor ? { color: priceColor } : undefined}>
@@ -103,10 +106,10 @@ export function StoreProductCard({ product, onAdd, disabled, layout = "grid", me
           {product.image_url ? (
             <img src={product.image_url} alt={product.name} className={`h-full w-full ${borderClass} object-cover`} />
           ) : (
-            product.emoji ? (
-              <span className="text-2xl">{product.emoji}</span>
-            ) : (
+            isPlaceholderEmoji(product.emoji) ? (
               <img src={genioMascote} alt="" className="h-12 w-12 object-contain" />
+            ) : (
+              <span className="text-2xl">{product.emoji}</span>
             )
           )}
         </div>
@@ -136,10 +139,10 @@ export function StoreProductCard({ product, onAdd, disabled, layout = "grid", me
         {product.image_url ? (
           <img src={product.image_url} alt={product.name} className={`h-full w-full ${borderClass} object-cover`} />
         ) : (
-            product.emoji ? (
-              <span className="text-3xl">{product.emoji}</span>
-            ) : (
+            isPlaceholderEmoji(product.emoji) ? (
               <img src={genioMascote} alt="" className="h-16 w-16 object-contain" />
+            ) : (
+              <span className="text-3xl">{product.emoji}</span>
             )
         )}
       </div>

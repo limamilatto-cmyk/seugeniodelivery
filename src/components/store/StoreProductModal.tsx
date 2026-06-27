@@ -302,10 +302,10 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
           </div>
         ) : (
           <div className="relative flex h-32 w-full items-center justify-center rounded-t-3xl bg-muted sm:rounded-t-3xl">
-            {product.emoji ? (
-              <span className="text-5xl">{product.emoji}</span>
-            ) : (
+            {(!product.emoji || product.emoji === "🍽️" || product.emoji === "🍽") ? (
               <img src={genioMascote} alt="" className="h-24 w-24 object-contain" />
+            ) : (
+              <span className="text-5xl">{product.emoji}</span>
             )}
             <button
               onClick={onClose}
