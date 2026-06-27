@@ -590,6 +590,7 @@ export function useThermalPrinter() {
     changePaperWidth,
     printOrder,
     printTest,
+    refreshStorePrinters: fetchStorePrinters,
     resetToDefaults,
   };
 }
