@@ -12,8 +12,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "electron:dev": "concurrently \"vite\" \"wait-on http://localhost:5173 && electron .\"",
-    "electron:build": "vite build && electron-builder",
-    "electron:install": "vite build && electron-builder --win nsis"
+    "electron:build": "cross-env ELECTRON=true vite build && electron-builder",
+    "electron:install": "cross-env ELECTRON=true vite build && electron-builder --win nsis"
   },
   "main": "electron/main.cjs",
   "build": {
