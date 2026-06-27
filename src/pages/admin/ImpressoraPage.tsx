@@ -159,12 +159,21 @@ export default function ImpressoraPage() {
     setTestError((s) => ({ ...s, [id]: "" }));
     try {
       const isSystem = p.type === "system" || p.device_name === "Driver do Sistema";
-      if (isSystem) {
+      if (isSystem && printer.isElectron && window.electronAPI?.printTest) {
+        const res = await window.electronAPI.printTest({
+          printerName: p.device_name === "Driver do Sistema" ? undefined : p.device_name,
+          width: `${p.paper_width || 80}mm`,
+        });
+        if (!res.success) throw new Error(res.error || "Falha ao enviar teste para o Windows.");
+      } else if (isSystem) {
         try { await printer.connectSystemDriver?.(); } catch {}
+        await printer.printTest();
       } else if (!printer.connected) {
         await printer.connect();
+        await printer.printTest();
+      } else {
+        await printer.printTest();
       }
-      await printer.printTest();
       setTestStatus((s) => ({ ...s, [id]: "success" }));
       toast({ title: "Teste enviado!", description: `Comanda de teste enviada para ${p.name}.` });
       setTimeout(() => setTestStatus((s) => ({ ...s, [id]: "idle" })), 3000);
@@ -194,6 +203,14 @@ export default function ImpressoraPage() {
 
   const handleSave = async () => {
     if (!store?.id) return;
+    if (draft.conn === "system" && printer.isElectron && !draft.deviceName) {
+      toast({
+        title: "Selecione uma impressora",
+        description: "Escolha uma impressora instalada no Windows antes de adicionar.",
+        variant: "destructive",
+      });
+      return;
+    }
     const parsed = printerSchema.safeParse(draft);
     if (!parsed.success) {
       const first = parsed.error.errors[0];
