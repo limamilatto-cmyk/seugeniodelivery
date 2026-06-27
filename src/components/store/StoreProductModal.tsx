@@ -2,7 +2,8 @@ import { useState, useEffect } from "react";
 import { X, Plus, Minus, ShoppingCart, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import genioMascote from "@/assets/genio-mascote.png";
+import placeholderAsset from "@/assets/produto-placeholder.jpeg.asset.json";
+const genioMascote = placeholderAsset.url;
 
 interface PizzaSize {
   id: string;
