@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createLoadedGuard, loadJSON, safePersist } from "@/utils/persistedGroups";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
@@ -48,7 +49,7 @@ export function ProductAddonsInline({ productId, storeId, productName }: Props) 
   const [groupOrder, setGroupOrder] = useState<string[]>([]);
   const [newInputs, setNewInputs] = useState<Record<string, { name: string; price: string }>>({});
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
-  const loadedRef = useRef(false);
+  const guardRef = useRef(createLoadedGuard());
 
   const toggleGroup = (g: string) =>
     setCollapsedGroups(prev => ({ ...prev, [g]: !prev[g] }));
@@ -68,24 +69,19 @@ export function ProductAddonsInline({ productId, storeId, productName }: Props) 
   };
 
   useEffect(() => {
-    try {
-      setGroupMap(JSON.parse(localStorage.getItem(groupsKey) || "{}"));
-      setGroupOrder(JSON.parse(localStorage.getItem(orderKey) || "[\"Complementos\"]"));
-    } catch {
-      setGroupOrder(["Complementos"]);
-    }
-    loadedRef.current = true;
+    guardRef.current = createLoadedGuard();
+    setGroupMap(loadJSON<Record<string, string>>(localStorage, groupsKey, {}));
+    setGroupOrder(loadJSON<string[]>(localStorage, orderKey, ["Complementos"]));
+    guardRef.current.markLoaded();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [productId]);
 
   useEffect(() => {
-    if (!loadedRef.current) return;
-    try { localStorage.setItem(groupsKey, JSON.stringify(groupMap)); } catch {}
+    safePersist(guardRef.current, localStorage, groupsKey, groupMap);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [groupMap]);
   useEffect(() => {
-    if (!loadedRef.current) return;
-    try { localStorage.setItem(orderKey, JSON.stringify(groupOrder)); } catch {}
+    safePersist(guardRef.current, localStorage, orderKey, groupOrder);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [groupOrder]);
 
