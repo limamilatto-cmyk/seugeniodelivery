@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import logoSeuGenio from "/logo-seu-genio-login.png";
+const logoSeuGenio = "/logo-seu-genio-login.png";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Link } from "react-router-dom";
