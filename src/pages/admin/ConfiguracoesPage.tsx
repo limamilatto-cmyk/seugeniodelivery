@@ -580,14 +580,14 @@ export default function ConfiguracoesPage() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="none">Nenhuma</SelectItem>
-                    {(printer as any).state?.printers?.map((p: any) => (
+                    {printer.printers?.map((p: any) => (
                       <SelectItem key={p.id} value={p.device_name || p.name}>
                         {p.name} {p.role ? `· ${p.role}` : ""}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-                {(!((printer as any).state?.printers?.length)) && (
+                {!printer.printers?.length && (
                   <p className="text-xs text-muted-foreground">Nenhuma impressora cadastrada. Vá em <strong>Impressora</strong> no menu lateral para adicionar.</p>
                 )}
               </div>
