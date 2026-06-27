@@ -174,21 +174,53 @@ ipcMain.handle('print-receipt', async (_e, payload = {}) => {
 });
 
 ipcMain.handle('print-test', async (_e, payload = {}) => {
-  const { printerName, host, port, width = '80mm' } = payload;
+  const { printerName, host, port, width = '80mm', storeName = 'Seu Gênio' } = payload;
   const paperWidth = parseInt(String(width)) || 80;
+  const orderNumber = String(Math.floor(Math.random() * 900) + 100);
+  const now = new Date().toLocaleString('pt-BR');
+  const qrData = encodeURIComponent(`SEUGENIO|TESTE|#${orderNumber}|${Date.now()}`);
+  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=0&data=${qrData}`;
   const html = `
-    <div style="text-align:center;font-weight:bold;font-size:14px">TESTE DE IMPRESSÃO</div>
-    <hr/>
-    <div>Impressora: ${printerName || (host ? host + ':' + (port || 9100) : 'padrão')}</div>
-    <div>Largura: ${paperWidth}mm</div>
-    <div>Data: ${new Date().toLocaleString('pt-BR')}</div>
-    <hr/>
-    <div style="text-align:center">Seu Gênio - OK ✔</div>
+    <div style="font-family:monospace;font-size:12px;line-height:1.35">
+      <div style="text-align:center;font-weight:bold;font-size:16px">${storeName}</div>
+      <div style="text-align:center;font-weight:bold;font-size:13px">*** FOLHA DE TESTE ***</div>
+      <div style="text-align:center;font-size:11px">${now}</div>
+      <div>------------------------------------------</div>
+      <div><b>Pedido:</b> #${orderNumber} (TESTE)</div>
+      <div><b>Cliente:</b> João da Silva</div>
+      <div><b>Telefone:</b> (21) 99999-0000</div>
+      <div><b>Endereço:</b> Rua Exemplo, 123 - Centro</div>
+      <div><b>Pagamento:</b> Pix</div>
+      <div>------------------------------------------</div>
+      <div><b>ITENS</b></div>
+      <div>1x  Hambúrguer Artesanal ......... R$ 32,00</div>
+      <div>     + Bacon extra ............... R$  4,00</div>
+      <div>2x  Refrigerante Lata ............ R$ 14,00</div>
+      <div>1x  Batata Frita G ............... R$ 18,00</div>
+      <div>------------------------------------------</div>
+      <div style="text-align:right">Subtotal: R$ 68,00</div>
+      <div style="text-align:right">Entrega:  R$  6,00</div>
+      <div style="text-align:right;font-weight:bold;font-size:14px">TOTAL: R$ 74,00</div>
+      <div>------------------------------------------</div>
+      <div><b>Impressora:</b> ${printerName || (host ? host + ':' + (port || 9100) : 'padrão')}</div>
+      <div><b>Largura:</b> ${paperWidth}mm</div>
+      <div style="text-align:center;margin-top:8px">
+        <img src="${qrUrl}" alt="QR" style="width:160px;height:160px"/>
+        <div style="font-size:10px">Escaneie para validar o teste</div>
+      </div>
+      <div style="text-align:center;margin-top:6px">Seu Gênio - Impressão OK ✔</div>
+      <div style="text-align:center;font-size:10px">-------- fim do teste --------</div>
+    </div>
   `;
   if (host) {
     const text =
       '\x1B\x40' +
-      'TESTE DE IMPRESSAO\n' +
+      '*** FOLHA DE TESTE ***\n' +
+      `${storeName}\n` +
+      `Pedido: #${orderNumber} (TESTE)\n` +
+      'Cliente: Joao da Silva\n' +
+      'Itens: 1x Hamburguer, 2x Refri, 1x Batata\n' +
+      'TOTAL: R$ 74,00\n' +
       `Impressora: ${host}:${port || 9100}\n` +
       `Data: ${new Date().toLocaleString('pt-BR')}\n` +
       'Seu Genio - OK\n\n\n\n' +
