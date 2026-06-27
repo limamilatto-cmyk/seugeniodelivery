@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { X, Plus, Minus, ShoppingCart, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import genioMascote from "@/assets/genio-mascote.png";
 
 interface PizzaSize {
   id: string;
@@ -301,7 +302,11 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
           </div>
         ) : (
           <div className="relative flex h-32 w-full items-center justify-center rounded-t-3xl bg-muted sm:rounded-t-3xl">
-            <span className="text-5xl">{product.emoji || "🍽️"}</span>
+            {product.emoji ? (
+              <span className="text-5xl">{product.emoji}</span>
+            ) : (
+              <img src={genioMascote} alt="" className="h-24 w-24 object-contain" />
+            )}
             <button
               onClick={onClose}
               className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-background/80 backdrop-blur-sm text-foreground hover:bg-background"
