@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useOutletContext } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -19,19 +19,89 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Plus, Pencil, Trash2, Truck, MapPin } from "lucide-react";
-import { useStore } from "@/contexts/StoreContext";
-import type { DeliveryZone } from "@/types/delivery";
+import { Loader2, MapPin, Pencil, Plus, Trash2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import type { CurrentStore } from "@/hooks/useCurrentStore";
 import { useToast } from "@/hooks/use-toast";
 
 const EMPTY_ZONE = { name: "", fee: 0, estimatedTime: "", active: true, minOrderForFree: undefined as number | undefined };
 
+interface AdminDeliveryZone {
+  id: string;
+  name: string;
+  fee: number;
+  estimatedTime: string;
+  active: boolean;
+  minOrderForFree?: number;
+}
+
+interface DeliveryZoneRow {
+  id: string;
+  name: string;
+  fee: number;
+  estimated_time: string | null;
+  is_active: boolean;
+  min_order_for_free: number | null;
+}
+
+function mapDeliveryZone(row: DeliveryZoneRow): AdminDeliveryZone {
+  return {
+    id: row.id,
+    name: row.name,
+    fee: Number(row.fee) || 0,
+    estimatedTime: row.estimated_time ?? "",
+    active: row.is_active,
+    minOrderForFree: row.min_order_for_free ?? undefined,
+  };
+}
+
 export default function TaxasPage() {
-  const { deliveryZones, addDeliveryZone, updateDeliveryZone, removeDeliveryZone } = useStore();
+  const { store } = useOutletContext<{ store: CurrentStore }>();
   const { toast } = useToast();
+  const [deliveryZones, setDeliveryZones] = useState<AdminDeliveryZone[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [showDialog, setShowDialog] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_ZONE);
+
+  const fetchDeliveryZones = useCallback(async (showLoading = true) => {
+    if (!store?.id) return;
+    if (showLoading) setLoading(true);
+
+    const { data, error } = await supabase
+      .from("store_delivery_zones")
+      .select("id,name,fee,estimated_time,is_active,min_order_for_free")
+      .eq("store_id", store.id)
+      .order("name", { ascending: true });
+
+    if (error) {
+      toast({ title: "Erro ao carregar taxas", description: error.message, variant: "destructive" });
+      setDeliveryZones([]);
+    } else {
+      setDeliveryZones(((data ?? []) as DeliveryZoneRow[]).map(mapDeliveryZone));
+    }
+
+    setLoading(false);
+  }, [store?.id, toast]);
+
+  useEffect(() => {
+    fetchDeliveryZones();
+
+    if (!store?.id) return;
+    const channel = supabase
+      .channel(`admin_delivery_zones_${store.id}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "store_delivery_zones", filter: `store_id=eq.${store.id}` },
+        () => fetchDeliveryZones(false)
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [fetchDeliveryZones, store?.id]);
 
   const openNew = () => {
     setEditingId(null);
@@ -39,7 +109,7 @@ export default function TaxasPage() {
     setShowDialog(true);
   };
 
-  const openEdit = (zone: DeliveryZone) => {
+  const openEdit = (zone: AdminDeliveryZone) => {
     setEditingId(zone.id);
     setForm({
       name: zone.name,
@@ -51,7 +121,8 @@ export default function TaxasPage() {
     setShowDialog(true);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
+    if (!store?.id) return;
     if (!form.name.trim()) {
       toast({ title: "Nome obrigatório", variant: "destructive" });
       return;
@@ -61,19 +132,54 @@ export default function TaxasPage() {
       return;
     }
 
-    if (editingId) {
-      updateDeliveryZone(editingId, form);
-      toast({ title: "Região atualizada!" });
-    } else {
-      addDeliveryZone(form);
-      toast({ title: "Região adicionada!" });
+    setSaving(true);
+    const payload = {
+      name: form.name.trim(),
+      fee: form.fee,
+      estimated_time: form.estimatedTime.trim() || null,
+      is_active: form.active,
+      min_order_for_free: form.minOrderForFree ?? null,
+    };
+
+    const { error } = editingId
+      ? await supabase.from("store_delivery_zones").update(payload).eq("id", editingId).eq("store_id", store.id)
+      : await supabase.from("store_delivery_zones").insert({ ...payload, store_id: store.id });
+
+    setSaving(false);
+    if (error) {
+      toast({ title: "Erro ao salvar taxa", description: error.message, variant: "destructive" });
+      return;
     }
+
+    await fetchDeliveryZones(false);
+    toast({ title: editingId ? "Região atualizada!" : "Região adicionada!" });
     setShowDialog(false);
   };
 
-  const handleRemove = (id: string) => {
-    removeDeliveryZone(id);
+  const handleRemove = async (id: string) => {
+    if (!store?.id) return;
+    const { error } = await supabase.from("store_delivery_zones").delete().eq("id", id).eq("store_id", store.id);
+    if (error) {
+      toast({ title: "Erro ao remover região", description: error.message, variant: "destructive" });
+      return;
+    }
+    setDeliveryZones((prev) => prev.filter((zone) => zone.id !== id));
     toast({ title: "Região removida" });
+  };
+
+  const handleActiveChange = async (id: string, active: boolean) => {
+    if (!store?.id) return;
+    setDeliveryZones((prev) => prev.map((zone) => (zone.id === id ? { ...zone, active } : zone)));
+    const { error } = await supabase
+      .from("store_delivery_zones")
+      .update({ is_active: active })
+      .eq("id", id)
+      .eq("store_id", store.id);
+
+    if (error) {
+      setDeliveryZones((prev) => prev.map((zone) => (zone.id === id ? { ...zone, active: !active } : zone)));
+      toast({ title: "Erro ao atualizar status", description: error.message, variant: "destructive" });
+    }
   };
 
   return (
@@ -137,7 +243,20 @@ export default function TaxasPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {deliveryZones.map((zone) => (
+              {loading ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
+                    <Loader2 className="mx-auto mb-2 h-5 w-5 animate-spin" />
+                    Carregando taxas cadastradas...
+                  </TableCell>
+                </TableRow>
+              ) : deliveryZones.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
+                    Nenhuma região cadastrada. Cadastre aqui para aparecer no cardápio.
+                  </TableCell>
+                </TableRow>
+              ) : deliveryZones.map((zone) => (
                 <TableRow key={zone.id}>
                   <TableCell className="font-medium">
                     <div className="flex items-center gap-2">
@@ -159,7 +278,7 @@ export default function TaxasPage() {
                   <TableCell>
                     <Switch
                       checked={zone.active}
-                      onCheckedChange={(checked) => updateDeliveryZone(zone.id, { active: checked })}
+                      onCheckedChange={(checked) => handleActiveChange(zone.id, checked)}
                     />
                   </TableCell>
                   <TableCell className="text-right">
@@ -217,7 +336,10 @@ export default function TaxasPage() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowDialog(false)}>Cancelar</Button>
-            <Button onClick={handleSave}>{editingId ? "Salvar" : "Adicionar"}</Button>
+            <Button onClick={handleSave} disabled={saving}>
+              {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {editingId ? "Salvar" : "Adicionar"}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
