@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
-import { Plus, Trash2, GripVertical, Pencil } from "lucide-react";
+import { Plus, Trash2, GripVertical, Pencil, ChevronDown, ChevronRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
@@ -32,6 +32,10 @@ export function ProductAddonsInline({ productId, storeId, productName }: Props) 
   const [groupMap, setGroupMap] = useState<Record<string, string>>({});
   const [groupOrder, setGroupOrder] = useState<string[]>([]);
   const [newInputs, setNewInputs] = useState<Record<string, { name: string; price: string }>>({});
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+
+  const toggleGroup = (g: string) =>
+    setCollapsedGroups(prev => ({ ...prev, [g]: !prev[g] }));
 
   useEffect(() => {
     try {
@@ -153,10 +157,19 @@ export function ProductAddonsInline({ productId, storeId, productName }: Props) 
   const renderGroup = (group: string) => {
     const items = addons.filter(a => (groupMap[a.id] || "Complementos") === group);
     const input = newInputs[group] || { name: "", price: "" };
+    const collapsed = !!collapsedGroups[group];
     return (
       <div key={group} className="border-t border-slate-200 first:border-t-0">
         <div className="flex items-center justify-between px-6 py-3 bg-amber-50/60 border-b border-amber-100">
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => toggleGroup(group)}
+              className="h-6 w-6 flex items-center justify-center rounded hover:bg-amber-100 text-slate-500 shrink-0"
+              aria-label={collapsed ? "Expandir grupo" : "Recolher grupo"}
+            >
+              {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+            </button>
             <div>
               <p className="text-sm font-semibold text-slate-800">{group}</p>
               <p className="text-[11px] text-slate-500">
@@ -191,7 +204,7 @@ export function ProductAddonsInline({ productId, storeId, productName }: Props) 
           </div>
         </div>
 
-        {items.length === 0 ? (
+        {collapsed ? null : items.length === 0 ? (
           <div className="px-6 py-6 text-center text-xs text-slate-400">
             Nenhum complemento neste grupo. Adicione acima.
           </div>
