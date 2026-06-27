@@ -150,11 +150,12 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4 py-8">
-      {/* Background Decor */}
-      <div className="absolute left-1/2 top-1/2 -z-10 h-[800px] w-[800px] -translate-x-1/2 -translate-y-1/2 [background:radial-gradient(circle_400px_at_50%_50%,#f0fdf4,transparent)]" />
-      
-      <div className="w-full max-w-[440px]">
+    <div className="relative min-h-screen overflow-hidden bg-gray-100 px-4">
+      {/* Top blue band */}
+      <div className="absolute inset-x-0 top-0 -z-0 h-[55vh] bg-primary" />
+      <div className="absolute left-1/2 top-[55vh] -z-0 h-[600px] w-[600px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/5 blur-3xl" />
+
+      <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-[440px] flex-col items-center justify-center py-12">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
