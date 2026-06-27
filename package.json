@@ -31,14 +31,20 @@
       "target": [
         "nsis"
       ],
-      "icon": "public/logo-seu-genio.png"
+      "icon": "public/logo-seu-genio.png",
+      "publisherName": "Seu Genio",
+      "signingHashAlgorithms": ["sha256"],
+      "signAndEditExecutable": true,
+      "rfc3161TimeStampServer": "http://timestamp.digicert.com",
+      "timeStampServer": "http://timestamp.digicert.com"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "shortcutName": "Seu Gênio",
       "artifactName": "${productName} Setup ${version}.${ext}",
-      "uninstallDisplayName": "Desinstalar Seu Gênio"
+      "uninstallDisplayName": "Desinstalar Seu Gênio",
+      "verifyUpdateCodeSignature": true
     }
   },
   "dependencies": {
