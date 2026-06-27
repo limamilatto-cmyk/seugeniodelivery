@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Pencil, Trash2, Star } from "lucide-react";
+import { ProductEmoji } from "@/lib/productPlaceholder";
 import {
   Table,
   TableBody,
@@ -85,7 +86,7 @@ export function ProductTable({
                 {p.image_url ? (
                   <img src={p.image_url} alt={p.name} className="h-full w-full object-cover" />
                 ) : (
-                  <span className="text-xl">{p.emoji || "🍽️"}</span>
+                  <ProductEmoji emoji={p.emoji} className="text-xl" imgClassName="h-8 w-8 object-contain" />
                 )}
               </div>
             </TableCell>

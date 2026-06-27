@@ -9,6 +9,7 @@ import { Plus, Search, Pizza, ShoppingBag, Star, Pencil, Trash2, FileUp, Eye, Gr
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ProductImportDialog } from "@/components/admin/ProductImportDialog";
 import { cn } from "@/lib/utils";
+import { ProductEmoji } from "@/lib/productPlaceholder";
 
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -176,8 +177,8 @@ export default function ProdutosPage() {
       {p.image_url ? (
         <img src={p.image_url} alt={p.name} className="h-10 w-10 rounded-md object-cover border border-slate-200 shrink-0" />
       ) : (
-        <div className="h-10 w-10 rounded-md border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center text-base shrink-0">
-          {p.emoji || "🍽️"}
+        <div className="h-10 w-10 rounded-md border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center text-base shrink-0 overflow-hidden">
+          <ProductEmoji emoji={p.emoji} imgClassName="h-8 w-8 object-contain" />
         </div>
       )}
       <div className="flex-1 min-w-0">

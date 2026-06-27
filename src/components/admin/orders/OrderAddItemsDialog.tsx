@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Search, Plus, Minus, ShoppingBag, ArrowLeft, Check } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { ProductEmoji } from "@/lib/productPlaceholder";
 
 interface StoreProduct {
   id: string;
@@ -230,7 +231,7 @@ export function OrderAddItemsDialog({ storeId, open, onOpenChange, onConfirm }: 
                 <button onClick={() => setAddonProduct(null)} className="rounded-full p-1 hover:bg-muted">
                   <ArrowLeft className="h-4 w-4" />
                 </button>
-                <span className="text-xl">{addonProduct.emoji || "🍽️"}</span>
+                <ProductEmoji emoji={addonProduct.emoji} className="text-xl" imgClassName="h-6 w-6 object-contain" />
                 {addonProduct.name}
               </DialogTitle>
             </DialogHeader>
@@ -384,7 +385,7 @@ export function OrderAddItemsDialog({ storeId, open, onOpenChange, onConfirm }: 
                     onClick={() => handleSelectProduct(product)}
                     className="flex w-full items-center gap-3 rounded-lg border p-2.5 hover:bg-muted/50 transition-colors text-left"
                   >
-                    <span className="text-xl shrink-0">{product.emoji || "🍽️"}</span>
+                    <ProductEmoji emoji={product.emoji} className="text-xl shrink-0" imgClassName="h-6 w-6 shrink-0 object-contain" />
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-medium truncate">{product.name}</div>
                       <div className="flex items-center gap-2">

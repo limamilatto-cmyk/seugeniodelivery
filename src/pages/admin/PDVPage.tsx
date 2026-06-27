@@ -12,6 +12,7 @@ import { LunchSelectionPanel } from "@/components/pdv/LunchSelectionPanel";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
+import { ProductEmoji } from "@/lib/productPlaceholder";
 
 interface PDVProduct {
   id: string;
@@ -810,7 +811,7 @@ export default function PDVPage() {
                   <div className="space-y-2">
                     {cart.map((item) => (
                       <div key={item.itemKey} className="flex items-center gap-2 rounded-lg border p-2">
-                        <span className="text-lg">{item.product.emoji}</span>
+                        <ProductEmoji emoji={item.product.emoji} className="text-lg" imgClassName="h-6 w-6 object-contain" />
                         <div className="flex-1 min-w-0">
                           <div className="text-sm font-medium truncate">{item.product.name}</div>
                           <div className="text-xs text-muted-foreground">R$ {item.product.price.toFixed(2)} × {item.qty} = R$ {(item.product.price * item.qty).toFixed(2)}</div>

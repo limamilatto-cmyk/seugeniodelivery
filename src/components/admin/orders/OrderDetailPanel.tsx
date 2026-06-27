@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Plus, Minus, MessageSquare, Copy } from "lucide-react";
+import { ProductEmoji } from "@/lib/productPlaceholder";
 import { useState } from "react";
 import {
   Dialog,
@@ -288,7 +289,7 @@ export function OrderDetailPanel({
           <div className="divide-y">
             {(order.items as any[]).map((item: any, idx: number) =>
             <div key={idx} className="py-2.5 flex gap-3">
-                <span className="text-2xl shrink-0">{item.emoji || "🍽️"}</span>
+                <ProductEmoji emoji={item.emoji} className="text-2xl shrink-0" imgClassName="h-7 w-7 shrink-0 object-contain" />
                 <div className="flex-1 space-y-0.5">
                   <div className="flex items-center justify-between">
                     <div className="flex-1">
