@@ -5,7 +5,7 @@ import { Download, Smartphone, Monitor, Share, MoreVertical, PlusSquare, ArrowLe
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
 import logoSeuGenio from "@/assets/logo-seu-genio.png";
-import windowsBuild from "@/../public/downloads/SeuGenio-Windows-Portable.zip.asset.json";
+import windowsBuild from "@/assets/SeuGenio-Windows-Portable.zip.asset.json";
 
 export default function DownloadPage() {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
