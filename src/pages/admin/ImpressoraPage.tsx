@@ -17,6 +17,13 @@ import {
   Utensils, Beer, Monitor, Usb, Settings, Power, HelpCircle, XCircle, Wifi, WifiOff, Network, RefreshCw,
 } from "lucide-react";
 import { z } from "zod";
+import {
+  isPrinterDebugEnabled,
+  setPrinterDebugEnabled,
+  subscribePrinterLogs,
+  clearPrinterLogs,
+  type PrinterLogEntry,
+} from "@/utils/printerDebug";
 
 type Role = "all" | "kitchen" | "bar";
 type ConnType = "system" | "usb" | "network";
@@ -762,6 +769,7 @@ export default function ImpressoraPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <PrinterDebugPanel />
     </div>
   );
 }
