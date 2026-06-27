@@ -48,6 +48,29 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
   const [configProduct, setConfigProduct] = useState<LunchProduct | null>(null);
+  const [editingProductId, setEditingProductId] = useState<string | null>(null);
+  const [editingProductName, setEditingProductName] = useState("");
+  const [editingProductPrice, setEditingProductPrice] = useState("");
+
+  const saveProductEdit = async (prod: LunchProduct) => {
+    const newName = editingProductName.trim();
+    const newPrice = parseFloat(editingProductPrice.replace(",", "."));
+    if (!newName || isNaN(newPrice)) {
+      setEditingProductId(null);
+      return;
+    }
+    const { error } = await supabase
+      .from("store_lunch_products")
+      .update({ name: newName, price: newPrice })
+      .eq("id", prod.id);
+    if (error) {
+      toast({ title: "Erro ao salvar", description: error.message, variant: "destructive" });
+    } else {
+      setProducts(prev => prev.map(p => p.id === prod.id ? { ...p, name: newName, price: newPrice } : p));
+      toast({ title: "Prato atualizado!" });
+    }
+    setEditingProductId(null);
+  };
 
   const fetchOptions = async () => {
     setLoading(true);
@@ -396,11 +419,40 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
                     )}
                   </div>
                   <div className="flex flex-col">
-                    <span className="font-bold text-slate-700">{prod.name}</span>
-                    <span className="text-sm font-bold text-emerald-600">R$ {Number(prod.price).toFixed(2)}</span>
+                    {editingProductId === prod.id ? (
+                      <div className="flex flex-col gap-1">
+                        <Input
+                          autoFocus
+                          value={editingProductName}
+                          onChange={(e) => setEditingProductName(e.target.value)}
+                          onKeyDown={(e) => e.key === "Enter" && saveProductEdit(prod)}
+                          className="h-7 py-0 text-sm"
+                          placeholder="Nome"
+                        />
+                        <Input
+                          value={editingProductPrice}
+                          onChange={(e) => setEditingProductPrice(e.target.value)}
+                          onKeyDown={(e) => e.key === "Enter" && saveProductEdit(prod)}
+                          className="h-7 py-0 text-sm w-24"
+                          placeholder="R$ 0,00"
+                        />
+                        <div className="flex gap-1 mt-1">
+                          <Button size="sm" onClick={() => saveProductEdit(prod)} className="h-6 px-2 text-[10px] bg-emerald-600 hover:bg-emerald-700">Salvar</Button>
+                          <Button size="sm" variant="ghost" onClick={() => setEditingProductId(null)} className="h-6 px-2 text-[10px]">Cancelar</Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <span className="font-bold text-slate-700">{prod.name}</span>
+                        <span className="text-sm font-bold text-emerald-600">R$ {Number(prod.price).toFixed(2)}</span>
+                      </>
+                    )}
                   </div>
                 </div>
                 <div className="flex items-center gap-1">
+                  <Button variant="ghost" size="sm" onClick={() => { setEditingProductId(prod.id); setEditingProductName(prod.name); setEditingProductPrice(String(prod.price)); }} className="h-8 w-8 p-0 text-slate-400 hover:text-emerald-600" title="Editar">
+                    <Pencil className="h-3.5 w-3.5" />
+                  </Button>
                   <Button variant="ghost" size="sm" onClick={() => setConfigProduct(prod)} className="h-8 w-8 p-0 text-slate-400 hover:text-emerald-600" title="Configurar Itens Visíveis">
                     <ListFilter className="h-3.5 w-3.5" />
                   </Button>
