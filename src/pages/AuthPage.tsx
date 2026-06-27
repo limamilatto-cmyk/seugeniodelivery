@@ -283,14 +283,10 @@ export default function AuthPage() {
           </div>
         </motion.div>
 
-        <div className="mt-8 flex justify-center gap-6">
+        <div className="mt-8 flex justify-center">
           <Link to="/" className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-muted-foreground transition-colors hover:text-foreground">
             <ArrowLeft className="h-3 w-3" />
             Voltar ao site
-          </Link>
-          <Link to="/download" className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-muted-foreground transition-colors hover:text-foreground">
-            Baixar App
-            <Sparkles className="h-3 w-3 fill-current" />
           </Link>
         </div>
       </div>
