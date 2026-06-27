@@ -6,4 +6,5 @@ contextBridge.exposeInMainWorld('electronAPI', {
   printReceipt: (payload) => ipcRenderer.invoke('print-receipt', payload),
   printTest: (payload) => ipcRenderer.invoke('print-test', payload),
   printHTML: (payload) => ipcRenderer.invoke('print-html', payload),
+  isElectron: true,
 });
