@@ -42,19 +42,19 @@ const plans = [
 
 export function LandingPricing() {
   return (
-    <section id="planos" className="relative bg-white py-24 sm:py-32">
+    <section id="planos" className="relative bg-white py-16 sm:py-24 lg:py-32">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
-          <h2 className="font-display text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
+          <h2 className="font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
             Preços simples e <br />
             <span className="text-primary">transparentes</span>
           </h2>
-          <p className="mt-6 text-lg text-muted-foreground">
+          <p className="mt-4 text-base text-muted-foreground sm:mt-6 sm:text-lg">
             Escolha o plano que impulsiona o crescimento do seu negócio. Sem taxas escondidas.
           </p>
         </div>
 
-        <div className="mt-20 grid gap-8 lg:grid-cols-2">
+        <div className="mt-12 grid gap-6 sm:mt-16 sm:gap-8 lg:grid-cols-2">
           {plans.map((plan, i) => (
             <motion.div
               key={plan.name}
@@ -62,27 +62,27 @@ export function LandingPricing() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: i * 0.1 }}
-              className={`relative flex flex-col rounded-[2.5rem] border p-8 transition-all hover:shadow-premium ${
+              className={`relative flex flex-col rounded-3xl border p-6 transition-all hover:shadow-premium sm:rounded-[2.5rem] sm:p-8 ${
                 plan.popular 
                   ? "border-primary/20 bg-primary/5 shadow-premium" 
                   : "border-black/5 bg-white shadow-soft"
               }`}
             >
               {plan.popular && (
-                <div className="absolute -top-4 left-8 flex items-center gap-1 rounded-full bg-primary px-4 py-1 text-[10px] font-bold uppercase tracking-widest text-white">
+                <div className="absolute -top-3 left-6 flex items-center gap-1 rounded-full bg-primary px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-white sm:-top-4 sm:left-8 sm:px-4">
                   <Sparkles className="h-3 w-3" /> Mais popular
                 </div>
               )}
               
-              <div className="mb-8">
-                <h3 className="font-display text-2xl font-bold">{plan.name}</h3>
-                <p className="mt-2 text-muted-foreground">{plan.description}</p>
+              <div className="mb-6 sm:mb-8">
+                <h3 className="font-display text-xl font-bold sm:text-2xl">{plan.name}</h3>
+                <p className="mt-2 text-sm text-muted-foreground sm:text-base">{plan.description}</p>
               </div>
 
-              <div className="mb-8 flex items-baseline gap-1">
-                <span className="text-2xl font-bold text-muted-foreground">R$</span>
-                <span className="text-5xl font-extrabold tracking-tighter">{plan.price}</span>
-                <span className="text-muted-foreground">{plan.period}</span>
+              <div className="mb-6 flex flex-wrap items-baseline gap-1 sm:mb-8">
+                <span className="text-xl font-bold text-muted-foreground sm:text-2xl">R$</span>
+                <span className="text-4xl font-extrabold tracking-tighter sm:text-5xl">{plan.price}</span>
+                <span className="text-sm text-muted-foreground sm:text-base">{plan.period}</span>
               </div>
 
               <ul className="mb-8 flex-1 space-y-4">
