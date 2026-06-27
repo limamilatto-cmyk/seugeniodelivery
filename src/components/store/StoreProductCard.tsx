@@ -1,5 +1,6 @@
 import { Plus } from "lucide-react";
-import genioMascote from "@/assets/genio-mascote.png";
+import placeholderAsset from "@/assets/produto-placeholder.jpeg.asset.json";
+const genioMascote = placeholderAsset.url;
 
 // Emojis "vazios"/padrão que devem cair no placeholder do mascote
 const isPlaceholderEmoji = (e?: string | null) => !e || e.trim() === "" || e === "🍽️" || e === "🍽";
