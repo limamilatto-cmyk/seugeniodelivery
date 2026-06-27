@@ -12,7 +12,7 @@ import { LunchProductOptionsDialog } from "./LunchProductOptionsDialog";
 interface LunchOption {
   id: string;
   name: string;
-  category: "acompanhamento" | "carne" | "salada";
+  category: string;
   is_active: boolean;
 }
 
@@ -25,7 +25,7 @@ interface LunchProduct {
 }
 
 interface LunchSetting {
-  category: "acompanhamento" | "carne" | "salada";
+  category: string;
   max_items: number;
 }
 
@@ -40,7 +40,7 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
   const [settings, setSettings] = useState<LunchSetting[]>([]);
   const [loading, setLoading] = useState(true);
   const [newName, setNewName] = useState("");
-  const [newCategory, setNewCategory] = useState<"acompanhamento" | "carne" | "salada">("acompanhamento");
+  const [newCategory, setNewCategory] = useState<string>("acompanhamento");
   const [newProductName, setNewProductName] = useState("");
   const [newProductPrice, setNewProductPrice] = useState("");
   const [uploading, setUploading] = useState<string | null>(null);
@@ -279,7 +279,75 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
     }
   };
 
-  const renderCategory = (cat: "acompanhamento" | "carne" | "salada", title: string) => {
+  const defaultCategories = ["acompanhamento", "carne", "salada"];
+  const categories = Array.from(new Set([
+    ...defaultCategories,
+    ...settings.map(s => s.category),
+    ...options.map(o => o.category),
+  ]));
+  const formatCategoryTitle = (cat: string) =>
+    cat.charAt(0).toUpperCase() + cat.slice(1);
+
+  const handleAddCategory = async () => {
+    const name = window.prompt("Nome da nova categoria (ex: Bebida, Sobremesa):");
+    if (!name) return;
+    const slug = name.trim().toLowerCase().replace(/\s+/g, "_");
+    if (!slug) return;
+    if (categories.includes(slug)) {
+      toast({ title: "Categoria já existe", variant: "destructive" });
+      return;
+    }
+    const { error } = await supabase
+      .from("store_lunch_settings")
+      .upsert({ store_id: storeId, category: slug, max_items: 1 }, { onConflict: "store_id,category" });
+    if (error) {
+      toast({ title: "Erro ao criar categoria", description: error.message, variant: "destructive" });
+    } else {
+      setSettings(prev => [...prev, { category: slug, max_items: 1 }]);
+      setNewCategory(slug);
+      toast({ title: "Categoria criada!" });
+    }
+  };
+
+  const handleRenameCategory = async (oldCat: string) => {
+    const name = window.prompt("Novo nome da categoria:", formatCategoryTitle(oldCat));
+    if (!name) return;
+    const slug = name.trim().toLowerCase().replace(/\s+/g, "_");
+    if (!slug || slug === oldCat) return;
+    const { error: e1 } = await supabase
+      .from("store_lunch_options")
+      .update({ category: slug })
+      .eq("store_id", storeId)
+      .eq("category", oldCat);
+    const { error: e2 } = await supabase
+      .from("store_lunch_settings")
+      .update({ category: slug })
+      .eq("store_id", storeId)
+      .eq("category", oldCat);
+    if (e1 || e2) {
+      toast({ title: "Erro ao renomear", description: (e1 || e2)?.message, variant: "destructive" });
+    } else {
+      setOptions(prev => prev.map(o => o.category === oldCat ? { ...o, category: slug } : o));
+      setSettings(prev => prev.map(s => s.category === oldCat ? { ...s, category: slug } : s));
+      toast({ title: "Categoria renomeada!" });
+    }
+  };
+
+  const handleDeleteCategory = async (cat: string) => {
+    if (defaultCategories.includes(cat)) {
+      toast({ title: "Categoria padrão não pode ser excluída", variant: "destructive" });
+      return;
+    }
+    if (!window.confirm(`Excluir categoria "${formatCategoryTitle(cat)}" e todos os itens dela?`)) return;
+    await supabase.from("store_lunch_options").delete().eq("store_id", storeId).eq("category", cat);
+    await supabase.from("store_lunch_settings").delete().eq("store_id", storeId).eq("category", cat);
+    setOptions(prev => prev.filter(o => o.category !== cat));
+    setSettings(prev => prev.filter(s => s.category !== cat));
+    if (newCategory === cat) setNewCategory("acompanhamento");
+    toast({ title: "Categoria excluída!" });
+  };
+
+  const renderCategory = (cat: string, title: string) => {
     const catOptions = options.filter(o => o.category === cat);
     const limit = settings.find(s => s.category === cat)?.max_items || (cat === 'carne' ? 1 : cat === 'acompanhamento' ? 3 : 2);
 
@@ -293,6 +361,16 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
                 {catOptions.length}
               </span>
             </h3>
+            <div className="flex items-center gap-1">
+              <Button variant="ghost" size="sm" onClick={() => handleRenameCategory(cat)} className="h-7 w-7 p-0 text-slate-400 hover:text-emerald-600" title="Renomear categoria">
+                <Pencil className="h-3 w-3" />
+              </Button>
+              {!defaultCategories.includes(cat) && (
+                <Button variant="ghost" size="sm" onClick={() => handleDeleteCategory(cat)} className="h-7 w-7 p-0 text-slate-400 hover:text-red-500" title="Excluir categoria">
+                  <Trash2 className="h-3 w-3" />
+                </Button>
+              )}
+            </div>
           </div>
           <div className="flex items-center justify-between bg-emerald-50/50 p-2 rounded-lg border border-emerald-100/50">
             <div className="flex items-center gap-2">
@@ -496,13 +574,16 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
             <div className="flex gap-2">
               <select 
                 value={newCategory} 
-                onChange={(e) => setNewCategory(e.target.value as any)}
+                onChange={(e) => setNewCategory(e.target.value)}
                 className="h-10 px-3 rounded-md border border-emerald-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
               >
-                <option value="acompanhamento">Acompanhamento</option>
-                <option value="carne">Carne</option>
-                <option value="salada">Salada</option>
+                {categories.map(c => (
+                  <option key={c} value={c}>{formatCategoryTitle(c)}</option>
+                ))}
               </select>
+              <Button type="button" variant="outline" onClick={handleAddCategory} className="h-10 border-emerald-300 text-emerald-700 hover:bg-emerald-50" title="Nova categoria">
+                <Plus className="h-4 w-4" />
+              </Button>
               <Input 
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
@@ -517,10 +598,12 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
           </Button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {renderCategory("acompanhamento", "Acompanhamentos")}
-          {renderCategory("carne", "Carnes")}
-          {renderCategory("salada", "Saladas")}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {categories.map(cat => (
+            <React.Fragment key={cat}>
+              {renderCategory(cat, formatCategoryTitle(cat))}
+            </React.Fragment>
+          ))}
         </div>
       </div>
     </div>
