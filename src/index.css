@@ -258,6 +258,22 @@
     }
   }
 
+  @keyframes float-genie {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+  .animate-float-genie {
+    animation: float-genie 3s ease-in-out infinite;
+  }
+
+  @keyframes breathe-bubble {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-3px) scale(1.02); }
+  }
+  .animate-breathe-bubble {
+    animation: breathe-bubble 3.5s ease-in-out infinite;
+  }
+
   .animate-scroll-x {
     animation: scroll-x 25s linear infinite;
   }
