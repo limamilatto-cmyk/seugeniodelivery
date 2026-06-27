@@ -60,10 +60,10 @@ export function LandingAffiliate() {
             </div>
             <h2 className="font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
               Seja um{" "}
-              <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-primary via-primary to-accent bg-clip-text text-transparent drop-shadow-sm font-extrabold">
                 {typed}
               </span>
-              <span className="ml-1 inline-block h-[1em] w-[2px] animate-pulse bg-accent align-middle" />
+              <span className="ml-1 inline-block h-[1em] w-[3px] animate-pulse bg-primary align-middle" />
             </h2>
             <p className="mt-4 text-lg text-muted-foreground">
               Indique o Seu Genio para outros negócios e ganhe comissão por cada indicação. É simples, rápido e sem custo.
