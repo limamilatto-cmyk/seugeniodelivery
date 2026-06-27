@@ -286,7 +286,7 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
             />
           </div>
         </div>
-        <div className="grid gap-2 max-h-[360px] overflow-y-auto pr-1">
+        <div className="grid gap-2 max-h-[420px] overflow-y-auto pr-1 scroll-smooth">
           {catOptions.length === 0 ? (
             <p className="text-xs text-slate-400 italic px-1">Nenhuma opção cadastrada.</p>
           ) : (
