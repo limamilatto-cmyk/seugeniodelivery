@@ -160,8 +160,8 @@ export default function AuthPage() {
           animate={{ opacity: 1, y: 0 }}
           className="relative overflow-hidden rounded-[2.5rem] bg-white p-8 shadow-premium ring-1 ring-black/5 sm:p-12"
         >
-          <div className="mb-10 flex flex-col items-center text-center">
-            <Link to="/" className="group mb-8 inline-flex w-full items-center justify-center transition-transform hover:scale-105">
+          <div className="mb-6 flex flex-col items-center text-center">
+            <Link to="/" className="group mb-2 inline-flex w-full items-center justify-center transition-transform hover:scale-105">
               <img
                 src={logoSeuGenio}
                 alt="Seu Gênio Delivery"
