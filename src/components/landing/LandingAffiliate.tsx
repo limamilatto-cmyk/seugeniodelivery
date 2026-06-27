@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Gift, Users, DollarSign, Link2 } from "lucide-react";
 import { ScrollReveal, StaggerContainer, StaggerItem } from "./ScrollReveal";
@@ -22,6 +23,33 @@ const benefits = [
 ];
 
 export function LandingAffiliate() {
+  const word = "afiliado";
+  const [typed, setTyped] = useState("");
+  useEffect(() => {
+    let i = 0;
+    let deleting = false;
+    const tick = () => {
+      if (!deleting) {
+        i++;
+        setTyped(word.slice(0, i));
+        if (i === word.length) {
+          deleting = true;
+          return setTimeout(tick, 1500);
+        }
+      } else {
+        i--;
+        setTyped(word.slice(0, i));
+        if (i === 0) {
+          deleting = false;
+          return setTimeout(tick, 400);
+        }
+      }
+      setTimeout(tick, deleting ? 60 : 120);
+    };
+    const t = setTimeout(tick, 400);
+    return () => clearTimeout(t);
+  }, []);
+
   return (
     <section id="afiliados" className="py-20 sm:py-28 bg-gradient-to-br from-accent/10 via-accent/5 to-transparent">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -33,8 +61,9 @@ export function LandingAffiliate() {
             <h2 className="font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
               Seja um{" "}
               <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-                afiliado
+                {typed}
               </span>
+              <span className="ml-1 inline-block h-[1em] w-[2px] animate-pulse bg-accent align-middle" />
             </h2>
             <p className="mt-4 text-lg text-muted-foreground">
               Indique o Seu Genio para outros negócios e ganhe comissão por cada indicação. É simples, rápido e sem custo.
