@@ -150,26 +150,26 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4 py-8">
-      {/* Background Decor */}
-      <div className="absolute left-1/2 top-1/2 -z-10 h-[800px] w-[800px] -translate-x-1/2 -translate-y-1/2 [background:radial-gradient(circle_400px_at_50%_50%,#f0fdf4,transparent)]" />
-      
-      <div className="w-full max-w-[440px]">
+    <div className="relative min-h-screen overflow-hidden bg-gray-100 px-4">
+      {/* Top blue band */}
+      <div className="absolute inset-x-0 top-0 -z-0 h-[55vh] bg-primary" />
+      <div className="absolute left-1/2 top-[55vh] -z-0 h-[600px] w-[600px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/5 blur-3xl" />
+
+      <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-[440px] flex-col items-center justify-center gap-6 py-12">
+        <Link to="/" className="group inline-flex items-center justify-center transition-transform hover:scale-105">
+          <img
+            src={logoSeuGenio}
+            alt="Seu Gênio Delivery"
+            className="h-auto w-full max-w-[260px] object-contain drop-shadow-lg sm:max-w-[300px] [filter:brightness(0)_invert(1)_drop-shadow(0_4px_12px_rgba(0,0,0,0.25))]"
+          />
+        </Link>
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="relative overflow-hidden rounded-[2.5rem] bg-white p-8 shadow-premium ring-1 ring-black/5 sm:p-12"
+          className="relative w-full overflow-hidden rounded-2xl bg-white p-8 shadow-2xl ring-1 ring-black/5 sm:p-10"
         >
-          <div className="mb-6 flex flex-col items-center text-center">
-            <Link to="/" className="group mb-2 inline-flex w-full items-center justify-center transition-transform hover:scale-105">
-              <img
-                src={logoSeuGenio}
-                alt="Seu Gênio Delivery"
-                className="h-auto w-full max-w-[280px] object-contain sm:max-w-[340px]"
-              />
-            </Link>
-
-            <h1 className="font-display text-3xl font-bold tracking-tight text-foreground">
+          <div className="mb-6 border-b border-border pb-4 text-center">
+            <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
               {isLogin ? "Bem-vindo de volta" : "Comece seu negócio"}
             </h1>
             <p className="mt-2 text-sm text-muted-foreground">
