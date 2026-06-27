@@ -24,12 +24,12 @@ export function LandingNavbar() {
     return () => clearInterval(interval);
   }, []);
   const navLinks = [
-  { label: "Home", href: "#" },
-  { label: "Preços", href: "#planos" },
-  { label: "Download", href: "/download" },
-  { label: "Clientes", href: "#segmentos" },
-  { label: "Afiliados", href: "#afiliados" },
-  { label: "Sobre nós", href: "#" }];
+  { label: "Home", href: "/", type: "route" as const },
+  { label: "Preços", href: "/#planos", type: "hash" as const },
+  { label: "Download", href: "/download", type: "route" as const },
+  { label: "Clientes", href: "/#segmentos", type: "hash" as const },
+  { label: "Afiliados", href: "/#afiliados", type: "hash" as const },
+  { label: "Sobre nós", href: "/#sobre", type: "hash" as const }];
 
 
   const [scrolled, setScrolled] = useState(false);
@@ -56,13 +56,13 @@ export function LandingNavbar() {
           {/* Desktop nav */}
           <div className="hidden items-center gap-1 rounded-full bg-secondary/30 p-1 ring-1 ring-black/5 lg:flex">
             {navLinks.map((link) => (
-              <Link
+              <a
                 key={link.label}
-                to={link.href}
+                href={link.href}
                 className="rounded-full px-4 py-2 text-[13px] font-semibold text-muted-foreground transition-all hover:bg-white hover:text-foreground hover:shadow-sm"
               >
                 {link.label}
-              </Link>
+              </a>
             ))}
           </div>
 
@@ -111,14 +111,14 @@ export function LandingNavbar() {
           >
             <nav className="flex flex-col gap-4">
               {navLinks.map((link) => (
-                <Link
+                <a
                   key={link.label}
-                  to={link.href}
+                  href={link.href}
                   className="flex items-center justify-between rounded-xl px-4 py-3 text-sm font-bold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
                   onClick={() => setMobileOpen(false)}
                 >
                   {link.label}
-                </Link>
+                </a>
               ))}
               <div className="mt-4 grid grid-cols-2 gap-3">
                 <Button variant="outline" asChild className="h-12 rounded-xl font-bold">
