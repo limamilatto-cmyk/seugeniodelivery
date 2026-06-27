@@ -51,6 +51,7 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [editingProductName, setEditingProductName] = useState("");
   const [editingProductPrice, setEditingProductPrice] = useState("");
+  const [customCategories, setCustomCategories] = useState<string[]>([]);
 
   const saveProductEdit = async (prod: LunchProduct) => {
     const newName = editingProductName.trim();
@@ -282,6 +283,7 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
   const defaultCategories = ["acompanhamento", "carne", "salada"];
   const categories = Array.from(new Set([
     ...defaultCategories,
+    ...customCategories,
     ...settings.map(s => s.category),
     ...options.map(o => o.category),
   ]));
@@ -297,16 +299,10 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
       toast({ title: "Categoria já existe", variant: "destructive" });
       return;
     }
-    const { error } = await supabase
-      .from("store_lunch_settings")
-      .upsert({ store_id: storeId, category: slug, max_items: 1 }, { onConflict: "store_id,category" });
-    if (error) {
-      toast({ title: "Erro ao criar categoria", description: error.message, variant: "destructive" });
-    } else {
-      setSettings(prev => [...prev, { category: slug, max_items: 1 }]);
-      setNewCategory(slug);
-      toast({ title: "Categoria criada!" });
-    }
+    setCustomCategories(prev => [...prev, slug]);
+    setSettings(prev => [...prev, { category: slug, max_items: 1 }]);
+    setNewCategory(slug);
+    toast({ title: "Categoria criada!", description: "Agora adicione itens nela para salvar no cardápio." });
   };
 
   const handleRenameCategory = async (oldCat: string) => {
