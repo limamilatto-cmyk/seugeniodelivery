@@ -75,7 +75,7 @@ export function LandingNavbar() {
             <Button asChild className="h-10 rounded-full px-6 font-bold shadow-premium transition-all hover:scale-105 active:scale-95">
               <Link to="/auth?tab=signup" className="flex items-center gap-2">
                 Começar Agora
-                <Sparkles className="h-3.5 w-3.5 fill-white" />
+                <img src="/logo-seu-genio.png" alt="" className="h-4 w-4 object-contain" />
               </Link>
             </Button>
           </div>
