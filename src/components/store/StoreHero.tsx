@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { MapPin, Clock, Truck, Package, CreditCard, Info, Phone, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { MapPin, Clock, Truck, Package, CreditCard, Info, Phone, X, Wallet, QrCode, Banknote } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 import defaultBanner from "@/assets/store-banner-default.jpg";
 
 interface StoreHeroProps {
@@ -14,6 +15,7 @@ interface StoreHeroProps {
   pickupActive?: boolean;
   isStoreActive?: boolean;
   phone?: string | null;
+  storeId?: string | null;
 }
 
 function parseSchedule(openingHours: string | null | undefined) {
@@ -43,9 +45,30 @@ export function StoreHero({
   pickupActive = true,
   isStoreActive = true,
   phone,
+  storeId,
 }: StoreHeroProps) {
-  const [showPanel, setShowPanel] = useState<"hours" | "info" | null>(null);
+  const [showPanel, setShowPanel] = useState<"hours" | "info" | "payments" | null>(null);
+  const [paymentMethods, setPaymentMethods] = useState<Array<{ id: string; name: string; method: string; icon: string; fee: number }>>([]);
   const schedule = parseSchedule(openingHours);
+
+  useEffect(() => {
+    if (!storeId) return;
+    supabase
+      .from("store_payment_methods")
+      .select("id, name, method, icon, fee")
+      .eq("store_id", storeId)
+      .eq("enabled", true)
+      .order("sort_order", { ascending: true })
+      .then(({ data }) => setPaymentMethods(data || []));
+  }, [storeId]);
+
+  const methodIcon = (m: string) => {
+    const k = m.toLowerCase();
+    if (k.includes("pix")) return <QrCode className="h-4 w-4 text-primary" />;
+    if (k.includes("dinheiro") || k.includes("cash")) return <Banknote className="h-4 w-4 text-emerald-600" />;
+    if (k.includes("cart") || k.includes("card")) return <CreditCard className="h-4 w-4 text-blue-600" />;
+    return <Wallet className="h-4 w-4 text-muted-foreground" />;
+  };
 
   return (
     <div className="relative w-full">
@@ -102,8 +125,11 @@ export function StoreHero({
 
           {/* Quick action buttons */}
           <div className="mt-4 flex items-center gap-6">
-            <button className="flex flex-col items-center gap-1 text-muted-foreground hover:text-foreground transition-colors group">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-b from-white to-slate-100 group-hover:to-white border border-slate-200/50 shadow-sm transition-all">
+            <button
+              onClick={() => setShowPanel(showPanel === "payments" ? null : "payments")}
+              className="flex flex-col items-center gap-1 text-muted-foreground hover:text-foreground transition-colors group"
+            >
+              <div className={`flex h-10 w-10 items-center justify-center rounded-full transition-all border border-slate-200/50 shadow-sm ${showPanel === "payments" ? "bg-primary/10 text-primary border-primary/20" : "bg-gradient-to-b from-white to-slate-100 group-hover:to-white"}`}>
                 <CreditCard className="h-4 w-4" />
               </div>
               <span className="text-[11px]">Pagamentos</span>
@@ -156,6 +182,35 @@ export function StoreHero({
             </div>
           )}
 
+          {showPanel === "payments" && (
+            <div className="mt-3 w-full max-w-sm rounded-xl border bg-white p-4 shadow-sm animate-in fade-in slide-in-from-top-2 duration-200">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                  <CreditCard className="h-4 w-4 text-primary" /> Formas de Pagamento
+                </h3>
+                <button onClick={() => setShowPanel(null)} className="text-muted-foreground hover:text-foreground">
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              {paymentMethods.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Nenhuma forma de pagamento configurada.</p>
+              ) : (
+                <div className="space-y-2">
+                  {paymentMethods.map((pm) => (
+                    <div key={pm.id} className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50/50 px-3 py-2">
+                      <div className="flex items-center gap-2.5">
+                        {methodIcon(pm.method)}
+                        <span className="text-sm font-medium text-foreground">{pm.name}</span>
+                      </div>
+                      {pm.fee > 0 && (
+                        <span className="text-[11px] text-muted-foreground">+{pm.fee}%</span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
           {showPanel === "info" && (
             <div className="mt-3 w-full max-w-sm rounded-xl border bg-white p-4 shadow-sm animate-in fade-in slide-in-from-top-2 duration-200">
               <div className="flex items-center justify-between mb-3">
