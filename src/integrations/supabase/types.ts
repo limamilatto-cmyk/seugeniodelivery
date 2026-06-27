@@ -579,6 +579,65 @@ export type Database = {
           },
         ]
       }
+      store_coupons: {
+        Row: {
+          active: boolean
+          code: string
+          created_at: string
+          description: string | null
+          id: string
+          max_uses: number
+          min_order: number | null
+          store_id: string
+          type: string
+          updated_at: string
+          used_count: number
+          valid_from: string
+          valid_until: string
+          value: number
+        }
+        Insert: {
+          active?: boolean
+          code: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          max_uses?: number
+          min_order?: number | null
+          store_id: string
+          type: string
+          updated_at?: string
+          used_count?: number
+          valid_from?: string
+          valid_until: string
+          value?: number
+        }
+        Update: {
+          active?: boolean
+          code?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          max_uses?: number
+          min_order?: number | null
+          store_id?: string
+          type?: string
+          updated_at?: string
+          used_count?: number
+          valid_from?: string
+          valid_until?: string
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_coupons_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       store_delivery_zones: {
         Row: {
           created_at: string
