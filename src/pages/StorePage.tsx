@@ -535,6 +535,21 @@ export default function StorePage() {
           )}
       </div>
 
+      {/* Feito por Seu Gênio */}
+      <a
+        href="https://seugeniodelivery.lovable.app"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mx-auto my-6 flex flex-col items-center gap-1 text-xs text-muted-foreground transition-opacity hover:opacity-80"
+      >
+        <span>Feito por</span>
+        <img
+          src="/logo-seu-genio.png"
+          alt="Seu Gênio Delivery"
+          className="h-8 w-auto object-contain"
+        />
+      </a>
+
       {/* Product detail modals */}
       {selectedProduct && !selectedProduct.category_name?.toLowerCase().includes("almoço") && (
         <StoreProductModal 
