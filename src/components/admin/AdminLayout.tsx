@@ -1,6 +1,5 @@
 import { Navigate, Outlet, Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { WhatsAppFab } from "@/components/WhatsAppFab";
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar";
 import { AdminSidebar } from "./AdminSidebar";
 import { PrinterStatus } from "./PrinterStatus";
@@ -161,7 +160,6 @@ export function AdminLayout() {
           </main>
         </SidebarInset>
       </div>
-      <WhatsAppFab />
     </SidebarProvider>
   );
 }
