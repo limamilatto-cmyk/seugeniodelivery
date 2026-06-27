@@ -5,6 +5,7 @@ import { Download, Smartphone, Monitor, Share, MoreVertical, PlusSquare, ArrowLe
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
 import logoSeuGenio from "@/assets/logo-seu-genio.png";
+import windowsBuild from "@/../public/downloads/SeuGenio-Windows-Portable.zip.asset.json";
 
 export default function DownloadPage() {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
@@ -146,9 +147,9 @@ export default function DownloadPage() {
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Button asChild size="lg" className="gap-2 rounded-full bg-gradient-to-r from-primary to-orange-600 shadow-md hover:shadow-lg">
-                    <a href="/downloads/seu-genio-desktop.zip" download>
+                    <a href={windowsBuild.url} download={windowsBuild.original_filename}>
                       <Download className="h-5 w-5" />
-                      Baixar .zip
+                      Baixar Windows (.zip)
                     </a>
                   </Button>
                   
