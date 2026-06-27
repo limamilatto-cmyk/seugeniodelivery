@@ -201,6 +201,41 @@ export function StoreHero({
             </div>
           )}
 
+          {showPanel === "fees" && (
+            <div className="mt-3 w-full max-w-sm rounded-xl border bg-white p-4 shadow-sm animate-in fade-in slide-in-from-top-2 duration-200">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                  <Bike className="h-4 w-4 text-primary" /> Taxas de Entrega
+                </h3>
+                <button onClick={() => setShowPanel(null)} className="text-muted-foreground hover:text-foreground">
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              {deliveryZones.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Nenhum bairro cadastrado.</p>
+              ) : (
+                <div className="space-y-2 max-h-64 overflow-y-auto">
+                  {deliveryZones.map((z) => (
+                    <div key={z.id} className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50/50 px-3 py-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <MapPin className="h-4 w-4 text-primary shrink-0" />
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-foreground truncate">{z.name}</p>
+                          {z.estimated_time && (
+                            <p className="text-[11px] text-muted-foreground">{z.estimated_time}</p>
+                          )}
+                        </div>
+                      </div>
+                      <span className="text-sm font-semibold text-foreground shrink-0">
+                        {Number(z.fee) === 0 ? "Grátis" : `R$ ${Number(z.fee).toFixed(2)}`}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {showPanel === "payments" && (
             <div className="mt-3 w-full max-w-sm rounded-xl border bg-white p-4 shadow-sm animate-in fade-in slide-in-from-top-2 duration-200">
               <div className="flex items-center justify-between mb-3">
