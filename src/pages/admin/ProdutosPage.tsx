@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Plus, Search, Pizza, ShoppingBag, Star, Pencil, Trash2, FileUp, Eye, GripVertical, Tag, LayoutGrid, Layout, Utensils } from "lucide-react";
+import { Plus, Search, Pizza, ShoppingBag, Star, Pencil, Trash2, FileUp, Eye, GripVertical, Tag, LayoutGrid, Layout, Utensils, ChevronDown, ChevronRight } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ProductImportDialog } from "@/components/admin/ProductImportDialog";
 import { cn } from "@/lib/utils";
@@ -17,6 +17,7 @@ import ProductFormDialog from "@/components/admin/ProductFormDialog";
 import type { Category } from "@/components/admin/InlineCategories";
 import { PizzaSizesTab } from "@/components/admin/PizzaSizesTab";
 import { LunchManagerTab } from "@/components/admin/LunchManagerTab";
+import { ProductAddonsInline } from "@/components/admin/ProductAddonsInline";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
 
 interface Product {
@@ -46,6 +47,15 @@ export default function ProdutosPage() {
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [newCategoryName, setNewCategoryName] = useState("");
+  const [expandedProducts, setExpandedProducts] = useState<Set<string>>(new Set());
+
+  const toggleExpand = (id: string) => {
+    setExpandedProducts(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
 
   const fetchData = async (showLoading = true) => {
     if (!store) return;
@@ -181,43 +191,58 @@ export default function ProdutosPage() {
 
   }
 
-  const renderProductRow = (p: Product) => (
-    <div
-      key={p.id}
-      className={cn(
-        "flex items-center gap-3 px-4 py-3 border-b border-slate-100 last:border-b-0 hover:bg-slate-50/60 transition-colors",
-        !p.is_active && "opacity-60"
-      )}
-    >
-      <GripVertical className="h-4 w-4 text-slate-300 shrink-0" />
-      {p.image_url ? (
-        <img src={p.image_url} alt={p.name} className="h-10 w-10 rounded-md object-cover border border-slate-200 shrink-0" />
-      ) : (
-        <div className="h-10 w-10 rounded-md border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center text-base shrink-0 overflow-hidden">
-          <ProductEmoji emoji={p.emoji} imgClassName="h-8 w-8 object-contain" />
+  const renderProductRow = (p: Product) => {
+    const expanded = expandedProducts.has(p.id);
+    return (
+      <div key={p.id} className="border-b border-slate-100 last:border-b-0">
+        <div
+          className={cn(
+            "flex items-center gap-3 px-4 py-3 hover:bg-slate-50/60 transition-colors",
+            !p.is_active && "opacity-60"
+          )}
+        >
+          <GripVertical className="h-4 w-4 text-slate-300 shrink-0" />
+          <button
+            type="button"
+            onClick={() => toggleExpand(p.id)}
+            className="h-6 w-6 flex items-center justify-center rounded hover:bg-slate-100 text-slate-500 shrink-0"
+            aria-label={expanded ? "Recolher complementos" : "Expandir complementos"}
+          >
+            {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+          </button>
+          {p.image_url ? (
+            <img src={p.image_url} alt={p.name} className="h-10 w-10 rounded-md object-cover border border-slate-200 shrink-0" />
+          ) : (
+            <div className="h-10 w-10 rounded-md border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center text-base shrink-0 overflow-hidden">
+              <ProductEmoji emoji={p.emoji} imgClassName="h-8 w-8 object-contain" />
+            </div>
+          )}
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-medium text-slate-800 truncate">{p.name}</span>
+              {p.is_featured && <Star className="h-3.5 w-3.5 text-amber-400 fill-amber-400" />}
+            </div>
+            {p.description && (
+              <p className="text-xs text-slate-500 truncate">{p.description}</p>
+            )}
+          </div>
+          <span className="text-sm font-semibold text-slate-700 tabular-nums whitespace-nowrap">
+            R$ {p.price.toFixed(2)}
+          </span>
+          <Switch checked={p.is_active} onCheckedChange={() => handleToggleActive(p)} className="scale-90" />
+          <Button variant="ghost" size="sm" onClick={() => openEdit(p)} className="h-8 w-8 p-0 text-slate-500 hover:text-primary">
+            <Pencil className="h-3.5 w-3.5" />
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => handleDelete(p.id)} className="h-8 w-8 p-0 text-slate-400 hover:text-red-500">
+            <Trash2 className="h-3.5 w-3.5" />
+          </Button>
         </div>
-      )}
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-medium text-slate-800 truncate">{p.name}</span>
-          {p.is_featured && <Star className="h-3.5 w-3.5 text-amber-400 fill-amber-400" />}
-        </div>
-        {p.description && (
-          <p className="text-xs text-slate-500 truncate">{p.description}</p>
+        {expanded && (
+          <ProductAddonsInline productId={p.id} storeId={store!.id} productName={p.name} />
         )}
       </div>
-      <span className="text-sm font-semibold text-slate-700 tabular-nums whitespace-nowrap">
-        R$ {p.price.toFixed(2)}
-      </span>
-      <Switch checked={p.is_active} onCheckedChange={() => handleToggleActive(p)} className="scale-90" />
-      <Button variant="ghost" size="sm" onClick={() => openEdit(p)} className="h-8 w-8 p-0 text-slate-500 hover:text-primary">
-        <Pencil className="h-3.5 w-3.5" />
-      </Button>
-      <Button variant="ghost" size="sm" onClick={() => handleDelete(p.id)} className="h-8 w-8 p-0 text-slate-400 hover:text-red-500">
-        <Trash2 className="h-3.5 w-3.5" />
-      </Button>
-    </div>
-  );
+    );
+  };
 
   return (
     <div className="space-y-6">
