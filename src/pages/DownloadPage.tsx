@@ -20,7 +20,7 @@ export default function DownloadPage() {
           <img
             src={logoSeuGenio}
             alt="Seu Gênio"
-            className="mb-8 h-auto w-full max-w-[280px] object-contain drop-shadow-xl sm:max-w-[360px] lg:max-w-[420px]"
+            className="mb-6 h-auto w-full max-w-[140px] object-contain drop-shadow-xl sm:max-w-[180px] lg:max-w-[200px]"
           />
           <h1 className="mb-3 font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
             Baixar Seu Gênio para Windows
