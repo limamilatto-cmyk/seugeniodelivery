@@ -26,6 +26,7 @@ export function LandingNavbar() {
   const navLinks = [
   { label: "Home", href: "#" },
   { label: "Preços", href: "#planos" },
+  { label: "Download", href: "/download" },
   { label: "Clientes", href: "#segmentos" },
   { label: "Afiliados", href: "#afiliados" },
   { label: "Sobre nós", href: "#" }];
