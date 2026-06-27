@@ -622,6 +622,18 @@ export default function ConfiguracoesPage() {
                 {!printer.printers?.length && (
                   <p className="text-xs text-muted-foreground">Nenhuma impressora cadastrada. Vá em <strong>Impressora</strong> no menu lateral para adicionar.</p>
                 )}
+                <div className="flex justify-end">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleTestPrinter}
+                    disabled={!defaultPrinter || testingPrinter}
+                  >
+                    <Printer className="h-4 w-4 mr-2" />
+                    {testingPrinter ? "Enviando teste..." : "Teste de impressão"}
+                  </Button>
+                </div>
               </div>
             </CardContent>
           </Card>
