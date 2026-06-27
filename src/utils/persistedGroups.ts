@@ -43,6 +43,13 @@ export function createLoadedGuard(): LoadedGuard {
   };
 }
 
+export function createAlwaysLoadedGuard(): LoadedGuard {
+  return {
+    isLoaded: () => true,
+    markLoaded: () => undefined,
+  };
+}
+
 export function loadJSON<T>(storage: StorageLike, key: string, fallback: T): T {
   try {
     const raw = storage.getItem(key);
