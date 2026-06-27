@@ -1,5 +1,197 @@
-const { app, BrowserWindow, Menu } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, webContents } = require('electron');
 const path = require('path');
+const net = require('net');
+const fs = require('fs');
+const os = require('os');
+
+let mainWindow = null;
+
+// ---------- Logging ----------
+const LOG_FILE = path.join(app.getPath('userData'), 'print-log.txt');
+function logPrint(entry) {
+  try {
+    const line = `[${new Date().toISOString()}] ${JSON.stringify(entry)}\n`;
+    fs.appendFile(LOG_FILE, line, () => {});
+  } catch (_) {}
+}
+
+// ---------- TCP/IP 9100 RAW ----------
+function printTcpRaw(host, port, bytes, timeoutMs = 5000) {
+  return new Promise((resolve) => {
+    const socket = new net.Socket();
+    let done = false;
+    const finish = (ok, err) => {
+      if (done) return;
+      done = true;
+      try { socket.destroy(); } catch (_) {}
+      resolve({ success: ok, error: err });
+    };
+    socket.setTimeout(timeoutMs);
+    socket.once('timeout', () => finish(false, 'TCP timeout'));
+    socket.once('error', (e) => finish(false, e.message));
+    socket.connect(port || 9100, host, () => {
+      socket.write(Buffer.from(bytes), (err) => {
+        if (err) return finish(false, err.message);
+        // small delay to ensure data is flushed
+        setTimeout(() => finish(true), 200);
+      });
+    });
+  });
+}
+
+// ---------- Silent OS driver print (HTML) ----------
+async function printHTMLSilent({ html, printerName, copies = 1, paperWidth = 80 }) {
+  return new Promise((resolve) => {
+    const win = new BrowserWindow({
+      show: false,
+      webPreferences: { offscreen: true, sandbox: true },
+    });
+    const widthMicrons = paperWidth === 58 ? 58000 : 80000;
+    const dataUrl =
+      'data:text/html;charset=utf-8,' +
+      encodeURIComponent(
+        `<html><head><meta charset="utf-8"><style>
+          @page { margin: 0; size: ${paperWidth}mm auto; }
+          body { font-family: monospace; font-size: 12px; margin: 4px; width: ${paperWidth - 4}mm; }
+        </style></head><body>${html}</body></html>`
+      );
+    win.loadURL(dataUrl);
+    win.webContents.once('did-finish-load', () => {
+      let remaining = Math.max(1, copies | 0);
+      const next = () => {
+        win.webContents.print(
+          {
+            silent: true,
+            printBackground: true,
+            deviceName: printerName || undefined,
+            margins: { marginType: 'none' },
+            pageSize: { width: widthMicrons, height: 300000 },
+          },
+          (ok, reason) => {
+            remaining -= 1;
+            if (!ok || remaining <= 0) {
+              try { win.destroy(); } catch (_) {}
+              resolve({ success: !!ok, error: ok ? undefined : reason });
+            } else {
+              next();
+            }
+          }
+        );
+      };
+      next();
+    });
+    win.webContents.once('did-fail-load', (_e, _c, desc) => {
+      try { win.destroy(); } catch (_) {}
+      resolve({ success: false, error: desc });
+    });
+  });
+}
+
+// ---------- Retry wrapper ----------
+async function withRetry(fn, attempts = 3, delayMs = 500) {
+  let lastErr;
+  for (let i = 1; i <= attempts; i++) {
+    try {
+      const res = await fn();
+      if (res && res.success) {
+        logPrint({ attempt: i, ok: true });
+        return res;
+      }
+      lastErr = res?.error || 'unknown';
+    } catch (e) {
+      lastErr = e.message;
+    }
+    logPrint({ attempt: i, ok: false, error: lastErr });
+    await new Promise((r) => setTimeout(r, delayMs * i));
+  }
+  return { success: false, error: `Falha após ${attempts} tentativas: ${lastErr}` };
+}
+
+// ---------- ESC/POS bytes builder for HTML route fallback ----------
+function bytesToBuffer(data) {
+  if (Buffer.isBuffer(data)) return data;
+  if (Array.isArray(data)) return Buffer.from(data);
+  if (data && data.type === 'Buffer' && Array.isArray(data.data)) return Buffer.from(data.data);
+  if (data instanceof Uint8Array) return Buffer.from(data);
+  return Buffer.from(String(data || ''), 'binary');
+}
+
+// ---------- IPC ----------
+ipcMain.handle('get-printers', async () => {
+  try {
+    const wc = mainWindow?.webContents;
+    if (!wc) return [];
+    const list = await wc.getPrintersAsync();
+    return list.map((p) => ({
+      name: p.name,
+      displayName: p.displayName || p.name,
+      description: p.description || '',
+      status: p.status,
+      isDefault: p.isDefault,
+    }));
+  } catch (e) {
+    return [];
+  }
+});
+
+ipcMain.handle('print-receipt', async (_e, payload = {}) => {
+  const { printerName, data, host, port, html, options = {} } = payload;
+  const copies = Math.max(1, options.copies || 1);
+  const paperWidth = options.paperWidth || 80;
+
+  // Route 1: TCP/IP RAW (host given) — ESC/POS bytes
+  if (host) {
+    return withRetry(async () => {
+      const buf = bytesToBuffer(data);
+      let last = { success: false, error: 'no-data' };
+      for (let c = 0; c < copies; c++) {
+        last = await printTcpRaw(host, port || 9100, buf);
+        if (!last.success) return last;
+      }
+      return last;
+    });
+  }
+
+  // Route 2: Silent HTML via OS driver (USB / shared printer)
+  if (html && printerName) {
+    return withRetry(() => printHTMLSilent({ html, printerName, copies, paperWidth }));
+  }
+
+  // Route 3: Bytes are handled in renderer via Web Serial; here we just log success.
+  logPrint({ note: 'print-receipt called without host/html — handled by renderer', printerName });
+  return { success: true };
+});
+
+ipcMain.handle('print-test', async (_e, payload = {}) => {
+  const { printerName, host, port, width = '80mm' } = payload;
+  const paperWidth = parseInt(String(width)) || 80;
+  const html = `
+    <div style="text-align:center;font-weight:bold;font-size:14px">TESTE DE IMPRESSÃO</div>
+    <hr/>
+    <div>Impressora: ${printerName || (host ? host + ':' + (port || 9100) : 'padrão')}</div>
+    <div>Largura: ${paperWidth}mm</div>
+    <div>Data: ${new Date().toLocaleString('pt-BR')}</div>
+    <hr/>
+    <div style="text-align:center">Seu Gênio - OK ✔</div>
+  `;
+  if (host) {
+    const text =
+      '\x1B\x40' +
+      'TESTE DE IMPRESSAO\n' +
+      `Impressora: ${host}:${port || 9100}\n` +
+      `Data: ${new Date().toLocaleString('pt-BR')}\n` +
+      'Seu Genio - OK\n\n\n\n' +
+      '\x1D\x56\x00';
+    return withRetry(() => printTcpRaw(host, port || 9100, Buffer.from(text, 'binary')));
+  }
+  return withRetry(() => printHTMLSilent({ html, printerName, copies: 1, paperWidth }));
+});
+
+ipcMain.handle('print-html', async (_e, payload = {}) => {
+  const { html, printerName, copies = 1, paperWidth = 80 } = payload;
+  if (!html) return { success: false, error: 'HTML vazio' };
+  return withRetry(() => printHTMLSilent({ html, printerName, copies, paperWidth }));
+});
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -12,11 +204,14 @@ function createWindow() {
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
+      preload: path.join(__dirname, 'preload.cjs'),
     },
   });
 
   Menu.setApplicationMenu(null);
   win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
+  mainWindow = win;
+  win.on('closed', () => { mainWindow = null; });
 }
 
 app.whenReady().then(() => {
@@ -33,12 +228,17 @@ app.on('window-all-closed', () => {
 // Permitir Web Serial automaticamente para impressoras térmicas
 app.on('web-contents-created', (_e, contents) => {
   contents.session.setPermissionRequestHandler((_wc, permission, cb) => {
-    if (permission === 'serial' || permission === 'usb') return cb(true);
+    if (permission === 'serial' || permission === 'usb' || permission === 'bluetooth') return cb(true);
     cb(false);
   });
   contents.session.on('select-serial-port', (event, portList, _webContents, callback) => {
     event.preventDefault();
     if (portList && portList.length > 0) callback(portList[0].portId);
+    else callback('');
+  });
+  contents.session.on('select-bluetooth-device', (event, deviceList, callback) => {
+    event.preventDefault();
+    if (deviceList && deviceList.length > 0) callback(deviceList[0].deviceId);
     else callback('');
   });
 });
