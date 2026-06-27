@@ -183,6 +183,38 @@ export function StoreHero({
           )}
 
           {showPanel === "info" && (
+            null
+          )}
+          {showPanel === "payments" && (
+            <div className="mt-3 w-full max-w-sm rounded-xl border bg-white p-4 shadow-sm animate-in fade-in slide-in-from-top-2 duration-200">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                  <CreditCard className="h-4 w-4 text-primary" /> Formas de Pagamento
+                </h3>
+                <button onClick={() => setShowPanel(null)} className="text-muted-foreground hover:text-foreground">
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              {paymentMethods.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Nenhuma forma de pagamento configurada.</p>
+              ) : (
+                <div className="space-y-2">
+                  {paymentMethods.map((pm) => (
+                    <div key={pm.id} className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50/50 px-3 py-2">
+                      <div className="flex items-center gap-2.5">
+                        {methodIcon(pm.method)}
+                        <span className="text-sm font-medium text-foreground">{pm.name}</span>
+                      </div>
+                      {pm.fee > 0 && (
+                        <span className="text-[11px] text-muted-foreground">+{pm.fee}%</span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+          {showPanel === "info" && (
             <div className="mt-3 w-full max-w-sm rounded-xl border bg-white p-4 shadow-sm animate-in fade-in slide-in-from-top-2 duration-200">
               <div className="flex items-center justify-between mb-3">
                 <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
