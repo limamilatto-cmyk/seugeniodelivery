@@ -610,11 +610,6 @@ export default function ImpressoraPage() {
               </Label>
               <div className="rounded-lg border divide-y">
                 <ToggleRow
-                  label="Imprimir duas cópias da comanda"
-                  checked={draft.copies === 2}
-                  onChange={(v) => setDraft({ ...draft, copies: v ? 2 : 1 })}
-                />
-                <ToggleRow
                   label="Canhoto da cozinha"
                   checked={draft.kitchenStub}
                   onChange={(v) => setDraft({ ...draft, kitchenStub: v })}
