@@ -23,6 +23,7 @@ type ConnType = "system" | "usb" | "network";
 
 interface NewPrinter {
   name: string;
+  deviceName: string;
   conn: ConnType;
   role: Role;
   paperWidth: "58" | "80";
@@ -36,6 +37,7 @@ interface NewPrinter {
 
 const DEFAULT_NEW: NewPrinter = {
   name: "",
+  deviceName: "",
   conn: "system",
   role: "all",
   paperWidth: "80",
@@ -181,6 +183,15 @@ export default function ImpressoraPage() {
 
   const resetDraft = () => setDraft(DEFAULT_NEW);
 
+  const systemPrinters = printer.electronPrinters ?? [];
+  const selectedSystemPrinter = systemPrinters.find((p: any) => p.name === draft.deviceName);
+
+  useEffect(() => {
+    if (!addOpen || draft.conn !== "system" || !printer.isElectron) return;
+    printer.refreshPrinters();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [addOpen, draft.conn, printer.isElectron]);
+
   const handleSave = async () => {
     if (!store?.id) return;
     const parsed = printerSchema.safeParse(draft);
@@ -197,7 +208,11 @@ export default function ImpressoraPage() {
     try {
       // Conecta conforme tipo escolhido (rede não precisa de conexão local)
       if (draft.conn === "system") {
-        try { await printer.connectSystemDriver(); } catch {}
+        if (printer.isElectron && draft.deviceName) {
+          try { await printer.connectElectronPrinter(draft.deviceName); } catch {}
+        } else {
+          try { await printer.connectSystemDriver(); } catch {}
+        }
       } else if (draft.conn === "usb") {
         try { await printer.connect(); } catch {}
       }
@@ -205,7 +220,7 @@ export default function ImpressoraPage() {
       const finalName =
         draft.name.trim() ||
         (draft.conn === "system"
-          ? "Impressora do Sistema"
+          ? selectedSystemPrinter?.displayName || draft.deviceName || "Impressora do Sistema"
           : draft.conn === "usb"
             ? "Impressora USB"
             : `Impressora ${draft.host}`);
@@ -214,7 +229,7 @@ export default function ImpressoraPage() {
         store_id: store.id,
         name: finalName,
         device_name:
-          draft.conn === "system" ? "Driver do Sistema"
+          draft.conn === "system" ? draft.deviceName || "Driver do Sistema"
           : draft.conn === "usb" ? "USB"
           : `${draft.host}:${draft.port}`,
         role: draft.role,
@@ -233,6 +248,7 @@ export default function ImpressoraPage() {
       }
 
       toast({ title: "Impressora adicionada!", description: "Impressão automática ativada." });
+      try { await printer.refreshStorePrinters?.(); } catch {}
       setAddOpen(false);
       resetDraft();
     } catch (err: any) {
@@ -253,6 +269,7 @@ export default function ImpressoraPage() {
       return;
     }
     toast({ title: "Impressora removida" });
+    try { await printer.refreshStorePrinters?.(); } catch {}
   };
 
   const printers = printer.printers ?? [];
@@ -359,8 +376,8 @@ export default function ImpressoraPage() {
                             {p.paper_width || 80}mm
                           </span>
                           <span className="text-[10px] text-muted-foreground inline-flex items-center gap-1">
-                            {isSystem ? <Monitor className="h-3 w-3" /> : <Usb className="h-3 w-3" />}
-                            {isSystem ? "Sistema (Windows)" : "USB direto"}
+                            {isSystem ? <Monitor className="h-3 w-3" /> : p.type === "network" ? <Network className="h-3 w-3" /> : <Usb className="h-3 w-3" />}
+                            {isSystem ? p.device_name || "Sistema (Windows)" : p.type === "network" ? "Rede TCP/IP" : "USB direto"}
                           </span>
                           <ConnBadge
                             isSystem={isSystem}
@@ -463,6 +480,68 @@ export default function ImpressoraPage() {
                 </label>
               </RadioGroup>
             </div>
+
+            {/* Campos de rede */}
+            {draft.conn === "system" && (
+              <div className="space-y-2 rounded-lg border bg-muted/30 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <Label className="text-sm font-medium flex items-center gap-1.5">
+                    <Monitor className="h-3.5 w-3.5" /> Impressoras instaladas no PC
+                  </Label>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 text-xs gap-1"
+                    onClick={() => printer.refreshPrinters()}
+                    disabled={!printer.isElectron || printer.loadingElectron}
+                  >
+                    {printer.loadingElectron ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
+                    Atualizar
+                  </Button>
+                </div>
+
+                {!printer.isElectron ? (
+                  <p className="text-[11px] text-muted-foreground">
+                    Abra pelo aplicativo SeuGenio.exe para listar as impressoras instaladas no Windows.
+                  </p>
+                ) : printer.loadingElectron ? (
+                  <div className="flex items-center gap-2 rounded-md border bg-background px-2.5 py-2 text-xs text-muted-foreground">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" /> Procurando impressoras do Windows…
+                  </div>
+                ) : systemPrinters.length === 0 ? (
+                  <p className="text-[11px] text-destructive">
+                    Nenhuma impressora instalada foi retornada pelo Windows. Verifique se a impressora aparece em Configurações do Windows → Impressoras e scanners.
+                  </p>
+                ) : (
+                  <div className="space-y-1.5">
+                    {systemPrinters.map((sysPrinter: any) => {
+                      const checked = draft.deviceName === sysPrinter.name;
+                      return (
+                        <button
+                          key={sysPrinter.name}
+                          type="button"
+                          className={`w-full rounded-md border px-2.5 py-2 text-left transition-colors ${checked ? "border-primary bg-primary/10" : "bg-background hover:bg-muted/50"}`}
+                          onClick={() => setDraft({
+                            ...draft,
+                            deviceName: sysPrinter.name,
+                            name: draft.name || sysPrinter.displayName || sysPrinter.name,
+                          })}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="truncate text-xs font-semibold">{sysPrinter.displayName || sysPrinter.name}</span>
+                            {sysPrinter.isDefault ? (
+                              <span className="shrink-0 rounded border bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">Padrão</span>
+                            ) : null}
+                          </div>
+                          <p className="mt-0.5 truncate text-[10px] text-muted-foreground">{sysPrinter.name}</p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Campos de rede */}
             {draft.conn === "network" && (

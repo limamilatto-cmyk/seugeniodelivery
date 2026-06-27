@@ -119,17 +119,28 @@ function bytesToBuffer(data) {
 // ---------- IPC ----------
 ipcMain.handle('get-printers', async () => {
   try {
-    const wc = mainWindow?.webContents;
-    if (!wc) return [];
+    const wc = mainWindow?.webContents || webContents.getAllWebContents()[0];
+    if (!wc || typeof wc.getPrintersAsync !== 'function') {
+      logPrint({ type: 'get-printers', ok: false, error: 'API de impressoras indisponível' });
+      return [];
+    }
+
     const list = await wc.getPrintersAsync();
-    return list.map((p) => ({
-      name: p.name,
-      displayName: p.displayName || p.name,
-      description: p.description || '',
-      status: p.status,
-      isDefault: p.isDefault,
-    }));
+    const printers = (list || [])
+      .filter((p) => p && p.name)
+      .map((p) => ({
+        name: p.name,
+        displayName: p.displayName || p.name,
+        description: p.description || '',
+        status: p.status,
+        isDefault: !!p.isDefault,
+        options: p.options || {},
+      }));
+
+    logPrint({ type: 'get-printers', ok: true, count: printers.length });
+    return printers;
   } catch (e) {
+    logPrint({ type: 'get-printers', ok: false, error: e?.message || String(e) });
     return [];
   }
 });
