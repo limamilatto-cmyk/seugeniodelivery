@@ -162,7 +162,7 @@ export default function AuthPage() {
         >
           <div className="mb-10 flex flex-col items-center text-center">
             <Link to="/" className="group mb-8 inline-flex items-center justify-center transition-transform hover:scale-105">
-              <img src={logoSeuGenio} alt="Seu Gênio Delivery" className="h-28 w-auto object-contain sm:h-32" />
+              <img src={logoSeuGenio} alt="Seu Gênio Delivery" className="h-44 w-auto object-contain sm:h-56" />
             </Link>
 
             <h1 className="font-display text-3xl font-bold tracking-tight text-foreground">
