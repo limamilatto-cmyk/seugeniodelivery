@@ -244,17 +244,27 @@ export default function ProdutosPage() {
     }
     // Copy addon groups (stored in localStorage per product)
     try {
-      const oldGroups = JSON.parse(localStorage.getItem(`addon_groups_${p.id}`) || "{}");
-      const oldOrder = JSON.parse(localStorage.getItem(`addon_group_order_${p.id}`) || "[]");
+      const oldGroups: Record<string, string> = JSON.parse(
+        localStorage.getItem(`addon_groups_${p.id}`) || "{}"
+      );
+      const oldOrder: string[] = JSON.parse(
+        localStorage.getItem(`addon_group_order_${p.id}`) || '["Complementos"]'
+      );
+      // Remap addon->group with new IDs
       const newGroups: Record<string, string> = {};
       for (const [oldAddonId, groupName] of Object.entries(oldGroups)) {
         const newId = idMap[oldAddonId];
-        if (newId) newGroups[newId] = groupName as string;
+        if (newId) newGroups[newId] = groupName;
       }
+      // Build full group list = persisted order ∪ groups referenced by addons
+      const allGroups = new Set<string>(oldOrder);
+      Object.values(oldGroups).forEach((g) => allGroups.add(g));
+      const finalOrder = [
+        ...oldOrder,
+        ...Array.from(allGroups).filter((g) => !oldOrder.includes(g)),
+      ];
       localStorage.setItem(`addon_groups_${created.id}`, JSON.stringify(newGroups));
-      if (oldOrder.length > 0) {
-        localStorage.setItem(`addon_group_order_${created.id}`, JSON.stringify(oldOrder));
-      }
+      localStorage.setItem(`addon_group_order_${created.id}`, JSON.stringify(finalOrder));
     } catch {}
     toast({ title: "Produto duplicado!" });
     refetchData();
