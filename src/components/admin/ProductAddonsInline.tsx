@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
-import { Plus, Trash2, GripVertical } from "lucide-react";
+import { Plus, Trash2, GripVertical, Pencil } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
@@ -25,8 +25,32 @@ export function ProductAddonsInline({ productId, storeId, productName }: Props) 
   const { toast } = useToast();
   const [addons, setAddons] = useState<Addon[]>([]);
   const [loading, setLoading] = useState(true);
-  const [newName, setNewName] = useState("");
-  const [newPrice, setNewPrice] = useState("");
+
+  // Agrupamento local (persistido por produto): { [addonId]: groupName }
+  const groupsKey = `addon_groups_${productId}`;
+  const orderKey = `addon_group_order_${productId}`;
+  const [groupMap, setGroupMap] = useState<Record<string, string>>({});
+  const [groupOrder, setGroupOrder] = useState<string[]>([]);
+  const [newInputs, setNewInputs] = useState<Record<string, { name: string; price: string }>>({});
+
+  useEffect(() => {
+    try {
+      setGroupMap(JSON.parse(localStorage.getItem(groupsKey) || "{}"));
+      setGroupOrder(JSON.parse(localStorage.getItem(orderKey) || "[\"Complementos\"]"));
+    } catch {
+      setGroupOrder(["Complementos"]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [productId]);
+
+  useEffect(() => {
+    try { localStorage.setItem(groupsKey, JSON.stringify(groupMap)); } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groupMap]);
+  useEffect(() => {
+    try { localStorage.setItem(orderKey, JSON.stringify(groupOrder)); } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groupOrder]);
 
   const fetchAddons = async () => {
     setLoading(true);
@@ -44,10 +68,11 @@ export function ProductAddonsInline({ productId, storeId, productName }: Props) 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [productId]);
 
-  const handleAdd = async () => {
-    const name = newName.trim();
+  const handleAdd = async (group: string) => {
+    const input = newInputs[group] || { name: "", price: "" };
+    const name = input.name.trim();
     if (!name) return;
-    const price = parseFloat((newPrice || "0").replace(",", ".")) || 0;
+    const price = parseFloat((input.price || "0").replace(",", ".")) || 0;
     const { data, error } = await supabase
       .from("store_product_addons")
       .insert({
@@ -65,9 +90,10 @@ export function ProductAddonsInline({ productId, storeId, productName }: Props) 
       toast({ title: "Erro ao adicionar", description: error.message, variant: "destructive" });
       return;
     }
-    setAddons(prev => [...prev, data as Addon]);
-    setNewName("");
-    setNewPrice("");
+    const added = data as Addon;
+    setAddons(prev => [...prev, added]);
+    setGroupMap(prev => ({ ...prev, [added.id]: group }));
+    setNewInputs(prev => ({ ...prev, [group]: { name: "", price: "" } }));
   };
 
   const updateAddon = async (id: string, patch: Partial<Addon>) => {
@@ -78,50 +104,100 @@ export function ProductAddonsInline({ productId, storeId, productName }: Props) 
 
   const removeAddon = async (id: string) => {
     setAddons(prev => prev.filter(a => a.id !== id));
+    setGroupMap(prev => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
     await supabase.from("store_product_addons").delete().eq("id", id);
   };
 
-  return (
-    <div className="bg-slate-50/60 border-t border-slate-200">
-      {/* Header */}
-      <div className="flex items-center justify-between px-6 py-3 bg-amber-50/60 border-b border-amber-100">
-        <div>
-          <p className="text-sm font-semibold text-slate-800">Complementos {productName}</p>
-          <p className="text-[11px] text-slate-500">
-            Múltiplo · {addons.length} complemento{addons.length !== 1 ? "s" : ""}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Input
-            value={newName}
-            onChange={(e) => setNewName(e.target.value)}
-            placeholder="Nome do complemento"
-            className="h-8 w-44 bg-white text-sm"
-            onKeyDown={(e) => e.key === "Enter" && handleAdd()}
-          />
-          <Input
-            value={newPrice}
-            onChange={(e) => setNewPrice(e.target.value)}
-            placeholder="R$ 0,00"
-            className="h-8 w-20 bg-white text-sm"
-            onKeyDown={(e) => e.key === "Enter" && handleAdd()}
-          />
-          <Button size="sm" onClick={handleAdd} className="h-8">
-            <Plus className="h-3.5 w-3.5 mr-1" /> Novo
-          </Button>
-        </div>
-      </div>
+  const addGroup = () => {
+    const name = window.prompt("Nome do novo grupo de complementos:", `Complementos ${productName}`);
+    if (!name?.trim()) return;
+    const g = name.trim();
+    if (groupOrder.includes(g)) {
+      toast({ title: "Grupo já existe", variant: "destructive" });
+      return;
+    }
+    setGroupOrder(prev => [...prev, g]);
+  };
 
-      {/* List */}
-      {loading ? (
-        <div className="px-6 py-4 text-xs text-slate-400">Carregando complementos...</div>
-      ) : addons.length === 0 ? (
-        <div className="px-6 py-6 text-center text-xs text-slate-400">
-          Nenhum complemento cadastrado. Adicione acima.
+  const renameGroup = (oldName: string) => {
+    const name = window.prompt("Renomear grupo:", oldName);
+    if (!name?.trim() || name === oldName) return;
+    const g = name.trim();
+    setGroupOrder(prev => prev.map(x => x === oldName ? g : x));
+    setGroupMap(prev => {
+      const next: Record<string, string> = {};
+      for (const [k, v] of Object.entries(prev)) next[k] = v === oldName ? g : v;
+      return next;
+    });
+  };
+
+  const removeGroup = (g: string) => {
+    const items = addons.filter(a => (groupMap[a.id] || "Complementos") === g);
+    if (items.length > 0 && !window.confirm(`Excluir grupo "${g}" e seus ${items.length} complemento(s)?`)) return;
+    items.forEach(it => removeAddon(it.id));
+    setGroupOrder(prev => prev.filter(x => x !== g));
+  };
+
+  // Garante grupos vindo dos addons existentes
+  const allGroups = useMemo(() => {
+    const set = new Set<string>(groupOrder);
+    addons.forEach(a => set.add(groupMap[a.id] || "Complementos"));
+    if (set.size === 0) set.add("Complementos");
+    return Array.from(set);
+  }, [groupOrder, groupMap, addons]);
+
+  const renderGroup = (group: string) => {
+    const items = addons.filter(a => (groupMap[a.id] || "Complementos") === group);
+    const input = newInputs[group] || { name: "", price: "" };
+    return (
+      <div key={group} className="border-t border-slate-200 first:border-t-0">
+        <div className="flex items-center justify-between px-6 py-3 bg-amber-50/60 border-b border-amber-100">
+          <div className="flex items-center gap-2">
+            <div>
+              <p className="text-sm font-semibold text-slate-800">{group}</p>
+              <p className="text-[11px] text-slate-500">
+                Múltiplo · {items.length} complemento{items.length !== 1 ? "s" : ""}
+              </p>
+            </div>
+            <Button variant="ghost" size="sm" onClick={() => renameGroup(group)} className="h-7 w-7 p-0 text-slate-400 hover:text-primary" title="Renomear grupo">
+              <Pencil className="h-3 w-3" />
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => removeGroup(group)} className="h-7 w-7 p-0 text-slate-400 hover:text-red-500" title="Excluir grupo">
+              <Trash2 className="h-3 w-3" />
+            </Button>
+          </div>
+          <div className="flex items-center gap-2">
+            <Input
+              value={input.name}
+              onChange={(e) => setNewInputs(prev => ({ ...prev, [group]: { ...input, name: e.target.value } }))}
+              placeholder="Nome do complemento"
+              className="h-8 w-44 bg-white text-sm"
+              onKeyDown={(e) => e.key === "Enter" && handleAdd(group)}
+            />
+            <Input
+              value={input.price}
+              onChange={(e) => setNewInputs(prev => ({ ...prev, [group]: { ...input, price: e.target.value } }))}
+              placeholder="R$ 0,00"
+              className="h-8 w-20 bg-white text-sm"
+              onKeyDown={(e) => e.key === "Enter" && handleAdd(group)}
+            />
+            <Button size="sm" onClick={() => handleAdd(group)} className="h-8">
+              <Plus className="h-3.5 w-3.5 mr-1" /> Novo
+            </Button>
+          </div>
         </div>
-      ) : (
-        <div className="divide-y divide-slate-100">
-          {addons.map((a) => (
+
+        {items.length === 0 ? (
+          <div className="px-6 py-6 text-center text-xs text-slate-400">
+            Nenhum complemento neste grupo. Adicione acima.
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {items.map((a) => (
             <div
               key={a.id}
               className={`flex items-center gap-3 px-6 py-2.5 hover:bg-white transition-colors ${!a.is_active && "opacity-60"}`}
@@ -162,8 +238,26 @@ export function ProductAddonsInline({ productId, storeId, productName }: Props) 
                 <Trash2 className="h-3.5 w-3.5" />
               </Button>
             </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div className="bg-slate-50/60 border-t border-slate-200">
+      {loading ? (
+        <div className="px-6 py-4 text-xs text-slate-400">Carregando complementos...</div>
+      ) : (
+        <>
+          {allGroups.map(renderGroup)}
+          <div className="px-6 py-3 border-t border-slate-200 bg-white flex justify-center">
+            <Button variant="outline" size="sm" onClick={addGroup} className="h-8">
+              <Plus className="h-3.5 w-3.5 mr-1" /> Adicionar outro grupo de complementos
+            </Button>
+          </div>
+        </>
       )}
     </div>
   );
