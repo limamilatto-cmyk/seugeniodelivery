@@ -19,7 +19,7 @@ export default defineConfig(({ mode }) => ({
      tailwindcss(),
      react(),
     mode === "development" && componentTagger(),
-    VitePWA({
+    process.env.ELECTRON !== "true" && VitePWA({
       registerType: "autoUpdate",
       includeAssets: ["favicon.ico", "logo-seu-genio.png"],
       workbox: {
