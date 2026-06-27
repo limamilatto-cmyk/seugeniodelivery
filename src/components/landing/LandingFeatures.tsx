@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
-import pixPayment from "@/assets/pix-payment.jpg";
+import pixPayment from "@/assets/pix-payment.png";
 import imgCardapio from "@/assets/features/cardapio-digital.jpg";
 import imgPdv from "@/assets/features/pdv.jpg";
 import imgQrcode from "@/assets/features/qrcode-mesa.jpg";
