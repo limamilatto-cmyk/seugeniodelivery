@@ -231,14 +231,30 @@ app.on('web-contents-created', (_e, contents) => {
     if (permission === 'serial' || permission === 'usb' || permission === 'bluetooth') return cb(true);
     cb(false);
   });
+  let serialCallback = null;
   contents.session.on('select-serial-port', (event, portList, _webContents, callback) => {
     event.preventDefault();
-    if (portList && portList.length > 0) callback(portList[0].portId);
-    else callback('');
+    serialCallback = callback;
+    if (portList && portList.length > 0) {
+      try { serialCallback(portList[0].portId); } catch (_) {}
+      serialCallback = null;
+    }
   });
+  contents.session.on('serial-port-added', (_event, port) => {
+    if (serialCallback) {
+      try { serialCallback(port.portId); } catch (_) {}
+      serialCallback = null;
+    }
+  });
+  contents.session.on('serial-port-removed', () => {});
+
+  let btCallback = null;
   contents.session.on('select-bluetooth-device', (event, deviceList, callback) => {
     event.preventDefault();
-    if (deviceList && deviceList.length > 0) callback(deviceList[0].deviceId);
-    else callback('');
+    btCallback = callback;
+    if (deviceList && deviceList.length > 0) {
+      try { btCallback(deviceList[0].deviceId); } catch (_) {}
+      btCallback = null;
+    }
   });
 });
