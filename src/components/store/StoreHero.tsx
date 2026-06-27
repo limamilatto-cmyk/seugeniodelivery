@@ -65,7 +65,7 @@ export function StoreHero({
       .from("store_delivery_zones")
       .select("id, name, fee, estimated_time")
       .eq("store_id", storeId)
-      .eq("active", true)
+      .eq("is_active", true)
       .order("fee", { ascending: true })
       .then(({ data }) => setDeliveryZones((data || []) as any));
   }, [storeId]);
