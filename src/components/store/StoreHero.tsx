@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { MapPin, Clock, Truck, Package, CreditCard, Info, Phone, X, Wallet, QrCode, Banknote } from "lucide-react";
+import { MapPin, Clock, Truck, Package, CreditCard, Info, Phone, X, Wallet, QrCode, Banknote, Bike } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import defaultBanner from "@/assets/store-banner-default.jpg";
 
@@ -47,8 +47,9 @@ export function StoreHero({
   phone,
   storeId,
 }: StoreHeroProps) {
-  const [showPanel, setShowPanel] = useState<"hours" | "info" | "payments" | null>(null);
+  const [showPanel, setShowPanel] = useState<"hours" | "info" | "payments" | "fees" | null>(null);
   const [paymentMethods, setPaymentMethods] = useState<Array<{ id: string; name: string; method: string; icon: string; fee: number }>>([]);
+  const [deliveryZones, setDeliveryZones] = useState<Array<{ id: string; name: string; fee: number; estimated_time: string | null }>>([]);
   const schedule = parseSchedule(openingHours);
 
   useEffect(() => {
@@ -60,6 +61,13 @@ export function StoreHero({
       .eq("enabled", true)
       .order("sort_order", { ascending: true })
       .then(({ data }) => setPaymentMethods(data || []));
+    supabase
+      .from("store_delivery_zones")
+      .select("id, name, fee, estimated_time")
+      .eq("store_id", storeId)
+      .eq("is_active", true)
+      .order("fee", { ascending: true })
+      .then(({ data }) => setDeliveryZones((data || []) as any));
   }, [storeId]);
 
   const methodIcon = (m: string) => {
@@ -134,6 +142,17 @@ export function StoreHero({
               </div>
               <span className="text-[11px]">Pagamentos</span>
             </button>
+            {deliveryActive && (
+              <button
+                onClick={() => setShowPanel(showPanel === "fees" ? null : "fees")}
+                className="flex flex-col items-center gap-1 text-muted-foreground hover:text-foreground transition-colors group"
+              >
+                <div className={`flex h-10 w-10 items-center justify-center rounded-full transition-all border border-slate-200/50 shadow-sm ${showPanel === "fees" ? "bg-primary/10 text-primary border-primary/20" : "bg-gradient-to-b from-white to-slate-100 group-hover:to-white"}`}>
+                  <Bike className="h-4 w-4" />
+                </div>
+                <span className="text-[11px]">Taxas</span>
+              </button>
+            )}
             <button
               onClick={() => setShowPanel(showPanel === "hours" ? null : "hours")}
               className="flex flex-col items-center gap-1 text-muted-foreground hover:text-foreground transition-colors group"
@@ -179,6 +198,41 @@ export function StoreHero({
                   </div>
                 ))}
               </div>
+            </div>
+          )}
+
+          {showPanel === "fees" && (
+            <div className="mt-3 w-full max-w-sm rounded-xl border bg-white p-4 shadow-sm animate-in fade-in slide-in-from-top-2 duration-200">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+                  <Bike className="h-4 w-4 text-primary" /> Taxas de Entrega
+                </h3>
+                <button onClick={() => setShowPanel(null)} className="text-muted-foreground hover:text-foreground">
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              {deliveryZones.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Nenhum bairro cadastrado.</p>
+              ) : (
+                <div className="space-y-2 max-h-64 overflow-y-auto">
+                  {deliveryZones.map((z) => (
+                    <div key={z.id} className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50/50 px-3 py-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <MapPin className="h-4 w-4 text-primary shrink-0" />
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-foreground truncate">{z.name}</p>
+                          {z.estimated_time && (
+                            <p className="text-[11px] text-muted-foreground">{z.estimated_time}</p>
+                          )}
+                        </div>
+                      </div>
+                      <span className="text-sm font-semibold text-foreground shrink-0">
+                        {Number(z.fee) === 0 ? "Grátis" : `R$ ${Number(z.fee).toFixed(2)}`}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
