@@ -157,6 +157,22 @@ export default function ProdutosPage() {
     refetchData();
   };
 
+  const handleDeleteCategory = async (c: Category) => {
+    const count = c.product_count ?? 0;
+    const msg =
+      count > 0
+        ? `Excluir a categoria "${c.name}"? Ela possui ${count} produto(s) vinculado(s) que ficarão sem categoria.`
+        : `Excluir a categoria "${c.name}"?`;
+    if (!window.confirm(msg)) return;
+    const { error } = await supabase.from("store_categories").delete().eq("id", c.id);
+    if (error) {
+      toast({ title: "Erro ao excluir", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Categoria excluída!" });
+      refetchData();
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -340,6 +356,17 @@ export default function ProdutosPage() {
                         onClick={(e) => e.stopPropagation()}
                         className="scale-90 mr-2"
                       />
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeleteCategory(cat);
+                        }}
+                        className="mr-2 text-slate-400 hover:text-destructive transition-colors"
+                        aria-label="Excluir categoria"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
                     </AccordionTrigger>
                     <AccordionContent className="pb-0">
                       {catProducts.length === 0 ? (
