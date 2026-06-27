@@ -54,12 +54,14 @@ function SortableCategoryChip({
   onSelect,
   onEdit,
   onToggle,
+  onDelete,
 }: {
   category: Category;
   isSelected: boolean;
   onSelect: () => void;
   onEdit: () => void;
   onToggle: () => void;
+  onDelete: () => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: category.id });
@@ -107,6 +109,13 @@ function SortableCategoryChip({
         aria-label="Editar categoria"
       >
         <Pencil className="h-3.5 w-3.5" />
+      </button>
+      <button
+        onClick={onDelete}
+        className="hover:text-destructive transition-colors"
+        aria-label="Excluir categoria"
+      >
+        <Trash2 className="h-3.5 w-3.5" />
       </button>
     </div>
   );
@@ -251,6 +260,14 @@ export function InlineCategories({
                 onSelect={() => onSelectCategory(c.id)}
                 onEdit={() => openEdit(c)}
                 onToggle={() => toggleActive(c)}
+                onDelete={() => {
+                  const count = c.product_count ?? 0;
+                  const msg =
+                    count > 0
+                      ? `Excluir a categoria "${c.name}"? Ela possui ${count} produto(s) vinculado(s).`
+                      : `Excluir a categoria "${c.name}"?`;
+                  if (window.confirm(msg)) handleDelete(c.id);
+                }}
               />
             ))}
           </SortableContext>
