@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { getAddonGroupStorageKeys, loadPersistedAddonGroups, safePersist } from "@/utils/persistedGroups";
+import { createAlwaysLoadedGuard, getAddonGroupStorageKeys, loadPersistedAddonGroups, safePersist } from "@/utils/persistedGroups";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
@@ -44,12 +44,9 @@ export function ProductAddonsInline({ productId, storeId, productName }: Props) 
 
   // Agrupamento local (persistido por produto): { [addonId]: groupName }
   const { groupsKey, orderKey } = getAddonGroupStorageKeys(productId);
-  const [groupMap, setGroupMap] = useState<Record<string, string>>(
-    () => loadPersistedAddonGroups(localStorage, productId).groupMap
-  );
-  const [groupOrder, setGroupOrder] = useState<string[]>(
-    () => loadPersistedAddonGroups(localStorage, productId).groupOrder
-  );
+  const initialGroups = () => loadPersistedAddonGroups(localStorage, productId);
+  const [groupMap, setGroupMap] = useState<Record<string, string>>(() => initialGroups().groupMap);
+  const [groupOrder, setGroupOrder] = useState<string[]>(() => initialGroups().groupOrder);
   const [newInputs, setNewInputs] = useState<Record<string, { name: string; price: string }>>({});
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
 
@@ -71,10 +68,10 @@ export function ProductAddonsInline({ productId, storeId, productName }: Props) 
   };
 
   useEffect(() => {
-    safePersist({ isLoaded: () => true, markLoaded: () => undefined }, localStorage, groupsKey, groupMap);
+    safePersist(createAlwaysLoadedGuard(), localStorage, groupsKey, groupMap);
   }, [groupMap, groupsKey]);
   useEffect(() => {
-    safePersist({ isLoaded: () => true, markLoaded: () => undefined }, localStorage, orderKey, groupOrder);
+    safePersist(createAlwaysLoadedGuard(), localStorage, orderKey, groupOrder);
   }, [groupOrder, orderKey]);
 
   const fetchAddons = async () => {
