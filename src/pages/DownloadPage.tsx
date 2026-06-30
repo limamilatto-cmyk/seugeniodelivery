@@ -28,19 +28,33 @@ export default function DownloadPage() {
             Baixar Seu Gênio para Windows
           </h1>
           <p className="mx-auto max-w-xl text-base text-muted-foreground">
-            Versão portátil em arquivo ZIP. Sem instalação — basta extrair e abrir o executável.
+            Escolha abaixo o instalador ou a versão portátil. Ambos contêm o executável para Windows.
           </p>
 
-          <Button
-            asChild
-            size="lg"
-            className="mt-8 gap-3 rounded-full bg-gradient-to-r from-primary to-orange-600 px-10 py-7 text-lg font-bold shadow-xl shadow-primary/30 hover:scale-[1.02] hover:shadow-2xl hover:shadow-primary/40 transition-all"
-          >
-            <a href={windowsBuild.url} download={windowsBuild.original_filename}>
-              <Download className="h-6 w-6" />
-              Baixar Windows (.zip)
-            </a>
-          </Button>
+          <div className="mt-8 flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
+            <Button
+              asChild
+              size="lg"
+              className="gap-3 rounded-full bg-gradient-to-r from-primary to-orange-600 px-8 py-7 text-lg font-bold shadow-xl shadow-primary/30 hover:scale-[1.02] hover:shadow-2xl hover:shadow-primary/40 transition-all"
+            >
+              <a href={windowsInstaller.url} download={windowsInstaller.original_filename}>
+                <AppWindow className="h-6 w-6" />
+                Baixar Instalador (.exe)
+              </a>
+            </Button>
+
+            <Button
+              asChild
+              size="lg"
+              variant="outline"
+              className="gap-3 rounded-full px-8 py-7 text-lg font-bold hover:scale-[1.02] transition-all"
+            >
+              <a href={windowsBuild.url} download={windowsBuild.original_filename}>
+                <FileArchive className="h-6 w-6" />
+                Baixar Portátil (.zip)
+              </a>
+            </Button>
+          </div>
           <p className="mt-3 text-xs text-muted-foreground">
             {windowsBuild.original_filename} • {sizeMb} MB
           </p>
