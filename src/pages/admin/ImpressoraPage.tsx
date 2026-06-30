@@ -24,6 +24,7 @@ import {
   clearPrinterLogs,
   type PrinterLogEntry,
 } from "@/utils/printerDebug";
+import { PrintQueuePanel } from "@/components/admin/PrintQueuePanel";
 
 type Role = "all" | "kitchen" | "bar";
 type ConnType = "system" | "usb" | "network";
@@ -310,6 +311,11 @@ export default function ImpressoraPage() {
             Conecte impressoras térmicas para imprimir comandas automaticamente quando um pedido chegar.
           </p>
         </div>
+      </div>
+
+      <PrintQueuePanel />
+
+      <div className="flex items-center gap-2">
         <div className="flex items-center gap-2">
           <Button
             type="button"
