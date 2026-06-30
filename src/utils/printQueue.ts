@@ -20,8 +20,42 @@ export interface PrintJob {
 }
 
 const KEY = (storeId: string) => `print_queue_${storeId}`;
+const HIST_KEY = (storeId: string) => `print_queue_history_${storeId}`;
 const MAX_ATTEMPTS = 10;
 const TICK_MS = 15_000;
+export interface PrintHistoryEntry {
+  id: string;
+  orderNumber: number;
+  customerName: string;
+  status: "success" | "failed";
+  attempts: number;
+  error?: string;
+  at: number;
+}
+
+function readHistory(storeId: string): PrintHistoryEntry[] {
+  try {
+    return JSON.parse(localStorage.getItem(HIST_KEY(storeId)) || "[]");
+  } catch {
+    return [];
+  }
+}
+
+function pushHistory(storeId: string, entry: PrintHistoryEntry) {
+  const hist = [entry, ...readHistory(storeId)].slice(0, 50);
+  localStorage.setItem(HIST_KEY(storeId), JSON.stringify(hist));
+  window.dispatchEvent(new CustomEvent("print-queue:changed", { detail: { storeId } }));
+}
+
+export function getHistory(storeId: string): PrintHistoryEntry[] {
+  return readHistory(storeId);
+}
+
+export function clearHistory(storeId: string) {
+  localStorage.setItem(HIST_KEY(storeId), "[]");
+  window.dispatchEvent(new CustomEvent("print-queue:changed", { detail: { storeId } }));
+}
+
 
 type Printer = {
   connected: boolean;
@@ -86,11 +120,32 @@ export async function processQueue(storeId: string, printer: Printer): Promise<v
       }
       try {
         const ok = await printer.printOrder(job.order);
-        if (ok) continue; // success → drop
+        if (ok) {
+          pushHistory(storeId, {
+            id: job.id,
+            orderNumber: job.order.orderNumber,
+            customerName: job.order.customerName,
+            status: "success",
+            attempts: job.attempts + 1,
+            at: Date.now(),
+          });
+          continue;
+        }
         throw new Error("printOrder returned false");
       } catch (err: any) {
         const attempts = job.attempts + 1;
-        if (attempts >= MAX_ATTEMPTS) continue; // give up after MAX_ATTEMPTS
+        if (attempts >= MAX_ATTEMPTS) {
+          pushHistory(storeId, {
+            id: job.id,
+            orderNumber: job.order.orderNumber,
+            customerName: job.order.customerName,
+            status: "failed",
+            attempts,
+            error: err?.message || String(err),
+            at: Date.now(),
+          });
+          continue;
+        }
         const backoff = Math.min(5 * 60_000, 5_000 * 2 ** attempts); // up to 5min
         remaining.push({
           ...job,
