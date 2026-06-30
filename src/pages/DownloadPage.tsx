@@ -11,6 +11,10 @@ const windowsInstaller = windowsBuild;
 
 export default function DownloadPage() {
   const sizeMb = (windowsBuild.size / 1024 / 1024).toFixed(1);
+  // Assets só existem na infra da Lovable — força host absoluto para funcionar em qualquer deploy (Vercel, domínio próprio, etc.)
+  const ASSET_HOST = "https://seugeniodelivery.lovable.app";
+  const zipUrl = `${ASSET_HOST}${windowsBuild.url}`;
+  const installerUrl = `${ASSET_HOST}${windowsInstaller.url}`;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-orange-50 via-background to-orange-50/30">
@@ -37,7 +41,7 @@ export default function DownloadPage() {
               size="lg"
               className="gap-3 rounded-full bg-gradient-to-r from-primary to-orange-600 px-8 py-7 text-lg font-bold shadow-xl shadow-primary/30 hover:scale-[1.02] hover:shadow-2xl hover:shadow-primary/40 transition-all"
             >
-              <a href={windowsInstaller.url} download={windowsInstaller.original_filename}>
+              <a href={installerUrl} download={windowsInstaller.original_filename}>
                 <AppWindow className="h-6 w-6" />
                 Baixar Instalador (.exe)
               </a>
@@ -49,7 +53,7 @@ export default function DownloadPage() {
               variant="outline"
               className="gap-3 rounded-full px-8 py-7 text-lg font-bold hover:scale-[1.02] transition-all"
             >
-              <a href={windowsBuild.url} download={windowsBuild.original_filename}>
+              <a href={zipUrl} download={windowsBuild.original_filename}>
                 <FileArchive className="h-6 w-6" />
                 Baixar Portátil (.zip)
               </a>
