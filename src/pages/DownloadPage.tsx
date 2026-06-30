@@ -1,11 +1,13 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Download, FileArchive, FolderOpen, MousePointerClick, ShieldCheck } from "lucide-react";
+import { Download, FileArchive, FolderOpen, MousePointerClick, ShieldCheck, AppWindow } from "lucide-react";
 import windowsBuild from "@/assets/SeuGenio-Windows-Portable.zip.asset.json";
 import { LandingNavbar } from "@/components/landing/LandingNavbar";
 import { LandingFooter } from "@/components/landing/LandingFooter";
 
 const logoSeuGenio = "/logo-seu-genio.png";
+// TODO: substituir pelo asset .exe assim que o instalador for enviado
+const windowsInstaller = windowsBuild;
 
 export default function DownloadPage() {
   const sizeMb = (windowsBuild.size / 1024 / 1024).toFixed(1);
