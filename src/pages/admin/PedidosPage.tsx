@@ -132,6 +132,15 @@ const ORIGIN_LABELS: Record<string, string> = {
     const p = printerRef.current;
     if (!p.connected) return;
 
+    // Dedupe with the global BackgroundPrintListener
+    try {
+      const KEY = `printed_orders_${store?.id}`;
+      const arr: string[] = JSON.parse(sessionStorage.getItem(KEY) || "[]");
+      if (arr.includes(newOrder.id)) return;
+      arr.push(newOrder.id);
+      sessionStorage.setItem(KEY, JSON.stringify(arr.slice(-200)));
+    } catch {}
+
     const orderToPrint: OrderToPrint = {
       orderNumber: newOrder.order_number,
       customerName: newOrder.customer_name,
