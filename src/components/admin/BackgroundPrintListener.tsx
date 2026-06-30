@@ -4,6 +4,7 @@ import { useCurrentStore } from "@/hooks/useCurrentStore";
 import { useThermalPrinter, type OrderToPrint } from "@/hooks/useThermalPrinter";
 import { playOrderNotificationSound } from "@/utils/notificationSound";
 import { toast } from "sonner";
+import { enqueuePrintJob, startQueueWorker, processQueue } from "@/utils/printQueue";
 
 /**
  * Global background listener mounted inside the admin layout.
@@ -24,6 +25,19 @@ export function BackgroundPrintListener() {
   const printer = useThermalPrinter();
   const printerRef = useRef(printer);
   printerRef.current = printer;
+
+  // Background worker: keeps draining the queue + retries failed jobs.
+  useEffect(() => {
+    if (!store?.id) return;
+    return startQueueWorker(store.id, () => printerRef.current);
+  }, [store?.id]);
+
+  // When the printer reconnects, immediately try to drain the queue.
+  useEffect(() => {
+    if (store?.id && printer.connected) {
+      processQueue(store.id, printerRef.current).catch(() => {});
+    }
+  }, [store?.id, printer.connected]);
 
   useEffect(() => {
     if (!store) return;
@@ -56,8 +70,7 @@ export function BackgroundPrintListener() {
 
           playOrderNotificationSound();
 
-          const p = printerRef.current;
-          if (!p.connected || !store.auto_print) return;
+          if (!store.auto_print) return;
 
           // Optional auto-approve
           let processed = newOrder;
@@ -103,10 +116,15 @@ export function BackgroundPrintListener() {
           };
 
           markPrinted(processed.id);
-          const ok = await p.printOrder(orderToPrint);
-          if (ok) {
-            toast.success(`🖨️ Pedido #${processed.order_number} impresso automaticamente`);
+          // Always enqueue: the worker prints immediately if the printer
+          // is online, otherwise it retries until it succeeds.
+          enqueuePrintJob(store.id, orderToPrint);
+          if (!printerRef.current.connected) {
+            toast.warning(`Pedido #${processed.order_number} na fila (impressora offline)`);
+          } else {
+            toast.success(`🖨️ Pedido #${processed.order_number} enviado para impressão`);
           }
+          processQueue(store.id, printerRef.current).catch(() => {});
         }
       )
       .subscribe();
