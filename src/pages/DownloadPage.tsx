@@ -72,8 +72,8 @@ export default function DownloadPage() {
               <li className="flex gap-4">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-white">1</span>
                 <div>
-                  <p className="font-semibold text-foreground flex items-center gap-2">
-                    <Download className="h-4 w-4 text-primary" /> Baixe o arquivo ZIP
+                <p className="font-semibold text-foreground flex items-center gap-2">
+                    <FileArchive className="h-4 w-4 text-primary" /> Baixe o arquivo ZIP
                   </p>
                   <p className="text-sm text-muted-foreground">
                     Clique no botão acima. O download começará na pasta <strong>Downloads</strong> do seu computador.
