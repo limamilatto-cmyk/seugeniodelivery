@@ -90,6 +90,7 @@ export interface ReceiptOrder {
   orderNumber: number;
   customerName: string;
   customerPhone?: string;
+  customerAddress?: string;
   items: Array<{ 
     name: string; 
     qty: number; 
