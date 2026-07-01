@@ -551,9 +551,6 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
                           + R$ {addon.price.toFixed(2)}
                         </span>
                       )}
-                      {!addon.is_charged && (
-                        <span className="text-xs text-primary font-medium">Grátis</span>
-                      )}
                     </div>
 
                       <div

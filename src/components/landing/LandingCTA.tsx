@@ -15,7 +15,7 @@ export function LandingCTA() {
             <div className="relative mx-auto max-w-2xl text-center">
               <div className="mb-6 inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-1.5 text-sm font-medium text-primary-foreground">
                 <Sparkles className="h-4 w-4" />
-                Comece grátis, sem cartão de crédito
+                Comece agora, sem cartão de crédito
               </div>
 
               <h2 className="font-display text-3xl font-bold text-primary-foreground sm:text-4xl lg:text-5xl">
