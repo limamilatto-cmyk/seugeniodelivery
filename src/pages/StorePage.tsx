@@ -183,19 +183,18 @@ export default function StorePage() {
     if (!slug) return;
     const fetchStore = async () => {
       setLoading(true);
-      const {
-        data: store,
-        error
-      } = await supabase.from("stores").select("*").eq("slug", slug).maybeSingle();
-      if (error || !store) {
+      // Usa Edge Function pública para contornar RLS que exige EXECUTE em is_store_owner
+      const { data: payload, error: fnError } = await supabase.functions.invoke("public-menu", {
+        body: { slug },
+      });
+      if (fnError || !payload?.store) {
         setNotFound(true);
         setLoading(false);
         return;
       }
+      const store = payload.store;
       setStoreData(store as StoreData);
-       const {
-         data: cats
-       } = await supabase.from("store_categories").select("id, name, allow_half, emoji").eq("store_id", store.id).eq("is_active", true).order("sort_order");
+      const cats = payload.categories as any[];
       const categoryMap = new Map<string, string>();
       const halfCatIds = new Set<string>();
       const pizzaNames = new Set<string>();
@@ -207,19 +206,9 @@ export default function StorePage() {
         }
       });
       setPizzaCategoryNames(pizzaNames);
-      const [prodsRes, lunchProdsRes] = await Promise.all([
-        supabase.from("store_products").select("*").eq("store_id", store.id).eq("is_active", true).order("sort_order"),
-        supabase.from("store_lunch_products").select("*").eq("store_id", store.id).eq("is_active", true).order("sort_order")
-      ]);
-
-      const prods = prodsRes.data;
-      const lunchProds = lunchProdsRes.data;
-
-      // Fetch product prices for size-based pricing
-      const { data: productPrices } = await supabase
-        .from("store_product_prices")
-        .select("product_id, price")
-        .eq("store_id", store.id);
+      const prods = payload.products as any[];
+      const lunchProds = payload.lunch_products as any[];
+      const productPrices = payload.product_prices as any[];
 
       const minPriceMap = new Map<string, number>();
       (productPrices || []).forEach((pp: any) => {
@@ -291,12 +280,10 @@ export default function StorePage() {
   useEffect(() => {
     if (!storeData?.id) return;
     const refetchCats = async () => {
-      const { data: cats } = await supabase
-        .from("store_categories")
-        .select("id, name, allow_half, emoji")
-        .eq("store_id", storeData.id)
-        .eq("is_active", true)
-        .order("sort_order");
+      const { data: payload } = await supabase.functions.invoke("public-menu", {
+        body: { store_id: storeData.id },
+      });
+      const cats = (payload?.categories ?? []) as any[];
       const pizzaNames = new Set<string>();
       (cats || []).forEach((c: any) => { if (c.allow_half) pizzaNames.add(c.name); });
       setPizzaCategoryNames(pizzaNames);
