@@ -107,6 +107,7 @@ export interface ReceiptOrder {
   notes?: string;
   origin?: string;
   storeName?: string;
+  motoboyName?: string;
 }
 
 const COLS = 32; // 58mm printers typically have 32 cols; 80mm have 42
