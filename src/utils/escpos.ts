@@ -153,6 +153,12 @@ export function buildOrderReceipt(order: ReceiptOrder): Uint8Array {
   if (order.paymentMethod) {
     parts.push(buildText(`Pagamento: ${order.paymentMethod}\n`));
   }
+  if (order.deliveryFee > 0) {
+    parts.push(buildText(`Taxa entrega: R$${order.deliveryFee.toFixed(2)}\n`));
+  }
+  if (order.motoboyName) {
+    parts.push(buildBoldOn(), buildText(`Motoboy: ${order.motoboyName}\n`), buildBoldOff());
+  }
 
   // Highlight "Troco" if included in notes
   if (order.notes && /troco/i.test(order.notes)) {
