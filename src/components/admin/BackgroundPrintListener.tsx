@@ -87,11 +87,22 @@ export function BackgroundPrintListener() {
           const trigger = (store as any)?.printer_trigger || "received";
           if (trigger === "approval" && processed.status !== "preparando") return;
 
+          let motoboyName: string | undefined;
+          if (processed.motoboy_id) {
+            const { data: mb } = await supabase
+              .from("store_motoboys")
+              .select("name")
+              .eq("id", processed.motoboy_id)
+              .maybeSingle();
+            motoboyName = mb?.name;
+          }
+
           const orderToPrint: OrderToPrint = {
             orderNumber: processed.order_number,
             customerName: processed.customer_name,
             customerPhone: processed.customer_phone || undefined,
             customerAddress: processed.customer_address || undefined,
+            motoboyName,
             items: (processed.items as any[]).map((i: any) => {
               let itemName = i.name;
               if (i.description) itemName += `\n(${i.description})`;
