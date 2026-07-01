@@ -933,3 +933,65 @@ const ORIGIN_LABELS: Record<string, string> = {
     </div>
   );
 }
+
+function PrepTimeChip({ store, refetch }: { store: CurrentStore | null; refetch: () => Promise<void> }) {
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState(store?.estimated_prep_time || "");
+  const { toast } = useToast();
+
+  useEffect(() => {
+    setValue(store?.estimated_prep_time || "");
+  }, [store?.estimated_prep_time]);
+
+  if (!store) return null;
+
+  const save = async () => {
+    const { error } = await supabase
+      .from("stores")
+      .update({ estimated_prep_time: value.trim() || null } as any)
+      .eq("id", store.id);
+    if (error) {
+      toast({ title: "Erro ao salvar", description: error.message, variant: "destructive" });
+      return;
+    }
+    await refetch();
+    toast({ title: "Tempo de entrega atualizado" });
+    setOpen(false);
+  };
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          className="flex items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-sm text-muted-foreground hover:border-primary hover:text-primary transition-colors"
+          title="Alterar tempo de entrega"
+        >
+          <Clock className="h-4 w-4" />
+          <span className="hidden sm:inline">
+            {store.estimated_prep_time || "Tempo de entrega"}
+          </span>
+        </button>
+      </PopoverTrigger>
+      <PopoverContent className="w-64 p-3 space-y-2" align="end">
+        <label className="text-xs font-medium text-muted-foreground">
+          Tempo de entrega (exibido no cardápio)
+        </label>
+        <div className="flex items-center gap-2">
+          <Input
+            autoFocus
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            placeholder="Ex.: 30-45 min"
+            onKeyDown={(e) => {
+              if (e.key === "Enter") save();
+            }}
+          />
+          <Button size="icon" onClick={save}>
+            <Check className="h-4 w-4" />
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
