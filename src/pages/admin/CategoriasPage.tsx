@@ -122,6 +122,7 @@ function SortableCategoryItem({ category, onEdit, onDelete, onToggle }: Sortable
 }
 
 export default function CategoriasPage() {
+  // placeholder
   const { store } = useOutletContext<{ store: CurrentStore }>();
   const { toast } = useToast();
   const { updateSortOrder } = useSortOrder("store_categories");
