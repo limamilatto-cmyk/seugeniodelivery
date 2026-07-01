@@ -103,7 +103,7 @@ export default function PDVPage() {
   const [categoriesList, setCategoriesList] = useState<PDVCategory[]>([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [search, setSearch] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("Todos");
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [cart, setCart] = useState<PDVCartItem[]>([]);
   const [customer, setCustomer] = useState("");
   const [phone, setPhone] = useState("");
