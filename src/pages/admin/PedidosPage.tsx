@@ -1235,6 +1235,7 @@ const SOUND_OPTIONS: { id: AlertSoundId; label: string }[] = [
   { id: "chime", label: "Sino suave" },
   { id: "bell", label: "Campainha" },
   { id: "siren", label: "Sirene" },
+  { id: "horn", label: "Buzina" },
 ];
 
 function AlertSoundChip() {
