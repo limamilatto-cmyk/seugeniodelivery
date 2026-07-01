@@ -99,15 +99,19 @@ function playPattern(id: AlertSoundId) {
       gain.gain.linearRampToValueAtTime(0, start + dur);
       osc.start(start); osc.stop(start + dur);
     };
-    // Realistic bell strike: fundamental + harmonics with exponential decay.
-    const bellStrike = (fundamental: number, start: number, dur = 1.6) => {
+    // Realistic church-bell strike: inharmonic partials + short noise transient + long decay.
+    const bellStrike = (fundamental: number, start: number, dur = 3.0) => {
+      // Inharmonic partial ratios typical of a church bell.
       const partials = [
-        { ratio: 0.5,  vol: 0.25 }, // hum
-        { ratio: 1.0,  vol: 0.4  }, // strike
-        { ratio: 2.0,  vol: 0.3  }, // tierce
-        { ratio: 2.4,  vol: 0.25 }, // quint
-        { ratio: 3.0,  vol: 0.2  }, // nominal
-        { ratio: 4.2,  vol: 0.12 }, // upper
+        { ratio: 0.5,  vol: 0.35, decay: dur * 1.2 }, // hum
+        { ratio: 1.0,  vol: 0.50, decay: dur * 1.0 }, // prime (strike)
+        { ratio: 1.2,  vol: 0.35, decay: dur * 0.9 }, // minor third
+        { ratio: 1.5,  vol: 0.28, decay: dur * 0.8 }, // fifth
+        { ratio: 2.0,  vol: 0.30, decay: dur * 0.7 }, // nominal (octave)
+        { ratio: 2.5,  vol: 0.18, decay: dur * 0.5 },
+        { ratio: 3.0,  vol: 0.14, decay: dur * 0.4 },
+        { ratio: 4.2,  vol: 0.10, decay: dur * 0.3 },
+        { ratio: 5.4,  vol: 0.07, decay: dur * 0.2 }, // shimmer
       ];
       for (const p of partials) {
         const osc = ctx.createOscillator();
@@ -116,11 +120,28 @@ function playPattern(id: AlertSoundId) {
         osc.frequency.setValueAtTime(fundamental * p.ratio, start);
         osc.connect(g); g.connect(master);
         g.gain.setValueAtTime(0, start);
-        g.gain.linearRampToValueAtTime(p.vol, start + 0.005);
-        g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+        g.gain.linearRampToValueAtTime(p.vol, start + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, start + p.decay);
         osc.start(start);
-        osc.stop(start + dur + 0.05);
+        osc.stop(start + p.decay + 0.05);
       }
+      // Metallic strike transient (short filtered noise burst).
+      const noiseDur = 0.08;
+      const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * noiseDur), ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+      const bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.value = fundamental * 4;
+      bp.Q.value = 6;
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.35, start);
+      ng.gain.exponentialRampToValueAtTime(0.0001, start + noiseDur);
+      noise.connect(bp); bp.connect(ng); ng.connect(master);
+      noise.start(start);
+      noise.stop(start + noiseDur + 0.02);
     };
     const t = ctx.currentTime;
     if (id === "chime") {
@@ -128,8 +149,8 @@ function playPattern(id: AlertSoundId) {
       tone(659.25, t + 0.15, 0.15);
       tone(783.99, t + 0.30, 0.3);
     } else if (id === "bell") {
-      bellStrike(660, t, 1.8);           // Ding
-      bellStrike(494, t + 0.55, 1.8);    // Dong
+      bellStrike(660, t, 3.0);           // Ding (E5)
+      bellStrike(440, t + 0.7, 3.4);     // Dong (A4)
     } else if (id === "siren") {
       tone(700, t, 0.2, "square", 0.2);
       tone(500, t + 0.2, 0.2, "square", 0.2);
