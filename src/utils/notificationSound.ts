@@ -8,6 +8,50 @@ export type AlertSoundId = "off" | "chime" | "bell" | "siren" | "horn";
 const STORAGE_KEY = "order_alert_sound";
 const VOLUME_KEY = "order_alert_volume";
 
+let _ctx: AudioContext | null = null;
+let _unlocked = false;
+
+function getCtx(): AudioContext | null {
+  try {
+    if (!_ctx) _ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+    return _ctx;
+  } catch { return null; }
+}
+
+export function isAudioUnlocked(): boolean {
+  return _unlocked;
+}
+
+/** Must be called from a user gesture (click/keydown/touch). */
+export async function unlockAudio(): Promise<boolean> {
+  try {
+    const ctx = getCtx();
+    if (!ctx) return false;
+    if (ctx.state === "suspended") await ctx.resume();
+    const buf = ctx.createBuffer(1, 1, 22050);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(ctx.destination);
+    src.start(0);
+    _unlocked = ctx.state === "running";
+    if (_unlocked) window.dispatchEvent(new Event("audio-unlocked"));
+    return _unlocked;
+  } catch { return false; }
+}
+
+/** Attach one-time global listeners that unlock on first user interaction. */
+export function installAudioUnlockListeners() {
+  if (typeof window === "undefined") return;
+  if ((window as any).__audioUnlockInstalled) return;
+  (window as any).__audioUnlockInstalled = true;
+  const handler = () => { void unlockAudio(); };
+  const events = ["click", "keydown", "touchstart", "pointerdown"];
+  events.forEach((e) => window.addEventListener(e, handler, { passive: true }));
+  window.addEventListener("audio-unlocked", () => {
+    events.forEach((e) => window.removeEventListener(e, handler));
+  }, { once: true });
+}
+
 export function getAlertSound(): AlertSoundId {
   try {
     const v = localStorage.getItem(STORAGE_KEY) as AlertSoundId | null;
