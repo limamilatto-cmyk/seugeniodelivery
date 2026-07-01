@@ -420,7 +420,7 @@ export default function PDVPage() {
       const matchSearch = p.name.toLowerCase().includes(search.toLowerCase());
       return matchCategory && matchSearch;
     });
-  }, [products, pizzaProducts, priceMap, search, selectedCategory, showPizzas, selectedPizzaSize]);
+  }, [products, pizzaProducts, priceMap, search, selectedCategory, showPizzas, selectedPizzaSize, pizzaSubcat]);
 
   const currentSize = pizzaSizes.find((s) => s.id === selectedPizzaSize);
   const canHalfHalf = currentSize && currentSize.max_flavors >= 2;
