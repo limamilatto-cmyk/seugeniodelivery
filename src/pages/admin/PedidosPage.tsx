@@ -677,6 +677,29 @@ const ORIGIN_LABELS: Record<string, string> = {
             >
               Limpar Filtros
             </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={async () => {
+                if (!store?.id) return;
+                if (!window.confirm("Zerar a numeração das comandas? O próximo pedido será #1.")) return;
+                const todayStart = new Date();
+                todayStart.setHours(0, 0, 0, 0);
+                const { error } = await supabase
+                  .from("store_orders")
+                  .update({ order_number: 0 })
+                  .eq("store_id", store.id)
+                  .gte("created_at", todayStart.toISOString());
+                if (error) {
+                  toast({ title: "Erro ao zerar", description: error.message, variant: "destructive" });
+                } else {
+                  toast({ title: "Numeração zerada", description: "O próximo pedido será #1." });
+                }
+              }}
+            >
+              <RefreshCw className="h-3.5 w-3.5 mr-1" />
+              Zerar #
+            </Button>
             <div className="relative min-w-[200px] max-w-sm">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
