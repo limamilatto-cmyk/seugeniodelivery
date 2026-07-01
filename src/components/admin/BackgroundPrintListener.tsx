@@ -68,7 +68,7 @@ export function BackgroundPrintListener() {
     const SEEN_KEY = `seen_orders_${store.id}`;
     const wasPrinted = (id: string) => {
       try {
-        const arr: string[] = JSON.parse(sessionStorage.getItem(PRINTED_KEY) || "[]");
+        const arr: string[] = JSON.parse(localStorage.getItem(PRINTED_KEY) || "[]");
         return arr.includes(id);
       } catch {
         return false;
@@ -76,9 +76,9 @@ export function BackgroundPrintListener() {
     };
     const markPrinted = (id: string) => {
       try {
-        const arr: string[] = JSON.parse(sessionStorage.getItem(PRINTED_KEY) || "[]");
+        const arr: string[] = JSON.parse(localStorage.getItem(PRINTED_KEY) || "[]");
         arr.push(id);
-        sessionStorage.setItem(PRINTED_KEY, JSON.stringify(arr.slice(-200)));
+        localStorage.setItem(PRINTED_KEY, JSON.stringify(arr.slice(-500)));
       } catch {}
     };
     const wasSeen = (id: string) => {
@@ -196,17 +196,25 @@ export function BackgroundPrintListener() {
 
     const pollOrders = async () => {
       if (!pollingInitialized) {
+        // On first poll (app just opened), fetch recent orders and
+        // enqueue any that were NOT yet printed (survives EXE restart).
+        const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
         const { data } = await supabase
           .from("store_orders")
           .select("*")
           .eq("store_id", store.id)
-          .order("created_at", { ascending: false })
-          .limit(1);
+          .gte("created_at", since)
+          .order("created_at", { ascending: true });
 
-        const latest = ((data || []) as StoreOrderPayload[])[0];
-        if (latest) {
-          lastSeenCreatedAtRef.current = latest.created_at;
-          markSeen(latest.id);
+        const orders = (data || []) as StoreOrderPayload[];
+        if (orders.length) {
+          lastSeenCreatedAtRef.current = orders[orders.length - 1].created_at;
+          for (const order of orders) {
+            markSeen(order.id);
+            if (!wasPrinted(order.id) && store.auto_print) {
+              await handleIncomingOrder(order, "poll");
+            }
+          }
         }
         pollingInitialized = true;
         return;
