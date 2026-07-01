@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Plus, Pencil, Trash2, GripVertical } from "lucide-react";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useSortOrder } from "@/hooks/useSortOrder";
@@ -167,6 +168,7 @@ export default function CategoriasPage() {
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Category | null>(null);
+  const [activeTab, setActiveTab] = useState<"todas" | "pizza">("todas");
   const [lunchVisible, setLunchVisible] = useState<boolean>(
     () => localStorage.getItem(`lunch_visible_${store?.id}`) !== "false"
   );
@@ -330,11 +332,16 @@ export default function CategoriasPage() {
   }
 
   const mergedItems: Array<Category | { id: "__lunch__" }> = (() => {
+    if (activeTab === "pizza") {
+      return categories.filter((c) => c.allow_half);
+    }
     const arr: Array<Category | { id: "__lunch__" }> = [...categories];
     const idx = Math.min(Math.max(lunchOrder, 0), arr.length);
     arr.splice(idx, 0, { id: "__lunch__" });
     return arr;
   })();
+
+  const pizzaCount = categories.filter((c) => c.allow_half).length;
 
   return (
     <div className="space-y-6">
@@ -348,10 +355,21 @@ export default function CategoriasPage() {
         </Button>
       </div>
 
-      {categories.length === 0 && !store ? (
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "todas" | "pizza")}>
+        <TabsList>
+          <TabsTrigger value="todas">🍽️ Todas ({categories.length})</TabsTrigger>
+          <TabsTrigger value="pizza">🍕 Pizza ({pizzaCount})</TabsTrigger>
+        </TabsList>
+      </Tabs>
+
+      {mergedItems.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center space-y-3">
-            <p className="text-muted-foreground">Nenhuma categoria cadastrada ainda.</p>
+            <p className="text-muted-foreground">
+              {activeTab === "pizza"
+                ? "Nenhuma categoria de pizza. Crie uma categoria e ative '🍕 Permitir 2 sabores'."
+                : "Nenhuma categoria cadastrada ainda."}
+            </p>
             <Button onClick={openNew}>
               <Plus className="mr-2 h-4 w-4" /> Adicionar Primeira Categoria
             </Button>
