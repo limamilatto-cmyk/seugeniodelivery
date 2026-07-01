@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { MapPin, Clock, Truck, Package, CreditCard, Info, Phone, X, Wallet, QrCode, Banknote, Bike } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import defaultBanner from "@/assets/store-banner-default.jpg";
+import { parsePrepTimes } from "@/utils/prepTimes";
 
 interface StoreHeroProps {
   name: string;
@@ -51,6 +52,7 @@ export function StoreHero({
   const [paymentMethods, setPaymentMethods] = useState<Array<{ id: string; name: string; method: string; icon: string; fee: number }>>([]);
   const [deliveryZones, setDeliveryZones] = useState<Array<{ id: string; name: string; fee: number; estimated_time: string | null }>>([]);
   const schedule = parseSchedule(openingHours);
+  const times = parsePrepTimes(estimatedPrepTime);
 
   useEffect(() => {
     if (!storeId) return;
@@ -139,14 +141,14 @@ export function StoreHero({
               <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
                 <Truck className="h-4 w-4" />
                 <span>Entrega</span>
-                <span className="font-semibold text-foreground">{estimatedPrepTime || "30-45min"}</span>
+                <span className="font-semibold text-foreground">{times.delivery || "30-45min"}</span>
               </div>
             )}
             {pickupActive && (
               <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
                 <Package className="h-4 w-4" />
                 <span>Retirada</span>
-                <span className="font-semibold text-foreground">15min</span>
+                <span className="font-semibold text-foreground">{times.pickup || "15min"}</span>
               </div>
             )}
           </div>
