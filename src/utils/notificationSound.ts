@@ -6,6 +6,7 @@
 export type AlertSoundId = "off" | "chime" | "bell" | "siren";
 
 const STORAGE_KEY = "order_alert_sound";
+const VOLUME_KEY = "order_alert_volume";
 
 export function getAlertSound(): AlertSoundId {
   try {
@@ -20,15 +21,31 @@ export function setAlertSound(id: AlertSoundId) {
   try { localStorage.setItem(STORAGE_KEY, id); } catch {}
 }
 
+export function getAlertVolume(): number {
+  try {
+    const v = Number(localStorage.getItem(VOLUME_KEY));
+    if (Number.isFinite(v) && v >= 0 && v <= 1) return v;
+  } catch {}
+  return 0.8;
+}
+
+export function setAlertVolume(v: number) {
+  const clamped = Math.min(1, Math.max(0, v));
+  try { localStorage.setItem(VOLUME_KEY, String(clamped)); } catch {}
+}
+
 function playPattern(id: AlertSoundId) {
   if (id === "off") return;
   try {
     const ctx = new AudioContext();
     if (ctx.state === "suspended") ctx.resume();
+    const master = ctx.createGain();
+    master.gain.value = getAlertVolume();
+    master.connect(ctx.destination);
     const tone = (freq: number, start: number, dur: number, type: OscillatorType = "sine", vol = 0.3) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.connect(gain); gain.connect(ctx.destination);
+      osc.connect(gain); gain.connect(master);
       osc.type = type;
       osc.frequency.setValueAtTime(freq, start);
       gain.gain.setValueAtTime(0, start);
@@ -52,7 +69,7 @@ function playPattern(id: AlertSoundId) {
         const g = ctx.createGain();
         osc.type = "sine";
         osc.frequency.setValueAtTime(fundamental * p.ratio, start);
-        osc.connect(g); g.connect(ctx.destination);
+        osc.connect(g); g.connect(master);
         g.gain.setValueAtTime(0, start);
         g.gain.linearRampToValueAtTime(p.vol, start + 0.005);
         g.gain.exponentialRampToValueAtTime(0.0001, start + dur);

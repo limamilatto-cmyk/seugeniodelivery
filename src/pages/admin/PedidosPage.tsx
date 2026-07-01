@@ -40,6 +40,8 @@ import {
   getAlertSound,
   setAlertSound,
   previewAlertSound,
+  getAlertVolume,
+  setAlertVolume,
   type AlertSoundId,
 } from "@/utils/notificationSound";
 import { ORDER_STATUS_LABELS } from "@/types/delivery";
@@ -1237,6 +1239,7 @@ const SOUND_OPTIONS: { id: AlertSoundId; label: string }[] = [
 
 function AlertSoundChip() {
   const [sound, setSound] = useState<AlertSoundId>(() => getAlertSound());
+  const [volume, setVolume] = useState<number>(() => getAlertVolume());
 
   const update = (id: AlertSoundId) => {
     setSound(id);
@@ -1282,6 +1285,28 @@ function AlertSoundChip() {
           Desativar som
           {isOff && <Check className="h-4 w-4 ml-auto" />}
         </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <div className="px-2 py-2 space-y-1.5" onClick={(e) => e.stopPropagation()}>
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <span className="flex items-center gap-1"><Volume2 className="h-3 w-3" /> Volume</span>
+            <span>{Math.round(volume * 100)}%</span>
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.05}
+            value={volume}
+            onChange={(e) => {
+              const v = Number(e.target.value);
+              setVolume(v);
+              setAlertVolume(v);
+            }}
+            onMouseUp={() => !isOff && previewAlertSound(sound)}
+            onTouchEnd={() => !isOff && previewAlertSound(sound)}
+            className="w-full accent-primary"
+          />
+        </div>
       </DropdownMenuContent>
     </DropdownMenu>
   );
