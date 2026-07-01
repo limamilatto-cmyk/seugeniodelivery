@@ -56,6 +56,8 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
   const [newCategoryName, setNewCategoryName] = useState("");
   const [showNewCategoryInput, setShowNewCategoryInput] = useState(false);
   const newItemInputRef = React.useRef<HTMLInputElement>(null);
+  const [labels, setLabels] = useState<Record<string, string>>({});
+  const LABEL_PREFIX = "__LABEL__::";
 
   const defaultCategories = ["acompanhamento", "carne", "salada"];
 
@@ -162,7 +164,15 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
     if (optRes.error) {
       toast({ title: "Erro ao carregar", description: optRes.error.message, variant: "destructive" });
     } else {
-      setOptions((optRes.data as LunchOption[]).map(normalizeLunchOption));
+      const raw = optRes.data as LunchOption[];
+      const labelRows = raw.filter(r => r.name?.startsWith(LABEL_PREFIX));
+      const realRows = raw.filter(r => !r.name?.startsWith(LABEL_PREFIX));
+      const newLabels: Record<string, string> = {};
+      labelRows.forEach(r => {
+        newLabels[canonicalCategory(r.category)] = r.name.slice(LABEL_PREFIX.length);
+      });
+      setLabels(newLabels);
+      setOptions(realRows.map(normalizeLunchOption));
     }
 
     if (prodRes.error) {
@@ -367,6 +377,7 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
     ...dataCategories,
   ])).filter(Boolean);
   const formatCategoryTitle = (cat: string) => {
+    if (labels[cat]) return labels[cat];
     if (cat === "acompanhamento") return "Acompanhamentos";
     if (cat === "carne") return "Proteínas";
     if (cat === "salada") return "Legumes";
@@ -439,55 +450,33 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
   const handleRenameCategory = async (oldCat: string) => {
     const name = window.prompt("Novo nome da categoria:", formatCategoryTitle(oldCat));
     if (!name) return;
-    const slug = canonicalCategory(name);
-    if (!slug || slug === oldCat) return;
-    if (categories.includes(slug)) {
-      toast({ title: "Já existe uma categoria com esse nome", variant: "destructive" });
-      return;
-    }
-    // Atualização otimista na UI
-    setCustomCategories(prev => {
-      const next = prev.filter(c => c !== oldCat);
-      if (!next.includes(slug)) next.push(slug);
-      return next;
-    });
-    // Se renomeou uma categoria padrão, esconde a antiga
-    if (defaultCategories.includes(oldCat)) {
-      setHiddenDefaults(prev => prev.includes(oldCat) ? prev : [...prev, oldCat]);
-    }
-    if (newCategory === oldCat) setNewCategory(slug);
-    setOptions(prev => prev.map(o => o.category === oldCat ? { ...o, category: slug } : o));
-    setSettings(prev => prev.map(s => s.category === oldCat ? { ...s, category: slug } : s));
-    toast({ title: "Categoria renomeada!" });
+    const trimmed = name.trim();
+    if (!trimmed) return;
 
-    // Persistência em background — não bloqueia a UI se houver erro de permissão
-    const hasRows = options.some(o => o.category === oldCat);
-    if (hasRows) {
-      supabase
-        .from("store_lunch_options")
-        .update({ category: slug })
-        .eq("store_id", storeId)
-        .eq("category", oldCat)
-        .then(({ error }) => {
-          if (error) console.warn("[lunch] rename options falhou:", error.message);
-        });
-    }
-    const existingSetting = settings.find(s => s.category === oldCat);
-    supabase
-      .from("store_lunch_settings")
-      .upsert({ store_id: storeId, category: slug, max_items: existingSetting?.max_items ?? 1 }, { onConflict: "store_id,category" })
-      .then(({ error }) => {
-        if (error) console.warn("[lunch] rename settings falhou:", error.message);
+    // Atualização otimista
+    setLabels(prev => ({ ...prev, [oldCat]: trimmed }));
+
+    // Remove label row antigo (se existir) e insere o novo
+    await supabase
+      .from("store_lunch_options")
+      .delete()
+      .eq("store_id", storeId)
+      .eq("category", oldCat)
+      .like("name", `${LABEL_PREFIX}%`);
+
+    const { error } = await supabase
+      .from("store_lunch_options")
+      .insert({
+        store_id: storeId,
+        category: oldCat,
+        name: `${LABEL_PREFIX}${trimmed}`,
+        is_active: false,
+        sort_order: -1,
       });
-    if (existingSetting) {
-      supabase
-        .from("store_lunch_settings")
-        .delete()
-        .eq("store_id", storeId)
-        .eq("category", oldCat)
-        .then(({ error }) => {
-          if (error) console.warn("[lunch] delete old settings falhou:", error.message);
-        });
+    if (error) {
+      toast({ title: "Erro ao renomear", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "Categoria renomeada!" });
     }
   };
 
