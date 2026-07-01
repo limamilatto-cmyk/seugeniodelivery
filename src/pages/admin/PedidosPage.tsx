@@ -8,6 +8,17 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Search, RefreshCw, Printer, User, ChevronLeft, ChevronRight, History, ShoppingBag, Users, CalendarIcon, X, Download, Clock, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
@@ -665,30 +676,49 @@ const ORIGIN_LABELS: Record<string, string> = {
               <span className="font-bold">Todos pedidos</span>
             </TabsTrigger>
           </TabsList>
-          <Button
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button
               type="button"
               size="sm"
               className="bg-red-600 hover:bg-red-700 text-white"
-              onClick={async () => {
-                if (!store?.id) return;
-                if (!window.confirm("Zerar a numeração das comandas? O próximo pedido será #1.")) return;
-                const todayStart = new Date();
-                todayStart.setHours(0, 0, 0, 0);
-                const { error } = await supabase
-                  .from("store_orders")
-                  .update({ order_number: 0 })
-                  .eq("store_id", store.id)
-                  .gte("created_at", todayStart.toISOString());
-                if (error) {
-                  toast({ title: "Erro ao zerar", description: error.message, variant: "destructive" });
-                } else {
-                  toast({ title: "Numeração zerada", description: "O próximo pedido será #1." });
-                }
-              }}
-            >
-              <RefreshCw className="h-3.5 w-3.5 mr-1" />
-              Zerar #
-            </Button>
+              >
+                <RefreshCw className="h-3.5 w-3.5 mr-1" />
+                Zerar #
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Zerar numeração das comandas?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Esta ação vai reiniciar a contagem. O próximo pedido será <b>#1</b>. Não pode ser desfeito.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                <AlertDialogAction
+                  className="bg-red-600 hover:bg-red-700 text-white"
+                  onClick={async () => {
+                    if (!store?.id) return;
+                    const todayStart = new Date();
+                    todayStart.setHours(0, 0, 0, 0);
+                    const { error } = await supabase
+                      .from("store_orders")
+                      .update({ order_number: 0 })
+                      .eq("store_id", store.id)
+                      .gte("created_at", todayStart.toISOString());
+                    if (error) {
+                      toast({ title: "Erro ao zerar", description: error.message, variant: "destructive" });
+                    } else {
+                      toast({ title: "Numeração zerada", description: "O próximo pedido será #1." });
+                    }
+                  }}
+                >
+                  Sim, zerar
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
           </div>
 
           <div className="flex items-center gap-3">
