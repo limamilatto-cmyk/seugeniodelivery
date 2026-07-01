@@ -1,1 +1,4 @@
 project_id = "dwxbvuelblbbinezlffb"
+
+[functions.public-menu]
+verify_jwt = false
