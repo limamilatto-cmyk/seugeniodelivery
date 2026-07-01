@@ -209,7 +209,6 @@ export default function PDVPage() {
         .from("store_categories")
         .select("id, name, allow_half, emoji, sort_order")
         .eq("store_id", store.id)
-        .eq("is_active", true)
         .order("sort_order");
 
       const categoriesData = (catsData || []) as PDVCategory[];
