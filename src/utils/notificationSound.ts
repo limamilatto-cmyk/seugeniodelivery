@@ -81,8 +81,9 @@ export function setAlertVolume(v: number) {
 function playPattern(id: AlertSoundId) {
   if (id === "off") return;
   try {
-    const ctx = new AudioContext();
-    if (ctx.state === "suspended") ctx.resume();
+    const ctx = getCtx();
+    if (!ctx) return;
+    if (ctx.state === "suspended") { void ctx.resume(); }
     const master = ctx.createGain();
     master.gain.value = getAlertVolume();
     master.connect(ctx.destination);
