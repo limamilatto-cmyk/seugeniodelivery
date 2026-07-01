@@ -344,6 +344,31 @@ export default function PDVPage() {
     return ["Todos", ...categoriesList.map(c => c.name)];
   }, [categoriesList]);
 
+  const hasLunch = useMemo(() => products.some((p: any) => p.is_lunch), [products]);
+
+  // Categorias virtuais para o PDV (espelha a aba Categorias do admin):
+  // - "Almoço" (se houver produtos de almoço ativos)
+  // - "Pizza" (agrupa todas as subcategorias com allow_half)
+  // - demais categorias normais, respeitando sort_order
+  const displayCategories = useMemo(() => {
+    const pizzaCats = categoriesList.filter((c) => c.allow_half);
+    const nonPizza = categoriesList.filter((c) => !c.allow_half);
+
+    const items: Array<{ id: string; name: string; emoji?: string | null; kind: "normal" | "pizza" | "lunch" }> = [];
+
+    if (hasLunch) {
+      items.push({ id: "__almoco__", name: "Almoço", emoji: "🍱", kind: "lunch" });
+    }
+
+    nonPizza.forEach((c) => items.push({ id: c.id, name: c.name, emoji: c.emoji, kind: "normal" }));
+
+    if (pizzaCats.length > 0) {
+      items.push({ id: "__pizza__", name: "Pizza", emoji: "🍕", kind: "pizza" });
+    }
+
+    return items;
+  }, [categoriesList, hasLunch]);
+
   const getCategoryEmoji = (name: string, fallback?: string | null) => {
     const n = name.toLowerCase();
     if (/pizza/.test(n)) return "🍕";
@@ -375,7 +400,10 @@ export default function PDVPage() {
         .filter((p) => {
           const price = getPizzaPrice(p.id, selectedPizzaSize);
           if (price <= 0) return false;
-          const matchCategory = !selectedCategory || p.category_name === selectedCategory;
+          const matchCategory =
+            !selectedCategory ||
+            selectedCategory === "Pizza" ||
+            p.category_name === selectedCategory;
           if (!matchCategory) return false;
           if (search) return p.name.toLowerCase().includes(search.toLowerCase());
           return true;
