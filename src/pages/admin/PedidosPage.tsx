@@ -19,13 +19,29 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Search, RefreshCw, Printer, User, ChevronLeft, ChevronRight, History, ShoppingBag, Users, CalendarIcon, X, Download, Clock, Check } from "lucide-react";
+import { Search, RefreshCw, Printer, User, ChevronLeft, ChevronRight, History, ShoppingBag, Users, CalendarIcon, X, Download, Clock, Check, Bell, BellOff, Volume2 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useThermalPrinter, type OrderToPrint } from "@/hooks/useThermalPrinter";
 import type { OrderStatus } from "@/types/delivery";
-import { playOrderNotificationSound } from "@/utils/notificationSound";
+import {
+  playOrderNotificationSound,
+  startAlertLoop,
+  stopAlertLoop,
+  getAlertSound,
+  setAlertSound,
+  previewAlertSound,
+  type AlertSoundId,
+} from "@/utils/notificationSound";
 import { ORDER_STATUS_LABELS } from "@/types/delivery";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
 import { OrderStatusFilters } from "@/components/admin/orders/OrderStatusFilters";
