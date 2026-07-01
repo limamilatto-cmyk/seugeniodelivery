@@ -275,7 +275,11 @@ export default function StorePage() {
  
        const lunchVisible = localStorage.getItem(`lunch_visible_${store.id}`) !== "false";
        if (lunchVisible && mappedLunchProducts.length > 0 && !productCatNames.has("Almoço")) {
-         categoriesWithEmoji.push({ name: "Almoço", emoji: "🍱" });
+         const lunchOrderRaw = localStorage.getItem(`lunch_sort_order_${store.id}`);
+         const lunchIdx = lunchOrderRaw !== null
+           ? Math.min(Math.max(Number(lunchOrderRaw), 0), categoriesWithEmoji.length)
+           : categoriesWithEmoji.length;
+         categoriesWithEmoji.splice(lunchIdx, 0, { name: "Almoço", emoji: "🍱" });
        }
        setCategories(categoriesWithEmoji);
       setLoading(false);
@@ -299,7 +303,9 @@ export default function StorePage() {
       const list = (cats || []).map((c: any) => ({ name: c.name, emoji: c.emoji || "🍽️" }));
       const lunchVisible = localStorage.getItem(`lunch_visible_${storeData.id}`) !== "false";
       if (lunchVisible && lunchProducts.length > 0 && !list.some(c => c.name === "Almoço")) {
-        list.push({ name: "Almoço", emoji: "🍱" });
+        const raw = localStorage.getItem(`lunch_sort_order_${storeData.id}`);
+        const idx = raw !== null ? Math.min(Math.max(Number(raw), 0), list.length) : list.length;
+        list.splice(idx, 0, { name: "Almoço", emoji: "🍱" });
       }
       setCategories(list);
     };
