@@ -4,6 +4,7 @@ import { FileArchive, FolderOpen, MousePointerClick, ShieldCheck, AppWindow } fr
 import windowsBuild from "@/assets/SeuGenio-Windows-Portable.zip.asset.json";
 import { LandingNavbar } from "@/components/landing/LandingNavbar";
 import { LandingFooter } from "@/components/landing/LandingFooter";
+import { WhatsAppFab } from "@/components/WhatsAppFab";
 
 const logoSeuGenio = "/logo-seu-genio.png";
 // TODO: substituir pelo asset .exe assim que o instalador for enviado
@@ -136,6 +137,7 @@ export default function DownloadPage() {
       </main>
 
       <LandingFooter />
+      <WhatsAppFab />
     </div>
   );
 }
