@@ -823,6 +823,23 @@ export default function PDVPage() {
                       </div>
                     )}
                   </div>
+                ) : selectedCategory === "Pizza" && !pizzaSubcat && !search && categoriesList.filter(c => c.allow_half).length > 1 ? (
+                  <div className={`grid gap-3 ${isFullscreen ? "grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6" : "grid-cols-2 sm:grid-cols-3 xl:grid-cols-4"}`}>
+                    {categoriesList.filter(c => c.allow_half).map((sub) => (
+                      <button
+                        key={sub.id}
+                        onClick={() => setPizzaSubcat(sub.name)}
+                        className="group aspect-square rounded-2xl border border-border bg-gradient-to-br from-card to-muted hover:border-primary/50 hover:shadow-md transition-all flex flex-col items-center justify-center gap-2 p-3"
+                      >
+                        <span className="text-5xl drop-shadow-sm group-hover:scale-110 transition-transform">
+                          {getCategoryEmoji(sub.name, sub.emoji)}
+                        </span>
+                        <span className="text-sm font-semibold text-center text-foreground line-clamp-2">
+                          {sub.name}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
                 ) : filtered.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-12 text-center">
                     <PackageOpen className="h-12 w-12 text-muted-foreground/30" />
