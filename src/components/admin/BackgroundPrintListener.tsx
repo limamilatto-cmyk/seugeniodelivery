@@ -91,6 +91,7 @@ export function BackgroundPrintListener() {
             orderNumber: processed.order_number,
             customerName: processed.customer_name,
             customerPhone: processed.customer_phone || undefined,
+            customerAddress: processed.customer_address || undefined,
             items: (processed.items as any[]).map((i: any) => {
               let itemName = i.name;
               if (i.description) itemName += `\n(${i.description})`;

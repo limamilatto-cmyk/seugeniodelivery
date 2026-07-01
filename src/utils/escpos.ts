@@ -90,6 +90,7 @@ export interface ReceiptOrder {
   orderNumber: number;
   customerName: string;
   customerPhone?: string;
+  customerAddress?: string;
   items: Array<{ 
     name: string; 
     qty: number; 
@@ -137,11 +138,27 @@ export function buildOrderReceipt(order: ReceiptOrder): Uint8Array {
   if (order.customerPhone) {
     parts.push(buildText(`Tel: ${order.customerPhone}\n`));
   }
+  if (order.customerAddress) {
+    parts.push(buildBoldOn(), buildText("Endereco:\n"), buildBoldOff());
+    const addr = order.customerAddress;
+    // wrap address into COLS chars
+    for (let i = 0; i < addr.length; i += COLS) {
+      parts.push(buildText(addr.substring(i, i + COLS) + "\n"));
+    }
+  }
   if (order.origin) {
     parts.push(buildText(`Origem: ${order.origin}\n`));
   }
   if (order.paymentMethod) {
     parts.push(buildText(`Pagamento: ${order.paymentMethod}\n`));
+  }
+
+  // Highlight "Troco" if included in notes
+  if (order.notes && /troco/i.test(order.notes)) {
+    const match = order.notes.match(/troco[^|]*/i);
+    if (match) {
+      parts.push(buildBoldOn(), buildText(`>> ${match[0].trim()}\n`), buildBoldOff());
+    }
   }
 
   parts.push(buildDashedLine(COLS));
