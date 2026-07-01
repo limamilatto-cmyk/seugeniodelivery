@@ -321,11 +321,18 @@ export default function CategoriasPage() {
       window.dispatchEvent(new StorageEvent("storage", { key: `lunch_sort_order_${store.id}` }));
     }
 
-    const reorderedCats = reordered.filter(
-      (i) => i.id !== "__lunch__" && i.id !== "__pizza__"
+    // Rebuild final categories list: non-pizza in new order, with pizza block
+    // inserted at the pizza sentinel's new position.
+    const withoutLunch = reordered.filter((i) => i.id !== "__lunch__");
+    const pizzaIdxInReordered = withoutLunch.findIndex((i) => i.id === "__pizza__");
+    const nonPizzaReordered = withoutLunch.filter(
+      (i) => i.id !== "__pizza__"
     ) as Category[];
-    // Preserve pizza subcategories (hidden from the main list) at the end
-    const finalCats = [...reorderedCats, ...pizzaChildren];
+    const finalCats: Category[] = [...nonPizzaReordered];
+    if (pizzaChildren.length > 0) {
+      const insertAt = pizzaIdxInReordered === -1 ? finalCats.length : pizzaIdxInReordered;
+      finalCats.splice(Math.min(insertAt, finalCats.length), 0, ...pizzaChildren);
+    }
     setCategories(finalCats);
     await updateSortOrder(finalCats);
   };
@@ -422,12 +429,21 @@ export default function CategoriasPage() {
   const pizzaChildren = categories.filter((c) => c.allow_half);
   const nonPizza = categories.filter((c) => !c.allow_half);
 
+  // Position of the pizza group = how many non-pizza cats appear before the first pizza child
+  const firstPizzaIdx = categories.findIndex((c) => c.allow_half);
+  const pizzaGroupIndex =
+    firstPizzaIdx === -1
+      ? nonPizza.length
+      : categories.slice(0, firstPizzaIdx).filter((c) => !c.allow_half).length;
+
   const mergedItems: Array<Category | { id: "__lunch__" } | { id: "__pizza__" }> = (() => {
     if (activeTab === "pizza") {
       return pizzaChildren;
     }
     const arr: Array<Category | { id: "__lunch__" } | { id: "__pizza__" }> = [...nonPizza];
-    if (pizzaChildren.length > 0) arr.push({ id: "__pizza__" });
+    if (pizzaChildren.length > 0) {
+      arr.splice(Math.min(pizzaGroupIndex, arr.length), 0, { id: "__pizza__" });
+    }
     const idx = Math.min(Math.max(lunchOrder, 0), arr.length);
     arr.splice(idx, 0, { id: "__lunch__" });
     return arr;
