@@ -313,6 +313,29 @@ export default function CategoriasPage() {
         </DndContext>
       )}
 
+      {/* Categoria virtual: Almoço (gerenciada em Cardápio → Almoço) */}
+      <Card className={!lunchVisible ? "opacity-50" : ""}>
+        <CardContent className="flex items-center gap-4 p-4">
+          <div className="w-5" />
+          <div className="flex-1 min-w-0 flex items-center gap-3">
+            <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center text-xl shrink-0">
+              🍱
+            </div>
+            <div>
+              <div className="font-medium">Almoço</div>
+              <p className="text-xs text-muted-foreground">
+                Categoria automática — gerenciada em Cardápio → Almoço
+              </p>
+            </div>
+          </div>
+          <Switch
+            checked={lunchVisible}
+            onCheckedChange={toggleLunchVisible}
+            aria-label="Mostrar Almoço no cardápio"
+          />
+        </CardContent>
+      </Card>
+
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
