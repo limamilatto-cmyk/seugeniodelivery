@@ -265,14 +265,16 @@ export default function StorePage() {
          categoryInfoMap.set(c.name, c.emoji);
        });
  
-       const uniqueCatNames = Array.from(new Set(mappedProducts.map(p => p.category_name).filter(Boolean))) as string[];
-       
-       const categoriesWithEmoji = uniqueCatNames.map(name => ({
-         name,
-         emoji: categoryInfoMap.get(name) || "🍽️"
-       }));
+       // Respect the admin-defined category order (sort_order) instead of
+       // relying on the order the products were fetched in.
+       const productCatNames = new Set(
+         mappedProducts.map(p => p.category_name).filter(Boolean) as string[]
+       );
+       const categoriesWithEmoji = (cats || [])
+         .filter((c: any) => productCatNames.has(c.name))
+         .map((c: any) => ({ name: c.name, emoji: c.emoji || "🍽️" }));
  
-       if (mappedLunchProducts.length > 0 && !uniqueCatNames.includes("Almoço")) {
+       if (mappedLunchProducts.length > 0 && !productCatNames.has("Almoço")) {
          categoriesWithEmoji.push({ name: "Almoço", emoji: "🍱" });
        }
        setCategories(categoriesWithEmoji);
