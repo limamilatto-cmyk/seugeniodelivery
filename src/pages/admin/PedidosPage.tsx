@@ -1228,3 +1228,61 @@ function PrepTimeChip({ store, refetch }: { store: CurrentStore | null; refetch:
     </Popover>
   );
 }
+
+const SOUND_OPTIONS: { id: AlertSoundId; label: string }[] = [
+  { id: "chime", label: "Sino suave" },
+  { id: "bell", label: "Campainha" },
+  { id: "siren", label: "Sirene" },
+];
+
+function AlertSoundChip() {
+  const [sound, setSound] = useState<AlertSoundId>(() => getAlertSound());
+
+  const update = (id: AlertSoundId) => {
+    setSound(id);
+    setAlertSound(id);
+    if (id === "off") {
+      stopAlertLoop();
+    } else {
+      previewAlertSound(id);
+    }
+  };
+
+  const isOff = sound === "off";
+  const label = isOff ? "Som off" : SOUND_OPTIONS.find((s) => s.id === sound)?.label ?? "Som";
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm transition-colors ${
+            isOff
+              ? "border-border text-muted-foreground"
+              : "border-primary bg-primary/10 text-primary"
+          }`}
+        >
+          {isOff ? <BellOff className="h-4 w-4" /> : <Bell className="h-4 w-4" />}
+          <span className="hidden sm:inline">{label}</span>
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-52">
+        <DropdownMenuLabel>Som de novo pedido</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        {SOUND_OPTIONS.map((opt) => (
+          <DropdownMenuItem key={opt.id} onClick={() => update(opt.id)}>
+            <Volume2 className="h-4 w-4 mr-2" />
+            {opt.label}
+            {sound === opt.id && <Check className="h-4 w-4 ml-auto" />}
+          </DropdownMenuItem>
+        ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={() => update("off")}>
+          <BellOff className="h-4 w-4 mr-2" />
+          Desativar som
+          {isOff && <Check className="h-4 w-4 ml-auto" />}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
