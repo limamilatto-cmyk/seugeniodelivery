@@ -663,23 +663,10 @@ const ORIGIN_LABELS: Record<string, string> = {
               <History className="h-4 w-4" />
               <span className="font-bold">Todos pedidos</span>
             </TabsTrigger>
-          </TabsList>
-
-          <div className="flex items-center gap-3">
             <Button
-              variant={filterStatus === "todos" && filterOrigin === "todos" ? "default" : "outline"}
+              type="button"
               size="sm"
-              onClick={() => {
-                setFilterStatus("todos");
-                setFilterOrigin("todos");
-                setSearchQuery("");
-              }}
-            >
-              Limpar Filtros
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
+              className="ml-2 bg-red-600 hover:bg-red-700 text-white"
               onClick={async () => {
                 if (!store?.id) return;
                 if (!window.confirm("Zerar a numeração das comandas? O próximo pedido será #1.")) return;
@@ -699,6 +686,20 @@ const ORIGIN_LABELS: Record<string, string> = {
             >
               <RefreshCw className="h-3.5 w-3.5 mr-1" />
               Zerar #
+            </Button>
+          </TabsList>
+
+          <div className="flex items-center gap-3">
+            <Button
+              variant={filterStatus === "todos" && filterOrigin === "todos" ? "default" : "outline"}
+              size="sm"
+              onClick={() => {
+                setFilterStatus("todos");
+                setFilterOrigin("todos");
+                setSearchQuery("");
+              }}
+            >
+              Limpar Filtros
             </Button>
             <div className="relative min-w-[200px] max-w-sm">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
