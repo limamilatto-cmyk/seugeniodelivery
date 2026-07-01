@@ -97,6 +97,30 @@ const ORIGIN_LABELS: Record<string, string> = {
   const [dateFrom, setDateFrom] = useState<Date | undefined>(undefined);
   const [dateTo, setDateTo] = useState<Date | undefined>(undefined);
   const [currentPage, setCurrentPage] = useState(1);
+  const [todayStart, setTodayStart] = useState(() => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+  });
+
+  // Auto-reset "active" view at midnight — pedidos do dia anterior
+  // desaparecem da aba Pedidos, mas continuam em "Todos pedidos".
+  useEffect(() => {
+    const scheduleMidnight = () => {
+      const now = new Date();
+      const next = new Date(now);
+      next.setHours(24, 0, 5, 0); // 00:00:05 do próximo dia
+      const delay = next.getTime() - now.getTime();
+      return window.setTimeout(() => {
+        const d = new Date();
+        d.setHours(0, 0, 0, 0);
+        setTodayStart(d.getTime());
+        scheduleMidnight();
+      }, delay);
+    };
+    const id = scheduleMidnight();
+    return () => window.clearTimeout(id);
+  }, []);
   
   const ITEMS_PER_PAGE = 20;
    const printerRef = useRef(printer);
@@ -523,7 +547,12 @@ const ORIGIN_LABELS: Record<string, string> = {
 
     // Split by view mode
     if (viewMode === "active") {
-      result = result.filter((o) => o.status !== "entregue" && o.status !== "cancelado");
+      result = result.filter(
+        (o) =>
+          o.status !== "entregue" &&
+          o.status !== "cancelado" &&
+          new Date(o.created_at).getTime() >= todayStart
+      );
     } else {
       result = result.filter((o) => o.status === "entregue" || o.status === "cancelado");
 
@@ -558,7 +587,7 @@ const ORIGIN_LABELS: Record<string, string> = {
     }
 
     return result;
-  }, [orders, viewMode, filterStatus, filterOrigin, searchQuery, dateFrom, dateTo]);
+  }, [orders, viewMode, filterStatus, filterOrigin, searchQuery, dateFrom, dateTo, todayStart]);
 
   // Reset to page 1 when filters change
   useEffect(() => {
@@ -680,7 +709,7 @@ const ORIGIN_LABELS: Record<string, string> = {
               <ShoppingBag className="h-4 w-4" />
               Pedidos Ativos
               <span className="rounded-full bg-primary/10 px-1.5 text-xs font-bold text-primary">
-                {orders.filter((o) => o.status !== "entregue" && o.status !== "cancelado").length}
+                {orders.filter((o) => o.status !== "entregue" && o.status !== "cancelado" && new Date(o.created_at).getTime() >= todayStart).length}
               </span>
             </TabsTrigger>
             <TabsTrigger 
