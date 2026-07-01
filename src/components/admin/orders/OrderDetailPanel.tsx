@@ -146,6 +146,42 @@ export function OrderDetailPanel({
           Detalhes do pedido #{order.order_number}
         </h2>
 
+        {/* Motoboy - topo */}
+        <fieldset className="rounded-lg border px-4 py-3 space-y-2 bg-card">
+          <legend className="text-xs font-medium text-muted-foreground px-1">Motoboy</legend>
+          <div className="flex items-center gap-2">
+            <Select
+              value={order.motoboy_id || "none"}
+              onValueChange={(v) => onAssignMotoboy(order.id, v === "none" ? null : v)}>
+              <SelectTrigger className="flex-1">
+                <SelectValue placeholder="Selecionar motoboy" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">Sem motoboy</SelectItem>
+                {motoboys.map((mb) =>
+                  <SelectItem key={mb.id} value={mb.id}>
+                    {mb.name} • {mb.phone}
+                  </SelectItem>
+                )}
+              </SelectContent>
+            </Select>
+            <Button
+              variant="outline"
+              size="icon"
+              disabled={!order.motoboy_id}
+              onClick={() => onSendWhatsApp(order)}
+              title="Enviar pedido no WhatsApp"
+              className="shrink-0">
+              <MessageCircle className="h-4 w-4" />
+            </Button>
+          </div>
+          {motoboys.length === 0 &&
+            <p className="text-xs text-muted-foreground">
+              Nenhum motoboy cadastrado. Cadastre em Motoboys no menu lateral.
+            </p>
+          }
+        </fieldset>
+
         {/* Action buttons */}
         <div className="flex items-center justify-center gap-2 flex-wrap pt-1">
           {order.status === "novo" &&
