@@ -95,8 +95,15 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
       const raw = localStorage.getItem(lsKey);
       if (raw) {
         const parsed = JSON.parse(raw);
-        setCustomCategories(Array.from(new Set((parsed.custom || []).map(canonicalCategory))).filter(c => !defaultCategories.includes(c)));
-        setHiddenDefaults(Array.from(new Set((parsed.hidden || []).map(canonicalCategory))));
+        const savedCustom = Array.isArray(parsed.custom) ? parsed.custom : [];
+        const savedHidden = Array.isArray(parsed.hidden) ? parsed.hidden : [];
+        const normalizedCustom = Array.from(new Set(savedCustom.map((category: string) => canonicalCategory(category))));
+
+        setCustomCategories(normalizedCustom.filter(category => !defaultCategories.includes(category)));
+        setHiddenDefaults(
+          Array.from(new Set(savedHidden.map((category: string) => canonicalCategory(category))))
+            .filter(category => defaultCategories.includes(category) && !normalizedCustom.includes(category))
+        );
       }
     } catch {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -337,12 +344,16 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
     }
   };
 
-  const categories = Array.from(new Set([
-    ...defaultCategories.filter(c => !hiddenDefaults.includes(c)),
+  const dataCategories = Array.from(new Set([
     ...customCategories.map(canonicalCategory),
     ...settings.map(s => canonicalCategory(s.category)),
     ...options.map(o => canonicalCategory(o.category)),
-  ])).filter(c => c && !hiddenDefaults.includes(c));
+  ])).filter(Boolean);
+
+  const categories = Array.from(new Set([
+    ...defaultCategories.filter(c => !hiddenDefaults.includes(c) || dataCategories.includes(c)),
+    ...dataCategories,
+  ])).filter(Boolean);
   const formatCategoryTitle = (cat: string) => {
     if (cat === "acompanhamento") return "Acompanhamentos";
     if (cat === "carne") return "Carnes";
@@ -359,7 +370,11 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
     const slug = canonicalCategory(name);
     if (!slug) return;
     if (categories.includes(slug)) {
-      toast({ title: "Categoria já existe", variant: "destructive" });
+      setNewCategory(slug);
+      setNewCategoryName("");
+      setShowNewCategoryInput(false);
+      toast({ title: `${formatCategoryTitle(slug)} já existe`, description: "Ela foi selecionada para receber o próximo item." });
+      setTimeout(() => newItemInputRef.current?.focus(), 50);
       return;
     }
     // Detecta categoria semelhante (singular/plural) e migra itens automaticamente
