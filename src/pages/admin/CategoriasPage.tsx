@@ -129,6 +129,9 @@ export default function CategoriasPage() {
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Category | null>(null);
+  const [lunchVisible, setLunchVisible] = useState<boolean>(
+    () => localStorage.getItem(`lunch_visible_${store?.id}`) !== "false"
+  );
 
    const [formName, setFormName] = useState("");
    const [formEmoji, setFormEmoji] = useState("🍽️");
@@ -157,6 +160,19 @@ export default function CategoriasPage() {
   useEffect(() => {
     fetchCategories();
   }, [store]);
+
+  useEffect(() => {
+    if (!store) return;
+    setLunchVisible(localStorage.getItem(`lunch_visible_${store.id}`) !== "false");
+  }, [store]);
+
+  const toggleLunchVisible = (v: boolean) => {
+    if (!store) return;
+    setLunchVisible(v);
+    localStorage.setItem(`lunch_visible_${store.id}`, String(v));
+    window.dispatchEvent(new StorageEvent("storage", { key: `lunch_visible_${store.id}` }));
+    toast({ title: v ? "Almoço visível no cardápio" : "Almoço oculto do cardápio" });
+  };
 
   const handleDragEnd = async (event: DragEndEvent) => {
     const { active, over } = event;
@@ -296,6 +312,29 @@ export default function CategoriasPage() {
           </SortableContext>
         </DndContext>
       )}
+
+      {/* Categoria virtual: Almoço (gerenciada em Cardápio → Almoço) */}
+      <Card className={!lunchVisible ? "opacity-50" : ""}>
+        <CardContent className="flex items-center gap-4 p-4">
+          <div className="w-5" />
+          <div className="flex-1 min-w-0 flex items-center gap-3">
+            <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center text-xl shrink-0">
+              🍱
+            </div>
+            <div>
+              <div className="font-medium">Almoço</div>
+              <p className="text-xs text-muted-foreground">
+                Categoria automática — gerenciada em Cardápio → Almoço
+              </p>
+            </div>
+          </div>
+          <Switch
+            checked={lunchVisible}
+            onCheckedChange={toggleLunchVisible}
+            aria-label="Mostrar Almoço no cardápio"
+          />
+        </CardContent>
+      </Card>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="sm:max-w-md">
