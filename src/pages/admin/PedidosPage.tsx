@@ -616,6 +616,7 @@ const ORIGIN_LABELS: Record<string, string> = {
             <span className="hidden sm:inline">Auto-print</span>
              <div className={`h-2 w-2 rounded-full ${store?.auto_print && printer.connected ? "bg-primary animate-pulse" : "bg-muted-foreground/30"}`} />
           </div>
+          <PrepTimeChip store={store} refetch={refetch} />
           <Button variant="outline" size="icon" onClick={fetchOrders}>
             <RefreshCw className="h-4 w-4" />
           </Button>
