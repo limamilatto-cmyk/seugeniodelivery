@@ -57,14 +57,57 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
   const [showNewCategoryInput, setShowNewCategoryInput] = useState(false);
   const newItemInputRef = React.useRef<HTMLInputElement>(null);
 
+  const defaultCategories = ["acompanhamento", "carne", "salada"];
+
+  const slugifyCategory = (value: string) =>
+    value
+      .trim()
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "");
+
+  const canonicalCategory = (value: string) => {
+    const slug = slugifyCategory(value);
+    const collapsed = slug.replace(/_/g, "");
+
+    if (["acompanhamento", "acompanhamentos"].includes(collapsed)) return "acompanhamento";
+    if (["carne", "carnes"].includes(collapsed)) return "carne";
+    if (["salada", "saladas"].includes(collapsed)) return "salada";
+
+    return slug;
+  };
+
+  const normalizeLunchOption = (option: LunchOption): LunchOption => ({
+    ...option,
+    category: canonicalCategory(option.category),
+  });
+
+  const normalizeLunchSetting = (setting: LunchSetting): LunchSetting => ({
+    ...setting,
+    category: canonicalCategory(setting.category),
+  });
+
   const lsKey = `lunch_cats_${storeId}`;
   useEffect(() => {
     try {
       const raw = localStorage.getItem(lsKey);
       if (raw) {
         const parsed = JSON.parse(raw);
-        setCustomCategories(parsed.custom || []);
-        setHiddenDefaults(parsed.hidden || []);
+        const savedCustom = (Array.isArray(parsed.custom) ? parsed.custom : []).filter(
+          (category: unknown): category is string => typeof category === "string"
+        );
+        const savedHidden = (Array.isArray(parsed.hidden) ? parsed.hidden : []).filter(
+          (category: unknown): category is string => typeof category === "string"
+        );
+        const normalizedCustom: string[] = Array.from(new Set(savedCustom.map(canonicalCategory)));
+        const normalizedHidden: string[] = Array.from(new Set(savedHidden.map(canonicalCategory)));
+
+        setCustomCategories(normalizedCustom.filter(category => !defaultCategories.includes(category)));
+        setHiddenDefaults(
+          normalizedHidden.filter(category => defaultCategories.includes(category) && !normalizedCustom.includes(category))
+        );
       }
     } catch {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -119,7 +162,7 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
     if (optRes.error) {
       toast({ title: "Erro ao carregar", description: optRes.error.message, variant: "destructive" });
     } else {
-      setOptions(optRes.data as LunchOption[]);
+      setOptions((optRes.data as LunchOption[]).map(normalizeLunchOption));
     }
 
     if (prodRes.error) {
@@ -129,7 +172,7 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
     }
 
     if (!setRes.error) {
-      setSettings(setRes.data as LunchSetting[]);
+      setSettings((setRes.data as LunchSetting[]).map(normalizeLunchSetting));
     }
 
     setLoading(false);
@@ -249,13 +292,14 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
 
   const handleAddOption = async () => {
     if (!newName.trim()) return;
+    const targetCategory = canonicalCategory(newCategory);
     const { data, error } = await supabase
       .from("store_lunch_options")
       .insert({
         store_id: storeId,
         name: newName.trim(),
-        category: newCategory,
-        sort_order: options.filter(o => o.category === newCategory).length
+        category: targetCategory,
+        sort_order: options.filter(o => o.category === targetCategory).length
       })
       .select()
       .single();
@@ -263,9 +307,18 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
     if (error) {
       toast({ title: "Erro ao adicionar", description: error.message, variant: "destructive" });
     } else {
+      const insertedOption = normalizeLunchOption(data as LunchOption);
+
+      if (products.length > 0) {
+        await supabase.from("store_lunch_product_options").insert(
+          products.map(product => ({ product_id: product.id, option_id: insertedOption.id }))
+        );
+      }
+
       setNewName("");
-      setOptions(prev => [...prev, data as LunchOption]);
-      toast({ title: "Adicionado com sucesso!" });
+      setNewCategory(targetCategory);
+      setOptions(prev => [...prev, insertedOption]);
+      toast({ title: `Adicionado em ${formatCategoryTitle(targetCategory)}!` });
     }
   };
 
@@ -303,15 +356,22 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
     }
   };
 
-  const defaultCategories = ["acompanhamento", "carne", "salada"];
+  const dataCategories = Array.from(new Set([
+    ...customCategories.map(canonicalCategory),
+    ...settings.map(s => canonicalCategory(s.category)),
+    ...options.map(o => canonicalCategory(o.category)),
+  ])).filter(Boolean);
+
   const categories = Array.from(new Set([
-    ...defaultCategories.filter(c => !hiddenDefaults.includes(c)),
-    ...customCategories,
-    ...settings.map(s => s.category),
-    ...options.map(o => o.category),
-  ])).filter(c => !hiddenDefaults.includes(c));
-  const formatCategoryTitle = (cat: string) =>
-    cat.charAt(0).toUpperCase() + cat.slice(1);
+    ...defaultCategories.filter(c => !hiddenDefaults.includes(c) || dataCategories.includes(c)),
+    ...dataCategories,
+  ])).filter(Boolean);
+  const formatCategoryTitle = (cat: string) => {
+    if (cat === "acompanhamento") return "Acompanhamentos";
+    if (cat === "carne") return "Carnes";
+    if (cat === "salada") return "Saladas";
+    return cat.replace(/_/g, " ").replace(/\b\w/g, l => l.toUpperCase());
+  };
 
   const handleAddCategory = async (rawName?: string) => {
     const name = (rawName ?? newCategoryName).trim();
@@ -319,14 +379,18 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
       setShowNewCategoryInput(true);
       return;
     }
-    const slug = name.toLowerCase().replace(/\s+/g, "_");
+    const slug = canonicalCategory(name);
     if (!slug) return;
     if (categories.includes(slug)) {
-      toast({ title: "Categoria já existe", variant: "destructive" });
+      setNewCategory(slug);
+      setNewCategoryName("");
+      setShowNewCategoryInput(false);
+      toast({ title: `${formatCategoryTitle(slug)} já existe`, description: "Ela foi selecionada para receber o próximo item." });
+      setTimeout(() => newItemInputRef.current?.focus(), 50);
       return;
     }
     // Detecta categoria semelhante (singular/plural) e migra itens automaticamente
-    const norm = (s: string) => s.toLowerCase().replace(/s$/, "");
+    const norm = (s: string) => canonicalCategory(s).replace(/s$/, "");
     const similar = categories.find(c => c !== slug && norm(c) === norm(slug));
     if (similar) {
       const existingItems = options.filter(o => o.category === similar);
@@ -363,8 +427,8 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
       }
       toast({ title: `Itens migrados de "${formatCategoryTitle(similar)}" para "${formatCategoryTitle(slug)}"` });
     }
-    setCustomCategories(prev => [...prev, slug]);
-    setSettings(prev => [...prev, { category: slug, max_items: 1 }]);
+    setCustomCategories(prev => defaultCategories.includes(slug) || prev.includes(slug) ? prev : [...prev, slug]);
+    setSettings(prev => prev.some(s => s.category === slug) ? prev : [...prev, { category: slug, max_items: 1 }]);
     setNewCategory(slug);
     setNewCategoryName("");
     setShowNewCategoryInput(false);
@@ -375,7 +439,7 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
   const handleRenameCategory = async (oldCat: string) => {
     const name = window.prompt("Novo nome da categoria:", formatCategoryTitle(oldCat));
     if (!name) return;
-    const slug = name.trim().toLowerCase().replace(/\s+/g, "_");
+    const slug = canonicalCategory(name);
     if (!slug || slug === oldCat) return;
     if (categories.includes(slug)) {
       toast({ title: "Já existe uma categoria com esse nome", variant: "destructive" });
@@ -454,7 +518,7 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
   };
 
   const renderCategory = (cat: string, title: string) => {
-    const catOptions = options.filter(o => o.category === cat);
+    const catOptions = options.filter(o => canonicalCategory(o.category) === cat);
     const limit = settings.find(s => s.category === cat)?.max_items || (cat === 'carne' ? 1 : cat === 'acompanhamento' ? 3 : 2);
 
     return (
