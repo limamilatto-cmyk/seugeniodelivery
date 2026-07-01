@@ -83,7 +83,26 @@ export function ProductAddonsInline({ productId, storeId, productName }: Props) 
 
   const getLimits = (g: string) => groupLimits[g] || { min: 0, max: 0 };
   const setLimit = (g: string, field: "min" | "max", value: number) => {
-    setGroupLimits(prev => ({ ...prev, [g]: { ...getLimits(g), [field]: Math.max(0, value || 0) } }));
+    const safe = Number.isFinite(value) ? Math.trunc(value) : 0;
+    if (safe < 0) {
+      toast({
+        title: "Valor inválido",
+        description: "A quantidade não pode ser negativa.",
+        variant: "destructive",
+      });
+      return;
+    }
+    const current = getLimits(g);
+    const next = { ...current, [field]: safe };
+    if (next.max > 0 && next.min > next.max) {
+      toast({
+        title: "Limites inválidos",
+        description: "A quantidade mínima não pode ser maior que a máxima.",
+        variant: "destructive",
+      });
+      return;
+    }
+    setGroupLimits(prev => ({ ...prev, [g]: next }));
   };
 
   const fetchAddons = async () => {
