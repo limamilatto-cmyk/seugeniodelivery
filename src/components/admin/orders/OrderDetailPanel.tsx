@@ -219,12 +219,12 @@ export function OrderDetailPanel({
         {/* Motoboy */}
         <fieldset className="sticky top-0 z-10 rounded-lg border px-4 py-3 space-y-2 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/70 shadow-sm">
           <legend className="text-xs font-medium text-muted-foreground px-1">Motoboy</legend>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-nowrap items-center gap-2 w-full">
             <Select
               value={order.motoboy_id || "none"}
               onValueChange={(v) => onAssignMotoboy(order.id, v === "none" ? null : v)}>
 
-              <SelectTrigger className="flex-1">
+              <SelectTrigger className="flex-1 min-w-0">
                 <SelectValue placeholder="Selecionar motoboy" />
               </SelectTrigger>
               <SelectContent>
