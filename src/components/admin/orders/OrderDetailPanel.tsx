@@ -217,7 +217,7 @@ export function OrderDetailPanel({
 
       <div className="p-5 space-y-5 max-h-[calc(100vh-320px)] overflow-y-auto">
         {/* Motoboy */}
-        <fieldset className="rounded-lg border px-4 py-3 space-y-2">
+        <fieldset className="sticky top-0 z-10 rounded-lg border px-4 py-3 space-y-2 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/70 shadow-sm">
           <legend className="text-xs font-medium text-muted-foreground px-1">Motoboy</legend>
           <div className="flex items-center gap-2">
             <Select
