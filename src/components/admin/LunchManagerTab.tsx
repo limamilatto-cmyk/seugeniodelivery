@@ -55,6 +55,7 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
   const [hiddenDefaults, setHiddenDefaults] = useState<string[]>([]);
   const [newCategoryName, setNewCategoryName] = useState("");
   const [showNewCategoryInput, setShowNewCategoryInput] = useState(false);
+  const newItemInputRef = React.useRef<HTMLInputElement>(null);
 
   const lsKey = `lunch_cats_${storeId}`;
   useEffect(() => {
@@ -329,7 +330,8 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
     setNewCategory(slug);
     setNewCategoryName("");
     setShowNewCategoryInput(false);
-    toast({ title: "Categoria criada!", description: "Agora adicione itens nela para salvar no cardápio." });
+    toast({ title: `Categoria "${formatCategoryTitle(slug)}" criada!`, description: "Já está selecionada — digite o item e clique em Adicionar." });
+    setTimeout(() => newItemInputRef.current?.focus(), 50);
   };
 
   const handleRenameCategory = async (oldCat: string) => {
@@ -646,12 +648,14 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
         )}
         <div className="bg-emerald-50 border border-emerald-100 rounded-xl p-4 flex flex-col sm:flex-row items-end gap-3">
           <div className="flex-1 w-full space-y-1.5">
-            <label className="text-xs font-bold text-emerald-700 uppercase">Novo item de Almoço</label>
+            <label className="text-xs font-bold text-emerald-700 uppercase">
+              Novo item em: <span className="text-emerald-900 bg-emerald-200/60 px-2 py-0.5 rounded">{formatCategoryTitle(newCategory)}</span>
+            </label>
             <div className="flex gap-2">
               <select 
                 value={newCategory} 
                 onChange={(e) => setNewCategory(e.target.value)}
-                className="h-10 px-3 rounded-md border border-emerald-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="h-10 px-3 rounded-md border-2 border-emerald-400 bg-white text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
               >
                 {categories.map(c => (
                   <option key={c} value={c}>{formatCategoryTitle(c)}</option>
@@ -661,6 +665,7 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
                 <Plus className="h-4 w-4" />
               </Button>
               <Input 
+                ref={newItemInputRef}
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 placeholder="Ex: Arroz Branco, Feijão, Bife Acebolado..."
