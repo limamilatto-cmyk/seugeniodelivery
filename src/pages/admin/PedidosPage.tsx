@@ -19,13 +19,29 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Search, RefreshCw, Printer, User, ChevronLeft, ChevronRight, History, ShoppingBag, Users, CalendarIcon, X, Download, Clock, Check } from "lucide-react";
+import { Search, RefreshCw, Printer, User, ChevronLeft, ChevronRight, History, ShoppingBag, Users, CalendarIcon, X, Download, Clock, Check, Bell, BellOff, Volume2 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useThermalPrinter, type OrderToPrint } from "@/hooks/useThermalPrinter";
 import type { OrderStatus } from "@/types/delivery";
-import { playOrderNotificationSound } from "@/utils/notificationSound";
+import {
+  playOrderNotificationSound,
+  startAlertLoop,
+  stopAlertLoop,
+  getAlertSound,
+  setAlertSound,
+  previewAlertSound,
+  type AlertSoundId,
+} from "@/utils/notificationSound";
 import { ORDER_STATUS_LABELS } from "@/types/delivery";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
 import { OrderStatusFilters } from "@/components/admin/orders/OrderStatusFilters";
@@ -183,6 +199,15 @@ const ORIGIN_LABELS: Record<string, string> = {
     fetchOrders();
   }, [fetchOrders]);
 
+  // Stop alert loop as soon as no order is pending ("novo") anymore.
+  useEffect(() => {
+    const hasPending = orders.some((o) => o.status === "novo");
+    if (!hasPending) stopAlertLoop();
+  }, [orders]);
+
+  // Ensure loop stops when leaving the page.
+  useEffect(() => () => stopAlertLoop(), []);
+
   useEffect(() => {
     if (!store?.id) return;
 
@@ -261,6 +286,7 @@ const ORIGIN_LABELS: Record<string, string> = {
         (payload) => {
           const newOrder = payload.new as StoreOrder;
           playOrderNotificationSound();
+          startAlertLoop();
           toast({ title: "🔔 Novo pedido!", description: `Pedido #${newOrder.order_number} de ${newOrder.customer_name}` });
           fetchOrders();
           // Logic for automatic approval and printing
@@ -691,6 +717,7 @@ const ORIGIN_LABELS: Record<string, string> = {
             <span className="hidden sm:inline">Auto-print</span>
              <div className={`h-2 w-2 rounded-full ${store?.auto_print && printer.connected ? "bg-primary animate-pulse" : "bg-muted-foreground/30"}`} />
           </div>
+          <AlertSoundChip />
           <PrepTimeChip store={store} refetch={refetch} />
           <Button variant="outline" size="icon" onClick={fetchOrders}>
             <RefreshCw className="h-4 w-4" />
@@ -1199,5 +1226,63 @@ function PrepTimeChip({ store, refetch }: { store: CurrentStore | null; refetch:
         </Button>
       </PopoverContent>
     </Popover>
+  );
+}
+
+const SOUND_OPTIONS: { id: AlertSoundId; label: string }[] = [
+  { id: "chime", label: "Sino suave" },
+  { id: "bell", label: "Campainha" },
+  { id: "siren", label: "Sirene" },
+];
+
+function AlertSoundChip() {
+  const [sound, setSound] = useState<AlertSoundId>(() => getAlertSound());
+
+  const update = (id: AlertSoundId) => {
+    setSound(id);
+    setAlertSound(id);
+    if (id === "off") {
+      stopAlertLoop();
+    } else {
+      previewAlertSound(id);
+    }
+  };
+
+  const isOff = sound === "off";
+  const label = isOff ? "Som off" : SOUND_OPTIONS.find((s) => s.id === sound)?.label ?? "Som";
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm transition-colors ${
+            isOff
+              ? "border-border text-muted-foreground"
+              : "border-primary bg-primary/10 text-primary"
+          }`}
+        >
+          {isOff ? <BellOff className="h-4 w-4" /> : <Bell className="h-4 w-4" />}
+          <span className="hidden sm:inline">{label}</span>
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-52">
+        <DropdownMenuLabel>Som de novo pedido</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        {SOUND_OPTIONS.map((opt) => (
+          <DropdownMenuItem key={opt.id} onClick={() => update(opt.id)}>
+            <Volume2 className="h-4 w-4 mr-2" />
+            {opt.label}
+            {sound === opt.id && <Check className="h-4 w-4 ml-auto" />}
+          </DropdownMenuItem>
+        ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={() => update("off")}>
+          <BellOff className="h-4 w-4 mr-2" />
+          Desativar som
+          {isOff && <Check className="h-4 w-4 ml-auto" />}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
