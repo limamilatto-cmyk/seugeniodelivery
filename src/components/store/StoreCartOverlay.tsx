@@ -98,7 +98,6 @@ export function StoreCartOverlay({ cart, cartTotal, onUpdateQty, onClose, onChec
                         {addon.price > 0 && (
                           <span>R$ {(addon.price * addon.qty).toFixed(2)}</span>
                         )}
-                        {addon.price === 0 && <span className="text-primary">Grátis</span>}
                       </div>
                     ))}
                   </div>

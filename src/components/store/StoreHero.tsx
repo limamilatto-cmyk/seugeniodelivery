@@ -249,7 +249,7 @@ export function StoreHero({
                         </div>
                       </div>
                       <span className="text-sm font-semibold text-foreground shrink-0">
-                        {Number(z.fee) === 0 ? "Grátis" : `R$ ${Number(z.fee).toFixed(2)}`}
+                        {Number(z.fee) === 0 ? "R$ 0,00" : `R$ ${Number(z.fee).toFixed(2)}`}
                       </span>
                     </div>
                   ))}
