@@ -182,6 +182,7 @@ export function BackgroundPrintListener() {
       processQueue(store.id, printerRef.current).catch(() => {});
     };
 
+    let pollingInitialized = false;
     const channel = supabase
       .channel(`bg-print-${store.id}`)
       .on(
@@ -194,16 +195,35 @@ export function BackgroundPrintListener() {
       .subscribe();
 
     const pollOrders = async () => {
-      const query = supabase
+      if (!pollingInitialized) {
+        const { data } = await supabase
+          .from("store_orders")
+          .select("*")
+          .eq("store_id", store.id)
+          .order("created_at", { ascending: false })
+          .limit(1);
+
+        const latest = ((data || []) as StoreOrderPayload[])[0];
+        if (latest) {
+          lastSeenCreatedAtRef.current = latest.created_at;
+          markSeen(latest.id);
+        }
+        pollingInitialized = true;
+        return;
+      }
+
+      let query = supabase
         .from("store_orders")
         .select("*")
         .eq("store_id", store.id)
         .order("created_at", { ascending: true })
         .limit(20);
 
-      const { data } = lastSeenCreatedAtRef.current
-        ? await query.gt("created_at", lastSeenCreatedAtRef.current)
-        : await query.order("created_at", { ascending: false }).limit(1);
+      if (lastSeenCreatedAtRef.current) {
+        query = query.gt("created_at", lastSeenCreatedAtRef.current);
+      }
+
+      const { data } = await query;
 
       const orders = ((data || []) as StoreOrderPayload[]).sort(
         (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
@@ -213,8 +233,6 @@ export function BackgroundPrintListener() {
 
       const newest = orders[orders.length - 1];
       lastSeenCreatedAtRef.current = newest.created_at;
-
-      if (orders.length === 1 && !wasSeen(orders[0].id) && !lastSeenCreatedAtRef.current) return;
 
       for (const order of orders) {
         await handleIncomingOrder(order, "poll");
