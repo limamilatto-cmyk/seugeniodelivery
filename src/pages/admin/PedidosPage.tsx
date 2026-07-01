@@ -700,13 +700,10 @@ const ORIGIN_LABELS: Record<string, string> = {
                   className="bg-red-600 hover:bg-red-700 text-white"
                   onClick={async () => {
                     if (!store?.id) return;
-                    const todayStart = new Date();
-                    todayStart.setHours(0, 0, 0, 0);
                     const { error } = await supabase
-                      .from("store_orders")
-                      .update({ order_number: 0 })
-                      .eq("store_id", store.id)
-                      .gte("created_at", todayStart.toISOString());
+                      .from("stores")
+                      .update({ order_counter_reset_at: new Date().toISOString() } as any)
+                      .eq("id", store.id);
                     if (error) {
                       toast({ title: "Erro ao zerar", description: error.message, variant: "destructive" });
                     } else {
