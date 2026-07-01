@@ -358,13 +358,14 @@ export default function PDVPage() {
   };
 
   const filtered = useMemo(() => {
+    if (!selectedCategory && !search) return [];
     if (showPizzas) {
       if (!selectedPizzaSize) return [];
       return pizzaProducts
         .filter((p) => {
           const price = getPizzaPrice(p.id, selectedPizzaSize);
           if (price <= 0) return false;
-          const matchCategory = selectedCategory === "Todos" || p.category_name === selectedCategory;
+          const matchCategory = !selectedCategory || p.category_name === selectedCategory;
           if (!matchCategory) return false;
           if (search) return p.name.toLowerCase().includes(search.toLowerCase());
           return true;
@@ -375,7 +376,7 @@ export default function PDVPage() {
         }));
     }
     return products.filter((p) => {
-      const matchCategory = selectedCategory === "Todos" || p.category_name === selectedCategory;
+      const matchCategory = !selectedCategory || p.category_name === selectedCategory;
       const matchSearch = p.name.toLowerCase().includes(search.toLowerCase());
       return matchCategory && matchSearch;
     });
