@@ -679,13 +679,22 @@ export default function PDVPage() {
                     variant="outline"
                     size="sm"
                     className="rounded-full"
-                    onClick={() => { setSelectedCategory(null); setShowPizzas(false); setHalfHalf(null); }}
+                    onClick={() => {
+                      if (selectedCategory === "Pizza" && pizzaSubcat) {
+                        setPizzaSubcat(null);
+                      } else {
+                        setSelectedCategory(null);
+                        setShowPizzas(false);
+                        setHalfHalf(null);
+                        setPizzaSubcat(null);
+                      }
+                    }}
                   >
                     ← Categorias
                   </Button>
                   <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
                     <span className="text-xl">{getCategoryEmoji(selectedCategory, categoriesList.find(c => c.name === selectedCategory)?.emoji)}</span>
-                    {selectedCategory}
+                    {selectedCategory}{pizzaSubcat ? ` › ${pizzaSubcat}` : ""}
                   </div>
                 </div>
               )}
