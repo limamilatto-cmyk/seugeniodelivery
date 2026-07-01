@@ -95,14 +95,18 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
       const raw = localStorage.getItem(lsKey);
       if (raw) {
         const parsed = JSON.parse(raw);
-        const savedCustom = Array.isArray(parsed.custom) ? parsed.custom : [];
-        const savedHidden = Array.isArray(parsed.hidden) ? parsed.hidden : [];
-        const normalizedCustom = Array.from(new Set(savedCustom.map((category: string) => canonicalCategory(category))));
+        const savedCustom = (Array.isArray(parsed.custom) ? parsed.custom : []).filter(
+          (category: unknown): category is string => typeof category === "string"
+        );
+        const savedHidden = (Array.isArray(parsed.hidden) ? parsed.hidden : []).filter(
+          (category: unknown): category is string => typeof category === "string"
+        );
+        const normalizedCustom: string[] = Array.from(new Set(savedCustom.map(canonicalCategory)));
+        const normalizedHidden: string[] = Array.from(new Set(savedHidden.map(canonicalCategory)));
 
         setCustomCategories(normalizedCustom.filter(category => !defaultCategories.includes(category)));
         setHiddenDefaults(
-          Array.from(new Set(savedHidden.map((category: string) => canonicalCategory(category))))
-            .filter(category => defaultCategories.includes(category) && !normalizedCustom.includes(category))
+          normalizedHidden.filter(category => defaultCategories.includes(category) && !normalizedCustom.includes(category))
         );
       }
     } catch {}
