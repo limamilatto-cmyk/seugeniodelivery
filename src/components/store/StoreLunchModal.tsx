@@ -22,13 +22,10 @@ export function StoreLunchModal({ storeId, product, onClose, onAddToCart }: Stor
   const [limits, setLimits] = useState<Record<string, number>>({
     carne: 1,
     acompanhamento: 3,
-    salada: 2
+    salada: 2,
   });
-  const [selections, setSelections] = useState<{
-    acompanhamento: string[];
-    carne: string[];
-    salada: string[];
-  }>({ acompanhamento: [], carne: [], salada: [] });
+  const [categoryLabels, setCategoryLabels] = useState<Record<string, string>>({});
+  const [selections, setSelections] = useState<Record<string, string[]>>({});
   const [loading, setLoading] = useState(true);
   const [visibleOptionIds, setVisibleOptionIds] = useState<string[] | null>(null);
 
@@ -47,6 +44,18 @@ export function StoreLunchModal({ storeId, product, onClose, onAddToCart }: Stor
     if (["salada", "saladas"].includes(collapsed)) return "salada";
 
     return slug;
+  };
+
+  const prettyLabel = (raw: string) => {
+    const key = normalizeCategory(raw);
+    const defaults: Record<string, string> = {
+      carne: "Escolha a Carne",
+      acompanhamento: "Acompanhamentos",
+      salada: "Saladas",
+    };
+    if (defaults[key]) return defaults[key];
+    const spaced = raw.replace(/_/g, " ").trim();
+    return spaced.charAt(0).toUpperCase() + spaced.slice(1);
   };
 
   useEffect(() => {
@@ -68,20 +77,25 @@ export function StoreLunchModal({ storeId, product, onClose, onAddToCart }: Stor
           .eq("product_id", product.id) : Promise.resolve({ data: null })
       ]);
 
+      const labels: Record<string, string> = {};
       if (optRes.data) {
-        setOptions((optRes.data as LunchOption[]).map(option => ({
-          ...option,
-          category: normalizeCategory(option.category),
-        })));
+        setOptions((optRes.data as LunchOption[]).map(option => {
+          const key = normalizeCategory(option.category);
+          if (!labels[key]) labels[key] = prettyLabel(option.category);
+          return { ...option, category: key };
+        }));
       }
       
       if (setRes.data) {
         const newLimits = { ...limits };
         setRes.data.forEach((s: any) => {
-          newLimits[s.category] = s.max_items;
+          const key = normalizeCategory(s.category);
+          newLimits[key] = s.max_items;
+          if (!labels[key]) labels[key] = prettyLabel(s.category);
         });
         setLimits(newLimits);
       }
+      setCategoryLabels(labels);
       
       if (visibilityRes.data && visibilityRes.data.length > 0) {
         setVisibleOptionIds(visibilityRes.data.map((d: any) => d.option_id));
@@ -94,10 +108,10 @@ export function StoreLunchModal({ storeId, product, onClose, onAddToCart }: Stor
     fetchOptions();
   }, [storeId]);
 
-  const toggleOption = (cat: keyof typeof selections, name: string) => {
+  const toggleOption = (cat: string, name: string) => {
     setSelections(prev => {
-      const current = prev[cat];
-      const limit = limits[cat];
+      const current = prev[cat] || [];
+      const limit = limits[cat] ?? 1;
       
       if (current.includes(name)) {
         return { ...prev, [cat]: current.filter(n => n !== name) };
@@ -110,11 +124,10 @@ export function StoreLunchModal({ storeId, product, onClose, onAddToCart }: Stor
   };
 
   const handleConfirm = () => {
-    const observation = [
-      selections.acompanhamento.length ? `Acomp: ${selections.acompanhamento.join(", ")}` : "",
-      selections.carne.length ? `Carne: ${selections.carne.join(", ")}` : "",
-      selections.salada.length ? `Salada: ${selections.salada.join(", ")}` : ""
-    ].filter(Boolean).join(" | ");
+    const observation = Object.entries(selections)
+      .filter(([, items]) => items.length > 0)
+      .map(([cat, items]) => `${categoryLabels[cat] || cat}: ${items.join(", ")}`)
+      .join(" | ");
 
     const cartProduct = {
       ...product,
@@ -125,9 +138,9 @@ export function StoreLunchModal({ storeId, product, onClose, onAddToCart }: Stor
     onClose();
   };
 
-  const renderSection = (cat: keyof typeof selections, title: string, limit: number) => {
+  const renderSection = (cat: string, title: string, limit: number) => {
     const catOptions = options.filter(o => {
-      const isInCategory = normalizeCategory(o.category) === cat;
+      const isInCategory = o.category === cat;
       const isVisible = visibleOptionIds === null || visibleOptionIds.includes(o.id);
       return isInCategory && isVisible;
     });
@@ -135,7 +148,7 @@ export function StoreLunchModal({ storeId, product, onClose, onAddToCart }: Stor
     if (catOptions.length === 0) return null;
 
     return (
-      <div className="space-y-3">
+      <div key={cat} className="space-y-3">
         <div className="flex justify-between items-center">
           <h3 className="font-bold text-slate-800">{title}</h3>
           <span className="text-[10px] bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full font-medium">
@@ -144,7 +157,7 @@ export function StoreLunchModal({ storeId, product, onClose, onAddToCart }: Stor
         </div>
         <div className="flex flex-col gap-2">
           {catOptions.map(opt => {
-            const isSelected = selections[cat].includes(opt.name);
+            const isSelected = (selections[cat] || []).includes(opt.name);
             return (
               <button
                 key={opt.id}
@@ -167,7 +180,24 @@ export function StoreLunchModal({ storeId, product, onClose, onAddToCart }: Stor
     );
   };
 
-  const isButtonDisabled = selections.carne.length === 0 && selections.acompanhamento.length === 0;
+  const isButtonDisabled = Object.values(selections).every(items => items.length === 0);
+
+  const allCategories = Array.from(
+    new Set([
+      ...Object.keys(limits),
+      ...options.map(o => o.category),
+    ])
+  );
+  // Preferred order: carne, acompanhamento, salada, then extras alphabetically
+  const order = ["carne", "acompanhamento", "salada"];
+  const sortedCategories = allCategories.sort((a, b) => {
+    const ia = order.indexOf(a);
+    const ib = order.indexOf(b);
+    if (ia !== -1 && ib !== -1) return ia - ib;
+    if (ia !== -1) return -1;
+    if (ib !== -1) return 1;
+    return (categoryLabels[a] || a).localeCompare(categoryLabels[b] || b);
+  });
 
   return (
     <Dialog open onOpenChange={onClose}>
@@ -199,9 +229,9 @@ export function StoreLunchModal({ storeId, product, onClose, onAddToCart }: Stor
             <div className="py-12 text-center text-slate-400">Carregando cardápio...</div>
           ) : (
             <>
-              {renderSection("carne", "Escolha a Carne", limits.carne)}
-              {renderSection("acompanhamento", "Acompanhamentos", limits.acompanhamento)}
-              {renderSection("salada", "Saladas", limits.salada)}
+              {sortedCategories.map(cat =>
+                renderSection(cat, categoryLabels[cat] || prettyLabel(cat), limits[cat] ?? 1)
+              )}
             </>
           )}
         </div>
