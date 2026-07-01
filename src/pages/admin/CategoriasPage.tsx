@@ -167,6 +167,8 @@ function PizzaGroupItem({
   onEditChild,
   onDeleteChild,
   onToggleChild,
+  groupActive,
+  onToggleGroup,
 }: {
   childrenCats: Category[];
   expanded: boolean;
@@ -174,6 +176,8 @@ function PizzaGroupItem({
   onEditChild: (c: Category) => void;
   onDeleteChild: (id: string) => void;
   onToggleChild: (c: Category) => void;
+  groupActive: boolean;
+  onToggleGroup: (v: boolean) => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: "__pizza__" });
   const style = {
@@ -184,7 +188,7 @@ function PizzaGroupItem({
   };
   return (
     <div ref={setNodeRef} style={style} className="space-y-2">
-      <Card className={isDragging ? "shadow-lg ring-2 ring-primary/20" : ""}>
+      <Card className={`${!groupActive ? "opacity-50" : ""} ${isDragging ? "shadow-lg ring-2 ring-primary/20" : ""}`}>
         <CardContent className="flex items-center gap-4 p-4">
           <button
             {...attributes}
@@ -210,6 +214,11 @@ function PizzaGroupItem({
               </p>
             </div>
           </button>
+          <Switch
+            checked={groupActive}
+            onCheckedChange={onToggleGroup}
+            aria-label="Ativar/desativar Pizza"
+          />
         </CardContent>
       </Card>
       {expanded && (
