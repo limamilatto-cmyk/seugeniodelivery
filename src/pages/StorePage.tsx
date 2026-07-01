@@ -265,14 +265,13 @@ export default function StorePage() {
          categoryInfoMap.set(c.name, c.emoji);
        });
  
-       // Respect the admin-defined category order (sort_order) instead of
-       // relying on the order the products were fetched in.
-       const productCatNames = new Set(
-         mappedProducts.map(p => p.category_name).filter(Boolean) as string[]
-       );
+       // Show ALL active categories created in admin, even if they have no
+       // products yet. Order follows the admin-defined sort_order.
        const categoriesWithEmoji = (cats || [])
-         .filter((c: any) => productCatNames.has(c.name))
          .map((c: any) => ({ name: c.name, emoji: c.emoji || "🍽️" }));
+       const productCatNames = new Set(
+         categoriesWithEmoji.map(c => c.name)
+       );
  
        const lunchVisible = localStorage.getItem(`lunch_visible_${store.id}`) !== "false";
        if (lunchVisible && mappedLunchProducts.length > 0 && !productCatNames.has("Almoço")) {
