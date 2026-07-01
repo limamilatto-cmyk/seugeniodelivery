@@ -146,6 +146,7 @@ const ORIGIN_LABELS: Record<string, string> = {
       customerName: newOrder.customer_name,
       customerPhone: newOrder.customer_phone || undefined,
       customerAddress: newOrder.customer_address || undefined,
+      motoboyName: motoboys.find((m) => m.id === newOrder.motoboy_id)?.name,
       items: (newOrder.items as any[]).map((i: any) => {
         let itemName = i.name;
         if (i.description) {
@@ -301,6 +302,7 @@ const ORIGIN_LABELS: Record<string, string> = {
       customerName: order.customer_name,
       customerPhone: order.customer_phone || undefined,
       customerAddress: order.customer_address || undefined,
+      motoboyName: motoboys.find((m) => m.id === order.motoboy_id)?.name,
        items: (order.items as any[]).map((i: any) => {
          let itemName = i.name;
          if (i.description) {
