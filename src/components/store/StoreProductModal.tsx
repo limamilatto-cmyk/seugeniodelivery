@@ -206,6 +206,8 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
   const toggleAddon = (addon: Addon) => {
     const groupName = addonGroupMap[addon.id] || "Complementos";
     const limit = addonGroupLimits[groupName] || { min: 0, max: 0 };
+    // Se não houver máximo definido, usa o mínimo como teto (comportamento pedido)
+    const cap = limit.max > 0 ? limit.max : limit.min;
     setSelectedAddons((prev) => {
       // Deselecionar
       if (prev[addon.id]) {
@@ -218,15 +220,15 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
         .filter((a) => (addonGroupMap[a.id] || "Complementos") === groupName)
         .map((a) => a.id);
       const selectedInGroup = sameGroupIds.filter((id) => prev[id]);
-      // Max = 1 → comportamento de rádio: substitui a seleção anterior
-      if (limit.max === 1) {
+      // Cap = 1 → comportamento de rádio: substitui a seleção anterior
+      if (cap === 1) {
         const next = { ...prev };
         selectedInGroup.forEach((id) => delete next[id]);
         next[addon.id] = 1;
         return next;
       }
-      // Bloqueia se atingiu o máximo do grupo
-      if (limit.max > 0 && selectedInGroup.length >= limit.max) {
+      // Bloqueia se atingiu o teto do grupo
+      if (cap > 0 && selectedInGroup.length >= cap) {
         return prev;
       }
       return { ...prev, [addon.id]: 1 };
