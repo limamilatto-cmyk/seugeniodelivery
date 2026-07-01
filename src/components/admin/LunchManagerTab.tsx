@@ -53,6 +53,8 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
   const [editingProductPrice, setEditingProductPrice] = useState("");
   const [customCategories, setCustomCategories] = useState<string[]>([]);
   const [hiddenDefaults, setHiddenDefaults] = useState<string[]>([]);
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [showNewCategoryInput, setShowNewCategoryInput] = useState(false);
 
   const lsKey = `lunch_cats_${storeId}`;
   useEffect(() => {
@@ -310,10 +312,13 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
   const formatCategoryTitle = (cat: string) =>
     cat.charAt(0).toUpperCase() + cat.slice(1);
 
-  const handleAddCategory = async () => {
-    const name = window.prompt("Nome da nova categoria (ex: Bebida, Sobremesa):");
-    if (!name) return;
-    const slug = name.trim().toLowerCase().replace(/\s+/g, "_");
+  const handleAddCategory = async (rawName?: string) => {
+    const name = (rawName ?? newCategoryName).trim();
+    if (!name) {
+      setShowNewCategoryInput(true);
+      return;
+    }
+    const slug = name.toLowerCase().replace(/\s+/g, "_");
     if (!slug) return;
     if (categories.includes(slug)) {
       toast({ title: "Categoria já existe", variant: "destructive" });
@@ -322,6 +327,8 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
     setCustomCategories(prev => [...prev, slug]);
     setSettings(prev => [...prev, { category: slug, max_items: 1 }]);
     setNewCategory(slug);
+    setNewCategoryName("");
+    setShowNewCategoryInput(false);
     toast({ title: "Categoria criada!", description: "Agora adicione itens nela para salvar no cardápio." });
   };
 
