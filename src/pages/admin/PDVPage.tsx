@@ -103,7 +103,7 @@ export default function PDVPage() {
   const [categoriesList, setCategoriesList] = useState<PDVCategory[]>([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [search, setSearch] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("Todos");
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [cart, setCart] = useState<PDVCartItem[]>([]);
   const [customer, setCustomer] = useState("");
   const [phone, setPhone] = useState("");
@@ -358,13 +358,14 @@ export default function PDVPage() {
   };
 
   const filtered = useMemo(() => {
+    if (!selectedCategory && !search) return [];
     if (showPizzas) {
       if (!selectedPizzaSize) return [];
       return pizzaProducts
         .filter((p) => {
           const price = getPizzaPrice(p.id, selectedPizzaSize);
           if (price <= 0) return false;
-          const matchCategory = selectedCategory === "Todos" || p.category_name === selectedCategory;
+          const matchCategory = !selectedCategory || p.category_name === selectedCategory;
           if (!matchCategory) return false;
           if (search) return p.name.toLowerCase().includes(search.toLowerCase());
           return true;
@@ -375,7 +376,7 @@ export default function PDVPage() {
         }));
     }
     return products.filter((p) => {
-      const matchCategory = selectedCategory === "Todos" || p.category_name === selectedCategory;
+      const matchCategory = !selectedCategory || p.category_name === selectedCategory;
       const matchSearch = p.name.toLowerCase().includes(search.toLowerCase());
       return matchCategory && matchSearch;
     });
@@ -632,50 +633,22 @@ export default function PDVPage() {
         {activeTab === "venda" ? (
           <>
             <div className="flex-1 flex flex-col overflow-hidden px-6 py-4 space-y-4">
-              <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide shrink-0">
-                {(() => {
-                  const items: { key: string; name: string; emoji: string; active: boolean; onClick: () => void }[] = [
-                    {
-                      key: "todos",
-                      name: "Todos",
-                      emoji: "🍽️",
-                      active: selectedCategory === "Todos",
-                      onClick: () => { setSelectedCategory("Todos"); setHalfHalf(null); setShowPizzas(false); },
-                    },
-                    ...categoriesList.map((cat) => ({
-                      key: cat.id,
-                      name: cat.name,
-                      emoji: getCategoryEmoji(cat.name, cat.emoji),
-                      active: selectedCategory === cat.name,
-                      onClick: () => { setSelectedCategory(cat.name); setHalfHalf(null); setShowPizzas(cat.allow_half); },
-                    })),
-                  ];
-                  return items.map((it) => (
-                    <button
-                      key={it.key}
-                      onClick={it.onClick}
-                      className={`group shrink-0 flex flex-col items-center gap-1.5 w-20 transition-transform hover:-translate-y-0.5`}
-                    >
-                      <div
-                        className={`h-16 w-16 rounded-2xl flex items-center justify-center text-3xl shadow-sm transition-all ${
-                          it.active
-                            ? "bg-gradient-to-br from-primary to-primary/70 text-primary-foreground ring-2 ring-primary ring-offset-2 ring-offset-background scale-105"
-                            : "bg-gradient-to-br from-card to-muted border border-border group-hover:border-primary/40"
-                        }`}
-                      >
-                        <span className="drop-shadow-sm">{it.emoji}</span>
-                      </div>
-                      <span
-                        className={`text-xs font-medium text-center leading-tight line-clamp-1 ${
-                          it.active ? "text-primary" : "text-muted-foreground group-hover:text-foreground"
-                        }`}
-                      >
-                        {it.name}
-                      </span>
-                    </button>
-                  ));
-                })()}
-              </div>
+              {selectedCategory && (
+                <div className="flex items-center gap-3 shrink-0">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="rounded-full"
+                    onClick={() => { setSelectedCategory(null); setShowPizzas(false); setHalfHalf(null); }}
+                  >
+                    ← Categorias
+                  </Button>
+                  <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                    <span className="text-xl">{getCategoryEmoji(selectedCategory, categoriesList.find(c => c.name === selectedCategory)?.emoji)}</span>
+                    {selectedCategory}
+                  </div>
+                </div>
+              )}
 
               {showPizzas && pizzaSizes.length > 0 && (
                 <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide animate-in slide-in-from-left-2 duration-200">
@@ -773,6 +746,29 @@ export default function PDVPage() {
               <div className="flex-1 overflow-y-auto pr-1 custom-scrollbar">
                 {loadingProducts ? (
                   <div className="flex items-center justify-center py-12"><div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" /></div>
+                ) : !selectedCategory && !search ? (
+                  <div className={`grid gap-3 ${isFullscreen ? "grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6" : "grid-cols-2 sm:grid-cols-3 xl:grid-cols-4"}`}>
+                    {categoriesList.map((cat) => (
+                      <button
+                        key={cat.id}
+                        onClick={() => { setSelectedCategory(cat.name); setHalfHalf(null); setShowPizzas(cat.allow_half); }}
+                        className="group aspect-square rounded-2xl border border-border bg-gradient-to-br from-card to-muted hover:border-primary/50 hover:shadow-md transition-all flex flex-col items-center justify-center gap-2 p-3"
+                      >
+                        <span className="text-5xl drop-shadow-sm group-hover:scale-110 transition-transform">
+                          {getCategoryEmoji(cat.name, cat.emoji)}
+                        </span>
+                        <span className="text-sm font-semibold text-center text-foreground line-clamp-2">
+                          {cat.name}
+                        </span>
+                      </button>
+                    ))}
+                    {categoriesList.length === 0 && (
+                      <div className="col-span-full flex flex-col items-center justify-center py-12 text-center">
+                        <PackageOpen className="h-12 w-12 text-muted-foreground/30" />
+                        <p className="mt-4 text-lg font-medium text-muted-foreground">Nenhuma categoria cadastrada</p>
+                      </div>
+                    )}
+                  </div>
                 ) : filtered.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-12 text-center">
                     <PackageOpen className="h-12 w-12 text-muted-foreground/30" />
