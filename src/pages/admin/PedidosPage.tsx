@@ -648,6 +648,7 @@ const ORIGIN_LABELS: Record<string, string> = {
         className="w-full"
       >
         <div className="flex items-center justify-between flex-wrap gap-3">
+          <div className="flex items-center gap-2">
           <TabsList>
             <TabsTrigger value="active" className="gap-1.5">
               <ShoppingBag className="h-4 w-4" />
@@ -664,22 +665,10 @@ const ORIGIN_LABELS: Record<string, string> = {
               <span className="font-bold">Todos pedidos</span>
             </TabsTrigger>
           </TabsList>
-
-          <div className="flex items-center gap-3">
-            <Button
-              variant={filterStatus === "todos" && filterOrigin === "todos" ? "default" : "outline"}
+          <Button
+              type="button"
               size="sm"
-              onClick={() => {
-                setFilterStatus("todos");
-                setFilterOrigin("todos");
-                setSearchQuery("");
-              }}
-            >
-              Limpar Filtros
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
+              className="bg-red-600 hover:bg-red-700 text-white"
               onClick={async () => {
                 if (!store?.id) return;
                 if (!window.confirm("Zerar a numeração das comandas? O próximo pedido será #1.")) return;
@@ -699,6 +688,20 @@ const ORIGIN_LABELS: Record<string, string> = {
             >
               <RefreshCw className="h-3.5 w-3.5 mr-1" />
               Zerar #
+            </Button>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <Button
+              variant={filterStatus === "todos" && filterOrigin === "todos" ? "default" : "outline"}
+              size="sm"
+              onClick={() => {
+                setFilterStatus("todos");
+                setFilterOrigin("todos");
+                setSearchQuery("");
+              }}
+            >
+              Limpar Filtros
             </Button>
             <div className="relative min-w-[200px] max-w-sm">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
