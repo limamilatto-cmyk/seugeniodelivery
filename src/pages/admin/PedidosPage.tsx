@@ -97,29 +97,48 @@ const ORIGIN_LABELS: Record<string, string> = {
   const [dateFrom, setDateFrom] = useState<Date | undefined>(undefined);
   const [dateTo, setDateTo] = useState<Date | undefined>(undefined);
   const [currentPage, setCurrentPage] = useState(1);
-  const [todayStart, setTodayStart] = useState(() => {
-    const d = new Date();
-    d.setHours(0, 0, 0, 0);
-    return d.getTime();
-  });
+  // Fuso horário do sistema (Brasil). Garante que a virada do dia
+  // aconteça à meia-noite em São Paulo, independente do fuso do navegador.
+  const SYSTEM_TZ = "America/Sao_Paulo";
 
-  // Auto-reset "active" view at midnight — pedidos do dia anterior
-  // desaparecem da aba Pedidos, mas continuam em "Todos pedidos".
+  const getTodayStartInTZ = (tz: string): number => {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: tz,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
+    }).formatToParts(new Date());
+    const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+    // Momento atual expresso em SP como se fosse UTC:
+    const asUtc = Date.UTC(get("year"), get("month") - 1, get("day"));
+    // Offset entre "agora em SP" e "agora real":
+    const nowInTz = Date.UTC(
+      get("year"), get("month") - 1, get("day"),
+      get("hour"), get("minute"), get("second")
+    );
+    const offset = nowInTz - Date.now();
+    return asUtc - offset;
+  };
+
+  const [todayStart, setTodayStart] = useState(() => getTodayStartInTZ(SYSTEM_TZ));
+
+  // Auto-reset "active" view à meia-noite de São Paulo.
   useEffect(() => {
-    const scheduleMidnight = () => {
-      const now = new Date();
-      const next = new Date(now);
-      next.setHours(24, 0, 5, 0); // 00:00:05 do próximo dia
-      const delay = next.getTime() - now.getTime();
-      return window.setTimeout(() => {
-        const d = new Date();
-        d.setHours(0, 0, 0, 0);
-        setTodayStart(d.getTime());
-        scheduleMidnight();
+    let timeoutId: number;
+    const schedule = () => {
+      const nextMidnight = getTodayStartInTZ(SYSTEM_TZ) + 24 * 60 * 60 * 1000 + 5_000;
+      const delay = Math.max(1000, nextMidnight - Date.now());
+      timeoutId = window.setTimeout(() => {
+        setTodayStart(getTodayStartInTZ(SYSTEM_TZ));
+        schedule();
       }, delay);
     };
-    const id = scheduleMidnight();
-    return () => window.clearTimeout(id);
+    schedule();
+    return () => window.clearTimeout(timeoutId);
   }, []);
   
   const ITEMS_PER_PAGE = 20;
