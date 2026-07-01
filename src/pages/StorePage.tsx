@@ -485,10 +485,14 @@ export default function StorePage() {
             <div className="space-y-8">
               {categories.map(cat => {
                 const catProds = filtered.filter(p => p.category_name === cat.name);
-                if (catProds.length === 0) return null;
+                // Pizza categories já são exibidas nos cards do topo — pular aqui.
+                if (pizzaCategoryNames.has(cat.name)) return null;
                 return (
                   <div key={cat.name} className="space-y-4">
                     <h2 className="text-lg font-bold text-foreground px-1">{cat.name}</h2>
+                    {catProds.length === 0 ? (
+                      <p className="text-xs text-muted-foreground px-1">Em breve novos itens.</p>
+                    ) : (
                     <div className={
                       storeData?.menu_layout === "list" ? "space-y-2" :
                       storeData?.menu_layout === "compact" ? "space-y-1" :
@@ -509,6 +513,7 @@ export default function StorePage() {
                         />
                       ))}
                     </div>
+                    )}
                   </div>
                 );
               })}
