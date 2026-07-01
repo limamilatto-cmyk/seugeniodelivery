@@ -427,6 +427,21 @@ export default function CategoriasPage() {
     if (!error) fetchCategories();
   };
 
+  const togglePizzaGroup = async (v: boolean) => {
+    if (pizzaChildren.length === 0) return;
+    const ids = pizzaChildren.map((c) => c.id);
+    const { error } = await supabase
+      .from("store_categories")
+      .update({ is_active: v })
+      .in("id", ids);
+    if (error) {
+      toast({ title: "Erro", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: v ? "Pizza ativada" : "Pizza desativada" });
+      fetchCategories();
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
