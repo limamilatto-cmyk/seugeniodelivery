@@ -547,7 +547,12 @@ const ORIGIN_LABELS: Record<string, string> = {
 
     // Split by view mode
     if (viewMode === "active") {
-      result = result.filter((o) => o.status !== "entregue" && o.status !== "cancelado");
+      result = result.filter(
+        (o) =>
+          o.status !== "entregue" &&
+          o.status !== "cancelado" &&
+          new Date(o.created_at).getTime() >= todayStart
+      );
     } else {
       result = result.filter((o) => o.status === "entregue" || o.status === "cancelado");
 
@@ -582,7 +587,7 @@ const ORIGIN_LABELS: Record<string, string> = {
     }
 
     return result;
-  }, [orders, viewMode, filterStatus, filterOrigin, searchQuery, dateFrom, dateTo]);
+  }, [orders, viewMode, filterStatus, filterOrigin, searchQuery, dateFrom, dateTo, todayStart]);
 
   // Reset to page 1 when filters change
   useEffect(() => {
