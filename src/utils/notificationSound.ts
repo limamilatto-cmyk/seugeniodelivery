@@ -127,17 +127,14 @@ function playPattern(id: AlertSoundId) {
       tone(523.25, t, 0.15);
       tone(659.25, t + 0.15, 0.15);
       tone(783.99, t + 0.30, 0.3);
-      setTimeout(() => ctx.close(), 900);
     } else if (id === "bell") {
       bellStrike(660, t, 1.8);           // Ding
       bellStrike(494, t + 0.55, 1.8);    // Dong
-      setTimeout(() => ctx.close(), 2400);
     } else if (id === "siren") {
       tone(700, t, 0.2, "square", 0.2);
       tone(500, t + 0.2, 0.2, "square", 0.2);
       tone(700, t + 0.4, 0.2, "square", 0.2);
       tone(500, t + 0.6, 0.2, "square", 0.2);
-      setTimeout(() => ctx.close(), 1100);
     } else if (id === "horn") {
       // Buzina de carro: dois toques graves com harmônicos (sawtooth) + leve dissonância.
       const honk = (start: number, dur: number) => {
@@ -157,7 +154,6 @@ function playPattern(id: AlertSoundId) {
       };
       honk(t, 0.35);
       honk(t + 0.45, 0.55);
-      setTimeout(() => ctx.close(), 1200);
     }
   } catch (e) {
     console.warn("Sound error:", e);
