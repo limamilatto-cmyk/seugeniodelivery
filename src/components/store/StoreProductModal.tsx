@@ -514,11 +514,22 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
                 <div className="space-y-4">
                   {ordered.map((groupName) => (
                     <div key={groupName} className="space-y-2">
-                      <h3 className="text-sm font-semibold text-foreground">{groupName}</h3>
+                      <div className="flex items-baseline justify-between">
+                        <h3 className="text-sm font-semibold text-foreground">{groupName}</h3>
+                        {(() => {
+                          const l = addonGroupLimits[groupName];
+                          if (!l || (l.min === 0 && l.max === 0)) return null;
+                          const label =
+                            l.max === 1
+                              ? "Escolha 1"
+                              : l.max > 0
+                              ? `Escolha até ${l.max}${l.min > 0 ? ` (mín ${l.min})` : ""}`
+                              : `Mínimo ${l.min}`;
+                          return <span className="text-[11px] text-muted-foreground">{label}</span>;
+                        })()}
+                      </div>
                       {grouped.get(groupName)!.map((addon) => {
                         const isSelected = !!selectedAddons[addon.id];
-                        const addonQty = selectedAddons[addon.id] || 0;
-                        const showQtyControls = isSelected && addon.max_items !== 1;
                         return (
                   <div
                     key={addon.id}
@@ -527,16 +538,11 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
                         ? "border-primary bg-primary/5"
                         : "border-border hover:border-primary/30"
                     }`}
-                    onClick={() => !showQtyControls && toggleAddon(addon)}
+                    onClick={() => toggleAddon(addon)}
                   >
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="text-sm font-medium text-foreground">{addon.name}</span>
-                        {addon.max_items > 0 && (
-                          <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">
-                            máx. {addon.max_items}
-                          </span>
-                        )}
                       </div>
                       {addon.is_charged && addon.price > 0 && (
                         <span className="text-xs text-muted-foreground">
@@ -548,29 +554,6 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
                       )}
                     </div>
 
-                    {showQtyControls ? (
-                      <div className="flex items-center gap-2">
-                        <button
-                          className="flex h-7 w-7 items-center justify-center rounded-full border text-muted-foreground hover:bg-muted"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            updateAddonQty(addon.id, -1, addon.max_items);
-                          }}
-                        >
-                          <Minus className="h-3 w-3" />
-                        </button>
-                        <span className="w-5 text-center text-sm font-semibold">{addonQty}</span>
-                        <button
-                          className="flex h-7 w-7 items-center justify-center rounded-full border text-muted-foreground hover:bg-muted"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            updateAddonQty(addon.id, 1, addon.max_items);
-                          }}
-                        >
-                          <Plus className="h-3 w-3" />
-                        </button>
-                      </div>
-                    ) : (
                       <div
                         className={`flex h-5 w-5 items-center justify-center rounded-md border-2 transition-colors ${
                           isSelected
@@ -584,7 +567,6 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
                           </svg>
                         )}
                       </div>
-                    )}
                   </div>
                         );
                       })}
