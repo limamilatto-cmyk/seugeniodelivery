@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Pencil, Trash2, GripVertical } from "lucide-react";
+import { Plus, Pencil, Trash2, GripVertical, ChevronDown, ChevronRight } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -160,6 +160,89 @@ function SortableLunchItem({ visible, onToggle }: { visible: boolean; onToggle: 
   );
 }
 
+function PizzaGroupItem({
+  childrenCats,
+  expanded,
+  onToggle,
+  onEditChild,
+  onDeleteChild,
+  onToggleChild,
+}: {
+  childrenCats: Category[];
+  expanded: boolean;
+  onToggle: () => void;
+  onEditChild: (c: Category) => void;
+  onDeleteChild: (id: string) => void;
+  onToggleChild: (c: Category) => void;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: "__pizza__" });
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    zIndex: isDragging ? 10 : undefined,
+    opacity: isDragging ? 0.8 : undefined,
+  };
+  return (
+    <div ref={setNodeRef} style={style} className="space-y-2">
+      <Card className={isDragging ? "shadow-lg ring-2 ring-primary/20" : ""}>
+        <CardContent className="flex items-center gap-4 p-4">
+          <button
+            {...attributes}
+            {...listeners}
+            className="cursor-grab active:cursor-grabbing touch-none"
+            aria-label="Arrastar para reordenar"
+          >
+            <GripVertical className="h-5 w-5 text-muted-foreground/40 shrink-0" />
+          </button>
+          <button onClick={onToggle} className="flex-1 min-w-0 flex items-center gap-3 text-left">
+            {expanded ? (
+              <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
+            ) : (
+              <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
+            )}
+            <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center text-xl shrink-0">
+              🍕
+            </div>
+            <div>
+              <div className="font-medium">Pizza</div>
+              <p className="text-xs text-muted-foreground">
+                {childrenCats.length} {childrenCats.length === 1 ? "subcategoria" : "subcategorias"} — clique para {expanded ? "recolher" : "abrir"}
+              </p>
+            </div>
+          </button>
+        </CardContent>
+      </Card>
+      {expanded && (
+        <div className="pl-8 space-y-2">
+          {childrenCats.length === 0 ? (
+            <p className="text-xs text-muted-foreground py-2">
+              Nenhuma subcategoria. Crie uma categoria e ative "🍕 Permitir 2 sabores".
+            </p>
+          ) : (
+            childrenCats.map((c) => (
+              <Card key={c.id} className={!c.is_active ? "opacity-50" : ""}>
+                <CardContent className="flex items-center gap-4 p-3">
+                  <div className="h-8 w-8 rounded-lg bg-muted flex items-center justify-center text-lg shrink-0">
+                    {c.emoji || "🍕"}
+                  </div>
+                  <div className="flex-1 min-w-0 font-medium truncate">{c.name}</div>
+                  <Switch checked={c.is_active} onCheckedChange={() => onToggleChild(c)} />
+                  <Button variant="outline" size="sm" onClick={() => onEditChild(c)}>
+                    <Pencil className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button variant="ghost" size="sm" className="text-destructive" onClick={() => onDeleteChild(c.id)}>
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </CardContent>
+              </Card>
+            ))
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function CategoriasPage() {
   const { store } = useOutletContext<{ store: CurrentStore }>();
   const { toast } = useToast();
@@ -169,6 +252,7 @@ export default function CategoriasPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Category | null>(null);
   const [activeTab, setActiveTab] = useState<"todas" | "pizza">("todas");
+  const [pizzaExpanded, setPizzaExpanded] = useState(false);
   const [lunchVisible, setLunchVisible] = useState<boolean>(
     () => localStorage.getItem(`lunch_visible_${store?.id}`) !== "false"
   );
@@ -331,11 +415,15 @@ export default function CategoriasPage() {
     );
   }
 
-  const mergedItems: Array<Category | { id: "__lunch__" }> = (() => {
+  const pizzaChildren = categories.filter((c) => c.allow_half);
+  const nonPizza = categories.filter((c) => !c.allow_half);
+
+  const mergedItems: Array<Category | { id: "__lunch__" } | { id: "__pizza__" }> = (() => {
     if (activeTab === "pizza") {
-      return categories.filter((c) => c.allow_half);
+      return pizzaChildren;
     }
-    const arr: Array<Category | { id: "__lunch__" }> = [...categories];
+    const arr: Array<Category | { id: "__lunch__" } | { id: "__pizza__" }> = [...nonPizza];
+    if (pizzaChildren.length > 0) arr.push({ id: "__pizza__" });
     const idx = Math.min(Math.max(lunchOrder, 0), arr.length);
     arr.splice(idx, 0, { id: "__lunch__" });
     return arr;
@@ -385,6 +473,16 @@ export default function CategoriasPage() {
                     key="__lunch__"
                     visible={lunchVisible}
                     onToggle={toggleLunchVisible}
+                  />
+                ) : i.id === "__pizza__" ? (
+                  <PizzaGroupItem
+                    key="__pizza__"
+                    childrenCats={pizzaChildren}
+                    expanded={pizzaExpanded}
+                    onToggle={() => setPizzaExpanded((v) => !v)}
+                    onEditChild={openEdit}
+                    onDeleteChild={handleDelete}
+                    onToggleChild={toggleActive}
                   />
                 ) : (
                   <SortableCategoryItem
