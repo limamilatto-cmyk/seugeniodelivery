@@ -5,6 +5,7 @@ import { AdminSidebar } from "./AdminSidebar";
 import { PrinterStatus } from "./PrinterStatus";
 import { PageTransition } from "./PageTransition";
 import { BackgroundPrintListener } from "./BackgroundPrintListener";
+import { AudioUnlockBanner } from "./AudioUnlockBanner";
 import { useCurrentStore } from "@/hooks/useCurrentStore";
 import { Button } from "@/components/ui/button";
 import { Shield, X, Bell, CreditCard, LogOut } from "lucide-react";
@@ -59,6 +60,7 @@ export function AdminLayout() {
   return (
     <SidebarProvider defaultOpen={true}>
       <BackgroundPrintListener />
+      <AudioUnlockBanner />
       <div className="flex min-h-screen w-full bg-background">
         <AdminSidebar storeName={store?.name} />
         <SidebarInset className="flex min-w-0 flex-1 basis-0 flex-col overflow-hidden">
