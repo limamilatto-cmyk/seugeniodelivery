@@ -65,7 +65,6 @@ export function StoreLunchModal({ storeId, product, onClose, onAddToCart }: Stor
         .from("store_lunch_options")
         .select("*")
         .eq("store_id", storeId)
-        .eq("is_active", true)
         .order("sort_order"),
         supabase
         .from("store_lunch_settings")
@@ -79,7 +78,16 @@ export function StoreLunchModal({ storeId, product, onClose, onAddToCart }: Stor
 
       const labels: Record<string, string> = {};
       if (optRes.data) {
-        setOptions((optRes.data as LunchOption[]).map(option => {
+        const LABEL_PREFIX = "__LABEL__::";
+        const raw = optRes.data as (LunchOption & { is_active?: boolean })[];
+        // Extrai rótulos customizados
+        raw
+          .filter(r => r.name?.startsWith(LABEL_PREFIX))
+          .forEach(r => {
+            labels[normalizeCategory(r.category)] = r.name.slice(LABEL_PREFIX.length);
+          });
+        const realRows = raw.filter(r => r.is_active && !r.name?.startsWith(LABEL_PREFIX));
+        setOptions(realRows.map(option => {
           const key = normalizeCategory(option.category);
           if (!labels[key]) labels[key] = prettyLabel(option.category);
           return { ...option, category: key };
