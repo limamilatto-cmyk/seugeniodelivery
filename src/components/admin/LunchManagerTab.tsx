@@ -73,8 +73,8 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
     const collapsed = slug.replace(/_/g, "");
 
     if (["acompanhamento", "acompanhamentos"].includes(collapsed)) return "acompanhamento";
-    if (["carne", "carnes"].includes(collapsed)) return "carne";
-    if (["salada", "saladas"].includes(collapsed)) return "salada";
+    if (["carne", "carnes", "proteina", "proteinas"].includes(collapsed)) return "carne";
+    if (["salada", "saladas", "legume", "legumes", "vegetal", "vegetais"].includes(collapsed)) return "salada";
 
     return slug;
   };
@@ -368,8 +368,8 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
   ])).filter(Boolean);
   const formatCategoryTitle = (cat: string) => {
     if (cat === "acompanhamento") return "Acompanhamentos";
-    if (cat === "carne") return "Carnes";
-    if (cat === "salada") return "Saladas";
+    if (cat === "carne") return "Proteínas";
+    if (cat === "salada") return "Legumes";
     return cat.replace(/_/g, " ").replace(/\b\w/g, l => l.toUpperCase());
   };
 
