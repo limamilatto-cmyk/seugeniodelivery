@@ -403,7 +403,8 @@ export default function PDVPage() {
           if (price <= 0) return false;
           const matchCategory =
             !selectedCategory ||
-            selectedCategory === "Pizza" ||
+            (selectedCategory === "Pizza" && !pizzaSubcat) ||
+            (selectedCategory === "Pizza" && pizzaSubcat && p.category_name === pizzaSubcat) ||
             p.category_name === selectedCategory;
           if (!matchCategory) return false;
           if (search) return p.name.toLowerCase().includes(search.toLowerCase());
