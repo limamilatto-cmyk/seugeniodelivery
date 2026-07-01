@@ -132,6 +132,10 @@ export default function CategoriasPage() {
   const [lunchVisible, setLunchVisible] = useState<boolean>(
     () => localStorage.getItem(`lunch_visible_${store?.id}`) !== "false"
   );
+  const [lunchOrder, setLunchOrder] = useState<number>(() => {
+    const v = localStorage.getItem(`lunch_sort_order_${store?.id}`);
+    return v !== null ? Number(v) : 9999;
+  });
 
    const [formName, setFormName] = useState("");
    const [formEmoji, setFormEmoji] = useState("🍽️");
@@ -164,6 +168,8 @@ export default function CategoriasPage() {
   useEffect(() => {
     if (!store) return;
     setLunchVisible(localStorage.getItem(`lunch_visible_${store.id}`) !== "false");
+    const v = localStorage.getItem(`lunch_sort_order_${store.id}`);
+    setLunchOrder(v !== null ? Number(v) : 9999);
   }, [store]);
 
   const toggleLunchVisible = (v: boolean) => {
@@ -178,11 +184,22 @@ export default function CategoriasPage() {
     const { active, over } = event;
     if (!over || active.id === over.id) return;
 
-    const oldIndex = categories.findIndex((c) => c.id === active.id);
-    const newIndex = categories.findIndex((c) => c.id === over.id);
-    const reordered = arrayMove(categories, oldIndex, newIndex);
-    setCategories(reordered);
-    await updateSortOrder(reordered);
+    const merged = mergedItems;
+    const oldIndex = merged.findIndex((i) => i.id === active.id);
+    const newIndex = merged.findIndex((i) => i.id === over.id);
+    if (oldIndex < 0 || newIndex < 0) return;
+    const reordered = arrayMove(merged, oldIndex, newIndex);
+
+    const newLunchIndex = reordered.findIndex((i) => i.id === "__lunch__");
+    setLunchOrder(newLunchIndex);
+    if (store) {
+      localStorage.setItem(`lunch_sort_order_${store.id}`, String(newLunchIndex));
+      window.dispatchEvent(new StorageEvent("storage", { key: `lunch_sort_order_${store.id}` }));
+    }
+
+    const reorderedCats = reordered.filter((i) => i.id !== "__lunch__") as Category[];
+    setCategories(reorderedCats);
+    await updateSortOrder(reorderedCats);
   };
 
   const openNew = () => {
@@ -274,6 +291,13 @@ export default function CategoriasPage() {
     );
   }
 
+  const mergedItems: Array<Category | { id: "__lunch__" }> = (() => {
+    const arr: Array<Category | { id: "__lunch__" }> = [...categories];
+    const idx = Math.min(Math.max(lunchOrder, 0), arr.length);
+    arr.splice(idx, 0, { id: "__lunch__" });
+    return arr;
+  })();
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -286,7 +310,7 @@ export default function CategoriasPage() {
         </Button>
       </div>
 
-      {categories.length === 0 ? (
+      {categories.length === 0 && !store ? (
         <Card>
           <CardContent className="py-12 text-center space-y-3">
             <p className="text-muted-foreground">Nenhuma categoria cadastrada ainda.</p>
@@ -297,44 +321,29 @@ export default function CategoriasPage() {
         </Card>
       ) : (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-          <SortableContext items={categories.map((c) => c.id)} strategy={verticalListSortingStrategy}>
+          <SortableContext items={mergedItems.map((i) => i.id)} strategy={verticalListSortingStrategy}>
             <div className="space-y-2">
-              {categories.map((c) => (
-                <SortableCategoryItem
-                  key={c.id}
-                  category={c}
-                  onEdit={openEdit}
-                  onDelete={handleDelete}
-                  onToggle={toggleActive}
-                />
-              ))}
+              {mergedItems.map((i) =>
+                i.id === "__lunch__" ? (
+                  <SortableLunchItem
+                    key="__lunch__"
+                    visible={lunchVisible}
+                    onToggle={toggleLunchVisible}
+                  />
+                ) : (
+                  <SortableCategoryItem
+                    key={i.id}
+                    category={i as Category}
+                    onEdit={openEdit}
+                    onDelete={handleDelete}
+                    onToggle={toggleActive}
+                  />
+                )
+              )}
             </div>
           </SortableContext>
         </DndContext>
       )}
-
-      {/* Categoria virtual: Almoço (gerenciada em Cardápio → Almoço) */}
-      <Card className={!lunchVisible ? "opacity-50" : ""}>
-        <CardContent className="flex items-center gap-4 p-4">
-          <div className="w-5" />
-          <div className="flex-1 min-w-0 flex items-center gap-3">
-            <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center text-xl shrink-0">
-              🍱
-            </div>
-            <div>
-              <div className="font-medium">Almoço</div>
-              <p className="text-xs text-muted-foreground">
-                Categoria automática — gerenciada em Cardápio → Almoço
-              </p>
-            </div>
-          </div>
-          <Switch
-            checked={lunchVisible}
-            onCheckedChange={toggleLunchVisible}
-            aria-label="Mostrar Almoço no cardápio"
-          />
-        </CardContent>
-      </Card>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="sm:max-w-md">
