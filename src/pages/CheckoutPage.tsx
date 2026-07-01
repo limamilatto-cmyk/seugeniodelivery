@@ -31,6 +31,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { usePhase4 } from "@/contexts/Phase4Context";
 import type { Coupon } from "@/types/delivery";
+import { getNextStoreOrderNumber } from "@/utils/orderCounter";
 
 type CheckoutStep = "summary" | "customer" | "delivery" | "payment";
 
@@ -383,6 +384,15 @@ export default function CheckoutPage() {
     if (tableId) {
       orderPayload.table_id = tableId;
     }
+
+    const { orderNumber, error: counterError } = await getNextStoreOrderNumber(storeId);
+    if (counterError || !orderNumber) {
+      setSubmitting(false);
+      toast({ title: "Erro ao numerar pedido", description: counterError || "Não foi possível calcular o número do pedido.", variant: "destructive" });
+      return;
+    }
+
+    orderPayload.order_number = orderNumber;
 
     const { data: insertedOrder, error } = await supabase
       .from("store_orders")

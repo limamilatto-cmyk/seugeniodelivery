@@ -13,6 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
 import { ProductEmoji } from "@/lib/productPlaceholder";
+import { getNextStoreOrderNumber } from "@/utils/orderCounter";
 
 interface PDVProduct {
   id: string;
@@ -521,8 +522,16 @@ export default function PDVPage() {
       print_role: i.product.print_role || 'kitchen',
     }));
 
+    const { orderNumber, error: counterError } = await getNextStoreOrderNumber(store.id);
+    if (counterError || !orderNumber) {
+      toast({ title: "Erro ao numerar pedido", description: counterError || "Não foi possível calcular o número do pedido.", variant: "destructive" });
+      setSubmitting(false);
+      return;
+    }
+
     const { error } = await supabase.from("store_orders").insert({
       store_id: store.id,
+      order_number: orderNumber,
       customer_name: customer.trim(),
       customer_phone: phone.trim() || null,
       customer_address: isDelivery ? address.trim() || null : null,

@@ -25,6 +25,7 @@ export interface CurrentStore {
   printer_paper_width?: number;
   printer_copies?: number;
   printer_footer?: string;
+  fcm_config?: unknown;
   menu_layout: string;
   menu_color: string;
   menu_font: string;
