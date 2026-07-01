@@ -321,9 +321,13 @@ export default function CategoriasPage() {
       window.dispatchEvent(new StorageEvent("storage", { key: `lunch_sort_order_${store.id}` }));
     }
 
-    const reorderedCats = reordered.filter((i) => i.id !== "__lunch__") as Category[];
-    setCategories(reorderedCats);
-    await updateSortOrder(reorderedCats);
+    const reorderedCats = reordered.filter(
+      (i) => i.id !== "__lunch__" && i.id !== "__pizza__"
+    ) as Category[];
+    // Preserve pizza subcategories (hidden from the main list) at the end
+    const finalCats = [...reorderedCats, ...pizzaChildren];
+    setCategories(finalCats);
+    await updateSortOrder(finalCats);
   };
 
   const openNew = () => {
