@@ -24,6 +24,7 @@ import { CustomerListPanel } from "@/components/admin/orders/CustomerListPanel";
 import { OrderEditDialog } from "@/components/admin/orders/OrderEditDialog";
 import { OrderAddItemsDialog } from "@/components/admin/orders/OrderAddItemsDialog";
 import { AllOrdersDialog } from "@/components/admin/orders/AllOrdersDialog";
+import { parsePrepTimes, encodePrepTimes } from "@/utils/prepTimes";
 
 interface StoreMotoboy {
   id: string;
@@ -936,13 +937,19 @@ const ORIGIN_LABELS: Record<string, string> = {
 
 function PrepTimeChip({ store, refetch }: { store: CurrentStore | null; refetch: () => Promise<void> }) {
   const [open, setOpen] = useState(false);
-  const [value, setValue] = useState(store?.estimated_prep_time || "");
-  const [error, setError] = useState<string | null>(null);
+  const initial = parsePrepTimes(store?.estimated_prep_time);
+  const [delivery, setDelivery] = useState(initial.delivery);
+  const [pickup, setPickup] = useState(initial.pickup);
+  const [errorDelivery, setErrorDelivery] = useState<string | null>(null);
+  const [errorPickup, setErrorPickup] = useState<string | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
-    setValue(store?.estimated_prep_time || "");
-    setError(null);
+    const t = parsePrepTimes(store?.estimated_prep_time);
+    setDelivery(t.delivery);
+    setPickup(t.pickup);
+    setErrorDelivery(null);
+    setErrorPickup(null);
   }, [store?.estimated_prep_time]);
 
   if (!store) return null;
@@ -961,25 +968,34 @@ function PrepTimeChip({ store, refetch }: { store: CurrentStore | null; refetch:
   };
 
   const save = async () => {
-    const trimmed = value.trim();
-    const err = validate(trimmed);
-    if (err) {
-      setError(err);
-      toast({ title: "Valor inválido", description: err, variant: "destructive" });
+    const eD = validate(delivery);
+    const eP = validate(pickup);
+    setErrorDelivery(eD);
+    setErrorPickup(eP);
+    if (eD || eP) {
+      toast({ title: "Valor inválido", description: eD || eP || "", variant: "destructive" });
       return;
     }
+    const encoded = encodePrepTimes(delivery, pickup);
     const { error } = await supabase
       .from("stores")
-      .update({ estimated_prep_time: trimmed || null } as any)
+      .update({ estimated_prep_time: encoded } as any)
       .eq("id", store.id);
     if (error) {
       toast({ title: "Erro ao salvar", description: error.message, variant: "destructive" });
       return;
     }
     await refetch();
-    toast({ title: "Tempo de entrega atualizado" });
+    toast({ title: "Tempos atualizados" });
     setOpen(false);
   };
+
+  const displayTimes = parsePrepTimes(store.estimated_prep_time);
+  const chipLabel = displayTimes.delivery || displayTimes.pickup
+    ? [displayTimes.delivery && `🛵 ${displayTimes.delivery}`, displayTimes.pickup && `📦 ${displayTimes.pickup}`]
+        .filter(Boolean)
+        .join(" · ")
+    : "Tempo de entrega";
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -987,37 +1003,50 @@ function PrepTimeChip({ store, refetch }: { store: CurrentStore | null; refetch:
         <button
           type="button"
           className="flex items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-sm text-muted-foreground hover:border-primary hover:text-primary transition-colors"
-          title="Alterar tempo de entrega"
+          title="Alterar tempo de entrega e retirada"
         >
           <Clock className="h-4 w-4" />
-          <span className="hidden sm:inline">
-            {store.estimated_prep_time || "Tempo de entrega"}
-          </span>
+          <span className="hidden sm:inline">{chipLabel}</span>
         </button>
       </PopoverTrigger>
-      <PopoverContent className="w-64 p-3 space-y-2" align="end">
-        <label className="text-xs font-medium text-muted-foreground">
-          Tempo de entrega (exibido no cardápio)
-        </label>
-        <div className="flex items-center gap-2">
+      <PopoverContent className="w-72 p-3 space-y-3" align="end">
+        <div className="space-y-1.5">
+          <label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
+            🛵 Tempo de entrega
+          </label>
           <Input
             autoFocus
-            value={value}
+            value={delivery}
             maxLength={30}
             onChange={(e) => {
-              setValue(e.target.value);
-              setError(validate(e.target.value));
+              setDelivery(e.target.value);
+              setErrorDelivery(validate(e.target.value));
             }}
             placeholder="Ex.: 30-45 min"
+          />
+          {errorDelivery && <p className="text-xs text-destructive">{errorDelivery}</p>}
+        </div>
+        <div className="space-y-1.5">
+          <label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
+            📦 Tempo de retirada
+          </label>
+          <Input
+            value={pickup}
+            maxLength={30}
+            onChange={(e) => {
+              setPickup(e.target.value);
+              setErrorPickup(validate(e.target.value));
+            }}
+            placeholder="Ex.: 15 min"
             onKeyDown={(e) => {
               if (e.key === "Enter") save();
             }}
           />
-          <Button size="icon" onClick={save} disabled={!!error}>
-            <Check className="h-4 w-4" />
-          </Button>
+          {errorPickup && <p className="text-xs text-destructive">{errorPickup}</p>}
         </div>
-        {error && <p className="text-xs text-destructive">{error}</p>}
+        <Button className="w-full" onClick={save} disabled={!!(errorDelivery || errorPickup)}>
+          <Check className="h-4 w-4 mr-1" /> Salvar
+        </Button>
       </PopoverContent>
     </Popover>
   );
