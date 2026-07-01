@@ -3,7 +3,7 @@
  * a looping alert until manually stopped (e.g. when an order is accepted).
  */
 
-export type AlertSoundId = "off" | "chime" | "bell" | "siren";
+export type AlertSoundId = "off" | "chime" | "bell" | "siren" | "horn";
 
 const STORAGE_KEY = "order_alert_sound";
 const VOLUME_KEY = "order_alert_volume";
@@ -93,6 +93,26 @@ function playPattern(id: AlertSoundId) {
       tone(700, t + 0.4, 0.2, "square", 0.2);
       tone(500, t + 0.6, 0.2, "square", 0.2);
       setTimeout(() => ctx.close(), 1100);
+    } else if (id === "horn") {
+      // Buzina de carro: dois toques graves com harmônicos (sawtooth) + leve dissonância.
+      const honk = (start: number, dur: number) => {
+        const freqs = [220, 277]; // A3 + C#4 → timbre de buzina
+        for (const f of freqs) {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(f, start);
+          osc.connect(g); g.connect(master);
+          g.gain.setValueAtTime(0, start);
+          g.gain.linearRampToValueAtTime(0.35, start + 0.02);
+          g.gain.setValueAtTime(0.35, start + dur - 0.05);
+          g.gain.linearRampToValueAtTime(0, start + dur);
+          osc.start(start); osc.stop(start + dur + 0.02);
+        }
+      };
+      honk(t, 0.35);
+      honk(t + 0.45, 0.55);
+      setTimeout(() => ctx.close(), 1200);
     }
   } catch (e) {
     console.warn("Sound error:", e);
