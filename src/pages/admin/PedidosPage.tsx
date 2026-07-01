@@ -199,6 +199,15 @@ const ORIGIN_LABELS: Record<string, string> = {
     fetchOrders();
   }, [fetchOrders]);
 
+  // Stop alert loop as soon as no order is pending ("novo") anymore.
+  useEffect(() => {
+    const hasPending = orders.some((o) => o.status === "novo");
+    if (!hasPending) stopAlertLoop();
+  }, [orders]);
+
+  // Ensure loop stops when leaving the page.
+  useEffect(() => () => stopAlertLoop(), []);
+
   useEffect(() => {
     if (!store?.id) return;
 
