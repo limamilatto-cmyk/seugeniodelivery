@@ -300,6 +300,7 @@ const ORIGIN_LABELS: Record<string, string> = {
       orderNumber: order.order_number,
       customerName: order.customer_name,
       customerPhone: order.customer_phone || undefined,
+      customerAddress: order.customer_address || undefined,
        items: (order.items as any[]).map((i: any) => {
          let itemName = i.name;
          if (i.description) {
