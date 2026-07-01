@@ -67,6 +67,22 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
   const [qty, setQty] = useState(1);
   const [loading, setLoading] = useState(true);
 
+  // Grupos de complementos (persistidos localmente pelo admin)
+  const [addonGroupMap, setAddonGroupMap] = useState<Record<string, string>>({});
+  const [addonGroupOrder, setAddonGroupOrder] = useState<string[]>([]);
+
+  useEffect(() => {
+    try {
+      const map = JSON.parse(localStorage.getItem(`addon_groups_${product.id}`) || "{}");
+      const order = JSON.parse(localStorage.getItem(`addon_group_order_${product.id}`) || "[]");
+      setAddonGroupMap(map && typeof map === "object" ? map : {});
+      setAddonGroupOrder(Array.isArray(order) ? order : []);
+    } catch {
+      setAddonGroupMap({});
+      setAddonGroupOrder([]);
+    }
+  }, [product.id]);
+
   // Half-and-half pizza state
   const [maxFlavors, setMaxFlavors] = useState(1);
   const [flavorMode, setFlavorMode] = useState(1);
@@ -461,14 +477,27 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
               <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
             </div>
           ) : addons.length > 0 ? (
-            <div className="space-y-2">
-              <h3 className="text-sm font-semibold text-foreground">Adicionais</h3>
-              {addons.map((addon) => {
-                const isSelected = !!selectedAddons[addon.id];
-                const addonQty = selectedAddons[addon.id] || 0;
-                const showQtyControls = isSelected && addon.max_items !== 1;
-
-                return (
+            (() => {
+              const grouped = new Map<string, Addon[]>();
+              addons.forEach((a) => {
+                const g = addonGroupMap[a.id] || "Complementos";
+                if (!grouped.has(g)) grouped.set(g, []);
+                grouped.get(g)!.push(a);
+              });
+              const ordered = [
+                ...addonGroupOrder.filter((g) => grouped.has(g)),
+                ...Array.from(grouped.keys()).filter((g) => !addonGroupOrder.includes(g)),
+              ];
+              return (
+                <div className="space-y-4">
+                  {ordered.map((groupName) => (
+                    <div key={groupName} className="space-y-2">
+                      <h3 className="text-sm font-semibold text-foreground">{groupName}</h3>
+                      {grouped.get(groupName)!.map((addon) => {
+                        const isSelected = !!selectedAddons[addon.id];
+                        const addonQty = selectedAddons[addon.id] || 0;
+                        const showQtyControls = isSelected && addon.max_items !== 1;
+                        return (
                   <div
                     key={addon.id}
                     className={`flex items-center justify-between rounded-xl border p-3 transition-colors cursor-pointer ${
@@ -535,9 +564,13 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
                       </div>
                     )}
                   </div>
-                );
-              })}
-            </div>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </div>
+              );
+            })()
           ) : null}
 
           {/* Category addons (Bordas) */}
