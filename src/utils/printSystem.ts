@@ -9,8 +9,6 @@ function esc(value: unknown): string {
 
 export function buildReceiptHTML(order: ReceiptOrder, paperWidth: number = 80): string {
   const now = new Date().toLocaleString("pt-BR");
-  const widthMm = paperWidth === 58 ? 58 : 80;
-  const fontSize = widthMm === 58 ? 11 : 12;
   const address: any = (order as any).address;
   const addressLine =
     typeof address === "string"
@@ -24,72 +22,68 @@ export function buildReceiptHTML(order: ReceiptOrder, paperWidth: number = 80): 
   const orderType = (order as any).orderType || (order as any).origin;
   const tableNumber = (order as any).tableNumber;
 
+  const sep = "------------------------------------------";
+  const flex = (left: string, right: string, bold = false, big = false) =>
+    `<div style="display:flex;justify-content:space-between;gap:6px${
+      bold ? ";font-weight:bold" : ""
+    }${big ? ";font-size:14px" : ""}"><span>${left}</span><span>${right}</span></div>`;
+
   const itemsHtml = order.items
     .map((item: any) => {
       const lines = String(item.name || "").split("\n");
       const title = esc(lines[0]);
-      const extras = lines
-        .slice(1)
-        .map((l: string) => l.trim())
-        .filter(Boolean);
+      const extras = lines.slice(1).map((l: string) => l.trim()).filter(Boolean);
       const addons: any[] = item.addons || item.extras || [];
       const notes: string = item.notes || item.observation || "";
-      return `
-        <div class="flex bold">
-          <span>${item.qty}x ${title}</span>
-          <span>R$ ${(Number(item.price) * Number(item.qty)).toFixed(2)}</span>
-        </div>
-        ${extras.map((l) => `<div class="sub">• ${esc(l)}</div>`).join("")}
-        ${addons
+      const lineTotal = (Number(item.price) * Number(item.qty)).toFixed(2);
+      return (
+        flex(`${item.qty}x ${title}`, `R$ ${lineTotal}`, true) +
+        extras.map((l) => `<div style="padding-left:14px">• ${esc(l)}</div>`).join("") +
+        addons
           .map(
             (a: any) =>
-              `<div class="sub">+ ${esc(a.name || a)}${
+              `<div style="padding-left:14px">+ ${esc(a.name || a)}${
                 a.price ? ` (R$ ${Number(a.price).toFixed(2)})` : ""
               }</div>`
           )
-          .join("")}
-        ${notes ? `<div class="sub italic">Obs: ${esc(notes)}</div>` : ""}
-      `;
+          .join("") +
+        (notes ? `<div style="padding-left:14px;font-style:italic">Obs: ${esc(notes)}</div>` : "")
+      );
     })
     .join("");
 
+  const typeLabel = tableNumber
+    ? `MESA ${esc(tableNumber)}`
+    : orderType
+    ? esc(String(orderType).toUpperCase())
+    : "";
+
   return `
-    <html><head><meta charset="utf-8"/><style>
-      @page { margin: 0; size: ${widthMm}mm auto; }
-      body { font-family: 'Courier New', monospace; width: ${widthMm}mm; margin: 0; padding: 3mm; font-size: ${fontSize}px; line-height: 1.3; }
-      .center { text-align: center; }
-      .bold { font-weight: bold; }
-      .large { font-size: ${fontSize + 3}px; }
-      .dashed { border-top: 1px dashed #000; margin: 4px 0; }
-      .flex { display: flex; justify-content: space-between; gap: 6px; }
-      .sub { padding-left: 10px; font-size: ${fontSize - 1}px; }
-      .italic { font-style: italic; }
-    </style></head><body>
-      <div class="center bold large">${esc(order.storeName || "PEDIDO")}</div>
-      <div class="center">${now}</div>
-      <div class="dashed"></div>
-      <div class="center bold large">PEDIDO #${esc(order.orderNumber)}</div>
-      ${orderType ? `<div class="center">${esc(orderType)}</div>` : ""}
-      ${tableNumber ? `<div class="center bold">MESA ${esc(tableNumber)}</div>` : ""}
-      <div class="dashed"></div>
-      <div class="bold">Cliente: ${esc(order.customerName)}</div>
-      ${order.customerPhone ? `<div>Tel: ${esc(order.customerPhone)}</div>` : ""}
-      ${addressLine ? `<div>End: ${esc(addressLine)}</div>` : ""}
-      ${order.paymentMethod ? `<div>Pagamento: ${esc(order.paymentMethod)}</div>` : ""}
-      ${changeFor ? `<div>Troco para: R$ ${Number(changeFor).toFixed(2)}</div>` : ""}
-      <div class="dashed"></div>
-      <div class="bold">ITENS</div>
+    <div style="font-family:monospace;font-size:12px;line-height:1.35">
+      <div style="text-align:center;font-weight:bold;font-size:16px">${esc(order.storeName || "PEDIDO")}</div>
+      <div style="text-align:center;font-weight:bold;font-size:13px">*** PEDIDO #${esc(order.orderNumber)} ***</div>
+      <div style="text-align:center;font-size:11px">${now}</div>
+      <div>${sep}</div>
+      <div><b>Pedido:</b> #${esc(order.orderNumber)}${typeLabel ? ` (${typeLabel})` : ""}</div>
+      <div><b>Cliente:</b> ${esc(order.customerName)}</div>
+      ${order.customerPhone ? `<div><b>Telefone:</b> ${esc(order.customerPhone)}</div>` : ""}
+      ${addressLine ? `<div><b>Endereço:</b> ${esc(addressLine)}</div>` : ""}
+      ${tableNumber ? `<div><b>Mesa:</b> ${esc(tableNumber)}</div>` : ""}
+      ${order.paymentMethod ? `<div><b>Pagamento:</b> ${esc(order.paymentMethod)}</div>` : ""}
+      ${changeFor ? `<div><b>Troco para:</b> R$ ${Number(changeFor).toFixed(2)}</div>` : ""}
+      <div>${sep}</div>
+      <div><b>ITENS</b></div>
       ${itemsHtml}
-      <div class="dashed"></div>
-      <div class="flex"><span>Subtotal:</span><span>R$ ${Number(order.subtotal || 0).toFixed(2)}</span></div>
-      ${Number(order.deliveryFee) > 0 ? `<div class="flex"><span>Entrega:</span><span>R$ ${Number(order.deliveryFee).toFixed(2)}</span></div>` : ""}
-      ${Number(order.discount) > 0 ? `<div class="flex"><span>Desconto:</span><span>-R$ ${Number(order.discount).toFixed(2)}</span></div>` : ""}
-      <div class="flex bold large"><span>TOTAL:</span><span>R$ ${Number(order.total).toFixed(2)}</span></div>
-      ${order.notes ? `<div class="dashed"></div><div class="bold">OBSERVAÇÕES:</div><div>${esc(order.notes)}</div>` : ""}
-      <div class="dashed"></div>
-      <div class="center">Obrigado pela preferência!</div>
-      <div style="height:12mm"></div>
-    </body></html>
+      <div>${sep}</div>
+      ${flex("Subtotal:", `R$ ${Number(order.subtotal || 0).toFixed(2)}`)}
+      ${Number(order.deliveryFee) > 0 ? flex("Entrega:", `R$ ${Number(order.deliveryFee).toFixed(2)}`) : ""}
+      ${Number(order.discount) > 0 ? flex("Desconto:", `-R$ ${Number(order.discount).toFixed(2)}`) : ""}
+      ${flex("TOTAL:", `R$ ${Number(order.total).toFixed(2)}`, true, true)}
+      <div>${sep}</div>
+      ${order.notes ? `<div><b>OBSERVAÇÕES:</b> ${esc(order.notes)}</div>` : ""}
+      <div style="text-align:center;margin-top:6px">Obrigado pela preferência!</div>
+      <div style="text-align:center;font-size:10px">-------- fim do pedido --------</div>
+    </div>
   `;
 }
 
@@ -112,7 +106,11 @@ export function printReceiptHTML(
 
   const win = window.open("", "_blank", "width=400,height=600");
   if (win) {
-    win.document.write(html + `<script>window.onload=()=>{window.print();setTimeout(()=>window.close(),500);}</script>`);
+    const shell = `<html><head><meta charset="utf-8"><style>
+      @page { margin: 0; size: ${paperWidth}mm auto; }
+      body { font-family: monospace; font-size: 12px; margin: 4px; width: ${paperWidth - 4}mm; }
+    </style></head><body>${html}<script>window.onload=()=>{window.print();setTimeout(()=>window.close(),500);}</script></body></html>`;
+    win.document.write(shell);
     win.document.close();
   } else {
     alert("Por favor, habilite popups para imprimir.");
