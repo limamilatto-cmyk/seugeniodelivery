@@ -140,6 +140,20 @@ const ORIGIN_LABELS: Record<string, string> = {
     fetchOrders();
   }, [fetchOrders]);
 
+  useEffect(() => {
+    if (!store?.id) return;
+
+    const handleOrdersChanged = (event: Event) => {
+      const detail = (event as CustomEvent<{ storeId?: string }>).detail;
+      if (detail?.storeId === store.id) {
+        fetchOrders();
+      }
+    };
+
+    window.addEventListener("orders:changed", handleOrdersChanged);
+    return () => window.removeEventListener("orders:changed", handleOrdersChanged);
+  }, [store?.id, fetchOrders]);
+
   // Auto-print a new order
   const autoPrintOrder = useCallback(async (newOrder: StoreOrder) => {
     const p = printerRef.current;
