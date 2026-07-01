@@ -1,10 +1,11 @@
 import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
 
-type StoreCounterConfig = Record<string, unknown> & {
+type StoreCounterConfig = { [key: string]: Json | undefined } & {
   order_counter_reset_at?: string | null;
 };
 
-const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+const isPlainObject = (value: unknown): value is { [key: string]: Json | undefined } =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 const getLocalDayStart = () => {
