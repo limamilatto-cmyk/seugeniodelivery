@@ -30,7 +30,7 @@ export function LunchProductOptionsDialog({ product, allOptions, onClose }: Prop
         .select("option_id")
         .eq("product_id", product.id);
       
-      if (data) {
+      if (data && data.length > 0) {
         setSelectedIds(data.map(d => d.option_id));
       } else {
         // Se for a primeira vez, selecionamos todos por padrão

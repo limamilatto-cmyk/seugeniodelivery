@@ -83,8 +83,10 @@ export function StoreLunchModal({ storeId, product, onClose, onAddToCart }: Stor
         setLimits(newLimits);
       }
       
-      if (visibilityRes.data) {
+      if (visibilityRes.data && visibilityRes.data.length > 0) {
         setVisibleOptionIds(visibilityRes.data.map((d: any) => d.option_id));
+      } else {
+        setVisibleOptionIds(null);
       }
 
       setLoading(false);

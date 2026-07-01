@@ -307,9 +307,17 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
     if (error) {
       toast({ title: "Erro ao adicionar", description: error.message, variant: "destructive" });
     } else {
+      const insertedOption = normalizeLunchOption(data as LunchOption);
+
+      if (products.length > 0) {
+        await supabase.from("store_lunch_product_options").insert(
+          products.map(product => ({ product_id: product.id, option_id: insertedOption.id }))
+        );
+      }
+
       setNewName("");
       setNewCategory(targetCategory);
-      setOptions(prev => [...prev, normalizeLunchOption(data as LunchOption)]);
+      setOptions(prev => [...prev, insertedOption]);
       toast({ title: `Adicionado em ${formatCategoryTitle(targetCategory)}!` });
     }
   };
