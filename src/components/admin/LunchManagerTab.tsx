@@ -325,6 +325,44 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
       toast({ title: "Categoria já existe", variant: "destructive" });
       return;
     }
+    // Detecta categoria semelhante (singular/plural) e migra itens automaticamente
+    const norm = (s: string) => s.toLowerCase().replace(/s$/, "");
+    const similar = categories.find(c => c !== slug && norm(c) === norm(slug));
+    if (similar) {
+      const existingItems = options.filter(o => o.category === similar);
+      if (existingItems.length > 0) {
+        // Migra no banco
+        await supabase
+          .from("store_lunch_options")
+          .update({ category: slug })
+          .eq("store_id", storeId)
+          .eq("category", similar);
+        // Atualiza UI
+        setOptions(prev => prev.map(o => o.category === similar ? { ...o, category: slug } : o));
+      }
+      // Move a configuração de limite também
+      const existingSetting = settings.find(s => s.category === similar);
+      if (existingSetting) {
+        await supabase
+          .from("store_lunch_settings")
+          .upsert({ store_id: storeId, category: slug, max_items: existingSetting.max_items }, { onConflict: "store_id,category" });
+        await supabase
+          .from("store_lunch_settings")
+          .delete()
+          .eq("store_id", storeId)
+          .eq("category", similar);
+        setSettings(prev => prev
+          .filter(s => s.category !== similar)
+          .concat([{ category: slug, max_items: existingSetting.max_items }]));
+      }
+      // Esconde a antiga
+      if (defaultCategories.includes(similar)) {
+        setHiddenDefaults(prev => prev.includes(similar) ? prev : [...prev, similar]);
+      } else {
+        setCustomCategories(prev => prev.filter(c => c !== similar));
+      }
+      toast({ title: `Itens migrados de "${formatCategoryTitle(similar)}" para "${formatCategoryTitle(slug)}"` });
+    }
     setCustomCategories(prev => [...prev, slug]);
     setSettings(prev => [...prev, { category: slug, max_items: 1 }]);
     setNewCategory(slug);
