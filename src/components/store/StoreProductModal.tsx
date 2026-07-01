@@ -70,16 +70,20 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
   // Grupos de complementos (persistidos localmente pelo admin)
   const [addonGroupMap, setAddonGroupMap] = useState<Record<string, string>>({});
   const [addonGroupOrder, setAddonGroupOrder] = useState<string[]>([]);
+  const [addonGroupLimits, setAddonGroupLimits] = useState<Record<string, { min: number; max: number }>>({});
 
   useEffect(() => {
     try {
       const map = JSON.parse(localStorage.getItem(`addon_groups_${product.id}`) || "{}");
       const order = JSON.parse(localStorage.getItem(`addon_group_order_${product.id}`) || "[]");
+      const limits = JSON.parse(localStorage.getItem(`addon_group_limits_${product.id}`) || "{}");
       setAddonGroupMap(map && typeof map === "object" ? map : {});
       setAddonGroupOrder(Array.isArray(order) ? order : []);
+      setAddonGroupLimits(limits && typeof limits === "object" ? limits : {});
     } catch {
       setAddonGroupMap({});
       setAddonGroupOrder([]);
+      setAddonGroupLimits({});
     }
   }, [product.id]);
 
@@ -200,12 +204,30 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
   }, [product.id, isPizzaCategory, storeId]);
 
   const toggleAddon = (addon: Addon) => {
+    const groupName = addonGroupMap[addon.id] || "Complementos";
+    const limit = addonGroupLimits[groupName] || { min: 0, max: 0 };
     setSelectedAddons((prev) => {
-      const current = prev[addon.id] || 0;
-      if (current > 0) {
+      // Deselecionar
+      if (prev[addon.id]) {
         const next = { ...prev };
         delete next[addon.id];
         return next;
+      }
+      // IDs do mesmo grupo já selecionados
+      const sameGroupIds = addons
+        .filter((a) => (addonGroupMap[a.id] || "Complementos") === groupName)
+        .map((a) => a.id);
+      const selectedInGroup = sameGroupIds.filter((id) => prev[id]);
+      // Max = 1 → comportamento de rádio: substitui a seleção anterior
+      if (limit.max === 1) {
+        const next = { ...prev };
+        selectedInGroup.forEach((id) => delete next[id]);
+        next[addon.id] = 1;
+        return next;
+      }
+      // Bloqueia se atingiu o máximo do grupo
+      if (limit.max > 0 && selectedInGroup.length >= limit.max) {
+        return prev;
       }
       return { ...prev, [addon.id]: 1 };
     });
@@ -492,11 +514,22 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
                 <div className="space-y-4">
                   {ordered.map((groupName) => (
                     <div key={groupName} className="space-y-2">
-                      <h3 className="text-sm font-semibold text-foreground">{groupName}</h3>
+                      <div className="flex items-baseline justify-between">
+                        <h3 className="text-sm font-semibold text-foreground">{groupName}</h3>
+                        {(() => {
+                          const l = addonGroupLimits[groupName];
+                          if (!l || (l.min === 0 && l.max === 0)) return null;
+                          const label =
+                            l.max === 1
+                              ? "Escolha 1"
+                              : l.max > 0
+                              ? `Escolha até ${l.max}${l.min > 0 ? ` (mín ${l.min})` : ""}`
+                              : `Mínimo ${l.min}`;
+                          return <span className="text-[11px] text-muted-foreground">{label}</span>;
+                        })()}
+                      </div>
                       {grouped.get(groupName)!.map((addon) => {
                         const isSelected = !!selectedAddons[addon.id];
-                        const addonQty = selectedAddons[addon.id] || 0;
-                        const showQtyControls = isSelected && addon.max_items !== 1;
                         return (
                   <div
                     key={addon.id}
@@ -505,16 +538,11 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
                         ? "border-primary bg-primary/5"
                         : "border-border hover:border-primary/30"
                     }`}
-                    onClick={() => !showQtyControls && toggleAddon(addon)}
+                    onClick={() => toggleAddon(addon)}
                   >
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="text-sm font-medium text-foreground">{addon.name}</span>
-                        {addon.max_items > 0 && (
-                          <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">
-                            máx. {addon.max_items}
-                          </span>
-                        )}
                       </div>
                       {addon.is_charged && addon.price > 0 && (
                         <span className="text-xs text-muted-foreground">
@@ -526,29 +554,6 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
                       )}
                     </div>
 
-                    {showQtyControls ? (
-                      <div className="flex items-center gap-2">
-                        <button
-                          className="flex h-7 w-7 items-center justify-center rounded-full border text-muted-foreground hover:bg-muted"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            updateAddonQty(addon.id, -1, addon.max_items);
-                          }}
-                        >
-                          <Minus className="h-3 w-3" />
-                        </button>
-                        <span className="w-5 text-center text-sm font-semibold">{addonQty}</span>
-                        <button
-                          className="flex h-7 w-7 items-center justify-center rounded-full border text-muted-foreground hover:bg-muted"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            updateAddonQty(addon.id, 1, addon.max_items);
-                          }}
-                        >
-                          <Plus className="h-3 w-3" />
-                        </button>
-                      </div>
-                    ) : (
                       <div
                         className={`flex h-5 w-5 items-center justify-center rounded-md border-2 transition-colors ${
                           isSelected
@@ -562,7 +567,6 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
                           </svg>
                         )}
                       </div>
-                    )}
                   </div>
                         );
                       })}
