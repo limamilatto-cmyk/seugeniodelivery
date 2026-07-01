@@ -70,16 +70,20 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
   // Grupos de complementos (persistidos localmente pelo admin)
   const [addonGroupMap, setAddonGroupMap] = useState<Record<string, string>>({});
   const [addonGroupOrder, setAddonGroupOrder] = useState<string[]>([]);
+  const [addonGroupLimits, setAddonGroupLimits] = useState<Record<string, { min: number; max: number }>>({});
 
   useEffect(() => {
     try {
       const map = JSON.parse(localStorage.getItem(`addon_groups_${product.id}`) || "{}");
       const order = JSON.parse(localStorage.getItem(`addon_group_order_${product.id}`) || "[]");
+      const limits = JSON.parse(localStorage.getItem(`addon_group_limits_${product.id}`) || "{}");
       setAddonGroupMap(map && typeof map === "object" ? map : {});
       setAddonGroupOrder(Array.isArray(order) ? order : []);
+      setAddonGroupLimits(limits && typeof limits === "object" ? limits : {});
     } catch {
       setAddonGroupMap({});
       setAddonGroupOrder([]);
+      setAddonGroupLimits({});
     }
   }, [product.id]);
 
