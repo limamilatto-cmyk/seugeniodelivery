@@ -282,6 +282,34 @@ export default function StorePage() {
     };
     fetchStore();
   }, [slug]);
+
+  // Realtime: quando o admin reordena/edita categorias, atualiza o cardápio ao vivo
+  useEffect(() => {
+    if (!storeData?.id) return;
+    const refetchCats = async () => {
+      const { data: cats } = await supabase
+        .from("store_categories")
+        .select("id, name, allow_half, emoji")
+        .eq("store_id", storeData.id)
+        .eq("is_active", true)
+        .order("sort_order");
+      const pizzaNames = new Set<string>();
+      (cats || []).forEach((c: any) => { if (c.allow_half) pizzaNames.add(c.name); });
+      setPizzaCategoryNames(pizzaNames);
+      const list = (cats || []).map((c: any) => ({ name: c.name, emoji: c.emoji || "🍽️" }));
+      const lunchVisible = localStorage.getItem(`lunch_visible_${storeData.id}`) !== "false";
+      if (lunchVisible && lunchProducts.length > 0 && !list.some(c => c.name === "Almoço")) {
+        list.push({ name: "Almoço", emoji: "🍱" });
+      }
+      setCategories(list);
+    };
+    const channel = supabase
+      .channel(`store-cats-${storeData.id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "store_categories", filter: `store_id=eq.${storeData.id}` }, refetchCats)
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [storeData?.id, lunchProducts.length]);
+
   const allStoreProducts = [...products, ...lunchProducts];
   const filtered = useMemo(() => {
     let list = allStoreProducts;
