@@ -196,25 +196,25 @@ export function BackgroundPrintListener() {
 
     const pollOrders = async () => {
       if (!pollingInitialized) {
-        // On first poll (app just opened), fetch recent orders and
-        // enqueue any that were NOT yet printed (survives EXE restart).
-        const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+        // On startup: mark all existing orders as seen/printed so we
+        // NEVER reprint historical orders. Only orders arriving AFTER
+        // the app is open will trigger auto-print.
         const { data } = await supabase
           .from("store_orders")
-          .select("*")
+          .select("id, created_at")
           .eq("store_id", store.id)
-          .gte("created_at", since)
-          .order("created_at", { ascending: true });
+          .order("created_at", { ascending: false })
+          .limit(50);
 
-        const orders = (data || []) as StoreOrderPayload[];
+        const orders = (data || []) as { id: string; created_at: string }[];
         if (orders.length) {
-          lastSeenCreatedAtRef.current = orders[orders.length - 1].created_at;
-          for (const order of orders) {
-            markSeen(order.id);
-            if (!wasPrinted(order.id) && store.auto_print) {
-              await handleIncomingOrder(order, "poll");
-            }
+          lastSeenCreatedAtRef.current = orders[0].created_at;
+          for (const o of orders) {
+            markSeen(o.id);
+            markPrinted(o.id);
           }
+        } else {
+          lastSeenCreatedAtRef.current = new Date().toISOString();
         }
         pollingInitialized = true;
         return;
