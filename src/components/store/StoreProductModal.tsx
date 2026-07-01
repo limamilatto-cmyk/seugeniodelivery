@@ -67,6 +67,22 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
   const [qty, setQty] = useState(1);
   const [loading, setLoading] = useState(true);
 
+  // Grupos de complementos (persistidos localmente pelo admin)
+  const [addonGroupMap, setAddonGroupMap] = useState<Record<string, string>>({});
+  const [addonGroupOrder, setAddonGroupOrder] = useState<string[]>([]);
+
+  useEffect(() => {
+    try {
+      const map = JSON.parse(localStorage.getItem(`addon_groups_${product.id}`) || "{}");
+      const order = JSON.parse(localStorage.getItem(`addon_group_order_${product.id}`) || "[]");
+      setAddonGroupMap(map && typeof map === "object" ? map : {});
+      setAddonGroupOrder(Array.isArray(order) ? order : []);
+    } catch {
+      setAddonGroupMap({});
+      setAddonGroupOrder([]);
+    }
+  }, [product.id]);
+
   // Half-and-half pizza state
   const [maxFlavors, setMaxFlavors] = useState(1);
   const [flavorMode, setFlavorMode] = useState(1);
