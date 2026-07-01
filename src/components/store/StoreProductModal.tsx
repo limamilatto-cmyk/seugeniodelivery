@@ -204,12 +204,30 @@ export function StoreProductModal({ product, sameCategoryProducts, isPizzaCatego
   }, [product.id, isPizzaCategory, storeId]);
 
   const toggleAddon = (addon: Addon) => {
+    const groupName = addonGroupMap[addon.id] || "Complementos";
+    const limit = addonGroupLimits[groupName] || { min: 0, max: 0 };
     setSelectedAddons((prev) => {
-      const current = prev[addon.id] || 0;
-      if (current > 0) {
+      // Deselecionar
+      if (prev[addon.id]) {
         const next = { ...prev };
         delete next[addon.id];
         return next;
+      }
+      // IDs do mesmo grupo já selecionados
+      const sameGroupIds = addons
+        .filter((a) => (addonGroupMap[a.id] || "Complementos") === groupName)
+        .map((a) => a.id);
+      const selectedInGroup = sameGroupIds.filter((id) => prev[id]);
+      // Max = 1 → comportamento de rádio: substitui a seleção anterior
+      if (limit.max === 1) {
+        const next = { ...prev };
+        selectedInGroup.forEach((id) => delete next[id]);
+        next[addon.id] = 1;
+        return next;
+      }
+      // Bloqueia se atingiu o máximo do grupo
+      if (limit.max > 0 && selectedInGroup.length >= limit.max) {
+        return prev;
       }
       return { ...prev, [addon.id]: 1 };
     });
