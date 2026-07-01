@@ -274,7 +274,7 @@ export default function StorePage() {
          .filter((c: any) => productCatNames.has(c.name))
          .map((c: any) => ({ name: c.name, emoji: c.emoji || "🍽️" }));
  
-       if (mappedLunchProducts.length > 0 && !uniqueCatNames.includes("Almoço")) {
+       if (mappedLunchProducts.length > 0 && !productCatNames.has("Almoço")) {
          categoriesWithEmoji.push({ name: "Almoço", emoji: "🍱" });
        }
        setCategories(categoriesWithEmoji);
