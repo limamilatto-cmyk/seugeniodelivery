@@ -37,6 +37,29 @@ function playPattern(id: AlertSoundId) {
       gain.gain.linearRampToValueAtTime(0, start + dur);
       osc.start(start); osc.stop(start + dur);
     };
+    // Realistic bell strike: fundamental + harmonics with exponential decay.
+    const bellStrike = (fundamental: number, start: number, dur = 1.6) => {
+      const partials = [
+        { ratio: 0.5,  vol: 0.25 }, // hum
+        { ratio: 1.0,  vol: 0.4  }, // strike
+        { ratio: 2.0,  vol: 0.3  }, // tierce
+        { ratio: 2.4,  vol: 0.25 }, // quint
+        { ratio: 3.0,  vol: 0.2  }, // nominal
+        { ratio: 4.2,  vol: 0.12 }, // upper
+      ];
+      for (const p of partials) {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(fundamental * p.ratio, start);
+        osc.connect(g); g.connect(ctx.destination);
+        g.gain.setValueAtTime(0, start);
+        g.gain.linearRampToValueAtTime(p.vol, start + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+        osc.start(start);
+        osc.stop(start + dur + 0.05);
+      }
+    };
     const t = ctx.currentTime;
     if (id === "chime") {
       tone(523.25, t, 0.15);
@@ -44,9 +67,9 @@ function playPattern(id: AlertSoundId) {
       tone(783.99, t + 0.30, 0.3);
       setTimeout(() => ctx.close(), 900);
     } else if (id === "bell") {
-      tone(880, t, 0.25, "triangle", 0.35);
-      tone(1174.66, t + 0.12, 0.35, "triangle", 0.35);
-      setTimeout(() => ctx.close(), 900);
+      bellStrike(660, t, 1.8);           // Ding
+      bellStrike(494, t + 0.55, 1.8);    // Dong
+      setTimeout(() => ctx.close(), 2400);
     } else if (id === "siren") {
       tone(700, t, 0.2, "square", 0.2);
       tone(500, t + 0.2, 0.2, "square", 0.2);
