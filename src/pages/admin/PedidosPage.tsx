@@ -937,18 +937,40 @@ const ORIGIN_LABELS: Record<string, string> = {
 function PrepTimeChip({ store, refetch }: { store: CurrentStore | null; refetch: () => Promise<void> }) {
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState(store?.estimated_prep_time || "");
+  const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
     setValue(store?.estimated_prep_time || "");
+    setError(null);
   }, [store?.estimated_prep_time]);
 
   if (!store) return null;
 
+  // Aceita: vazio, "30 min", "30-45 min", "45min", "1h", "1-2h", números 1-999
+  const validate = (raw: string): string | null => {
+    const v = raw.trim();
+    if (!v) return null; // vazio limpa o campo
+    if (v.length > 30) return "Máximo de 30 caracteres";
+    if (!/^[0-9hHmMinIN\s\-–]+$/.test(v)) return "Use apenas números, 'min', 'h' e '-'";
+    const nums = v.match(/\d+/g)?.map(Number) ?? [];
+    if (nums.length === 0) return "Informe ao menos um número";
+    if (nums.some((n) => n < 0 || n > 999)) return "Valores devem estar entre 0 e 999";
+    if (nums.length === 2 && nums[0] > nums[1]) return "Intervalo inválido (mín > máx)";
+    return null;
+  };
+
   const save = async () => {
+    const trimmed = value.trim();
+    const err = validate(trimmed);
+    if (err) {
+      setError(err);
+      toast({ title: "Valor inválido", description: err, variant: "destructive" });
+      return;
+    }
     const { error } = await supabase
       .from("stores")
-      .update({ estimated_prep_time: value.trim() || null } as any)
+      .update({ estimated_prep_time: trimmed || null } as any)
       .eq("id", store.id);
     if (error) {
       toast({ title: "Erro ao salvar", description: error.message, variant: "destructive" });
@@ -981,16 +1003,21 @@ function PrepTimeChip({ store, refetch }: { store: CurrentStore | null; refetch:
           <Input
             autoFocus
             value={value}
-            onChange={(e) => setValue(e.target.value)}
+            maxLength={30}
+            onChange={(e) => {
+              setValue(e.target.value);
+              setError(validate(e.target.value));
+            }}
             placeholder="Ex.: 30-45 min"
             onKeyDown={(e) => {
               if (e.key === "Enter") save();
             }}
           />
-          <Button size="icon" onClick={save}>
+          <Button size="icon" onClick={save} disabled={!!error}>
             <Check className="h-4 w-4" />
           </Button>
         </div>
+        {error && <p className="text-xs text-destructive">{error}</p>}
       </PopoverContent>
     </Popover>
   );
