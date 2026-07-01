@@ -320,6 +320,17 @@ export default function PDVPage() {
     };
 
     fetchAll();
+
+    const channel = supabase
+      .channel(`pdv-sync-${store.id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'store_products', filter: `store_id=eq.${store.id}` }, () => fetchAll())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'store_categories', filter: `store_id=eq.${store.id}` }, () => fetchAll())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'store_lunch_products', filter: `store_id=eq.${store.id}` }, () => fetchAll())
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [store]);
 
   const priceMap = useMemo(() => {
