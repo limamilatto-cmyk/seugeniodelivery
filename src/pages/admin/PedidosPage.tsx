@@ -804,6 +804,27 @@ const ORIGIN_LABELS: Record<string, string> = {
       {viewMode === "history" && (
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-sm font-medium text-muted-foreground">Período:</span>
+          {[
+            { label: "Hoje", days: 0 },
+            { label: "7 dias", days: 6 },
+            { label: "30 dias", days: 29 },
+            { label: "90 dias", days: 89 },
+          ].map((preset) => (
+            <Button
+              key={preset.label}
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                const to = new Date();
+                const from = new Date();
+                from.setDate(from.getDate() - preset.days);
+                setDateFrom(from);
+                setDateTo(to);
+              }}
+            >
+              {preset.label}
+            </Button>
+          ))}
           <Popover>
             <PopoverTrigger asChild>
               <Button variant="outline" size="sm" className={cn("gap-1.5", !dateFrom && "text-muted-foreground")}>
