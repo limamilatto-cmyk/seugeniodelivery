@@ -344,6 +344,31 @@ export default function PDVPage() {
     return ["Todos", ...categoriesList.map(c => c.name)];
   }, [categoriesList]);
 
+  const hasLunch = useMemo(() => products.some((p: any) => p.is_lunch), [products]);
+
+  // Categorias virtuais para o PDV (espelha a aba Categorias do admin):
+  // - "Almoço" (se houver produtos de almoço ativos)
+  // - "Pizza" (agrupa todas as subcategorias com allow_half)
+  // - demais categorias normais, respeitando sort_order
+  const displayCategories = useMemo(() => {
+    const pizzaCats = categoriesList.filter((c) => c.allow_half);
+    const nonPizza = categoriesList.filter((c) => !c.allow_half);
+
+    const items: Array<{ id: string; name: string; emoji?: string | null; kind: "normal" | "pizza" | "lunch" }> = [];
+
+    if (hasLunch) {
+      items.push({ id: "__almoco__", name: "Almoço", emoji: "🍱", kind: "lunch" });
+    }
+
+    nonPizza.forEach((c) => items.push({ id: c.id, name: c.name, emoji: c.emoji, kind: "normal" }));
+
+    if (pizzaCats.length > 0) {
+      items.push({ id: "__pizza__", name: "Pizza", emoji: "🍕", kind: "pizza" });
+    }
+
+    return items;
+  }, [categoriesList, hasLunch]);
+
   const getCategoryEmoji = (name: string, fallback?: string | null) => {
     const n = name.toLowerCase();
     if (/pizza/.test(n)) return "🍕";
@@ -375,7 +400,10 @@ export default function PDVPage() {
         .filter((p) => {
           const price = getPizzaPrice(p.id, selectedPizzaSize);
           if (price <= 0) return false;
-          const matchCategory = !selectedCategory || p.category_name === selectedCategory;
+          const matchCategory =
+            !selectedCategory ||
+            selectedCategory === "Pizza" ||
+            p.category_name === selectedCategory;
           if (!matchCategory) return false;
           if (search) return p.name.toLowerCase().includes(search.toLowerCase());
           return true;
@@ -758,10 +786,14 @@ export default function PDVPage() {
                   <div className="flex items-center justify-center py-12"><div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" /></div>
                 ) : !selectedCategory && !search ? (
                   <div className={`grid gap-3 ${isFullscreen ? "grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6" : "grid-cols-2 sm:grid-cols-3 xl:grid-cols-4"}`}>
-                    {categoriesList.map((cat) => (
+                    {displayCategories.map((cat) => (
                       <button
                         key={cat.id}
-                        onClick={() => { setSelectedCategory(cat.name); setHalfHalf(null); setShowPizzas(cat.allow_half); }}
+                        onClick={() => {
+                          setSelectedCategory(cat.name);
+                          setHalfHalf(null);
+                          setShowPizzas(cat.kind === "pizza");
+                        }}
                         className="group aspect-square rounded-2xl border border-border bg-gradient-to-br from-card to-muted hover:border-primary/50 hover:shadow-md transition-all flex flex-col items-center justify-center gap-2 p-3"
                       >
                         <span className="text-5xl drop-shadow-sm group-hover:scale-110 transition-transform">
@@ -772,7 +804,7 @@ export default function PDVPage() {
                         </span>
                       </button>
                     ))}
-                    {categoriesList.length === 0 && (
+                    {displayCategories.length === 0 && (
                       <div className="col-span-full flex flex-col items-center justify-center py-12 text-center">
                         <PackageOpen className="h-12 w-12 text-muted-foreground/30" />
                         <p className="mt-4 text-lg font-medium text-muted-foreground">Nenhuma categoria cadastrada</p>
