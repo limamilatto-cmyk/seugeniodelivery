@@ -709,7 +709,7 @@ const ORIGIN_LABELS: Record<string, string> = {
               <ShoppingBag className="h-4 w-4" />
               Pedidos Ativos
               <span className="rounded-full bg-primary/10 px-1.5 text-xs font-bold text-primary">
-                {orders.filter((o) => o.status !== "entregue" && o.status !== "cancelado").length}
+                {orders.filter((o) => o.status !== "entregue" && o.status !== "cancelado" && new Date(o.created_at).getTime() >= todayStart).length}
               </span>
             </TabsTrigger>
             <TabsTrigger 
