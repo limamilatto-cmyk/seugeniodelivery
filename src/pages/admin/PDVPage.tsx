@@ -804,6 +804,7 @@ export default function PDVPage() {
                           setSelectedCategory(cat.name);
                           setHalfHalf(null);
                           setShowPizzas(cat.kind === "pizza");
+                          setPizzaSubcat(null);
                         }}
                         className="group aspect-square rounded-2xl border border-border bg-gradient-to-br from-card to-muted hover:border-primary/50 hover:shadow-md transition-all flex flex-col items-center justify-center gap-2 p-3"
                       >
