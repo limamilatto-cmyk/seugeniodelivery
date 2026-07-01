@@ -274,7 +274,8 @@ export default function StorePage() {
          .filter((c: any) => productCatNames.has(c.name))
          .map((c: any) => ({ name: c.name, emoji: c.emoji || "🍽️" }));
  
-       if (mappedLunchProducts.length > 0 && !productCatNames.has("Almoço")) {
+       const lunchVisible = localStorage.getItem(`lunch_visible_${store.id}`) !== "false";
+       if (lunchVisible && mappedLunchProducts.length > 0 && !productCatNames.has("Almoço")) {
          categoriesWithEmoji.push({ name: "Almoço", emoji: "🍱" });
        }
        setCategories(categoriesWithEmoji);
