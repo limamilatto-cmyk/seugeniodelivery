@@ -53,6 +53,8 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
   const [editingProductPrice, setEditingProductPrice] = useState("");
   const [customCategories, setCustomCategories] = useState<string[]>([]);
   const [hiddenDefaults, setHiddenDefaults] = useState<string[]>([]);
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [showNewCategoryInput, setShowNewCategoryInput] = useState(false);
 
   const lsKey = `lunch_cats_${storeId}`;
   useEffect(() => {
@@ -310,10 +312,13 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
   const formatCategoryTitle = (cat: string) =>
     cat.charAt(0).toUpperCase() + cat.slice(1);
 
-  const handleAddCategory = async () => {
-    const name = window.prompt("Nome da nova categoria (ex: Bebida, Sobremesa):");
-    if (!name) return;
-    const slug = name.trim().toLowerCase().replace(/\s+/g, "_");
+  const handleAddCategory = async (rawName?: string) => {
+    const name = (rawName ?? newCategoryName).trim();
+    if (!name) {
+      setShowNewCategoryInput(true);
+      return;
+    }
+    const slug = name.toLowerCase().replace(/\s+/g, "_");
     if (!slug) return;
     if (categories.includes(slug)) {
       toast({ title: "Categoria já existe", variant: "destructive" });
@@ -322,6 +327,8 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
     setCustomCategories(prev => [...prev, slug]);
     setSettings(prev => [...prev, { category: slug, max_items: 1 }]);
     setNewCategory(slug);
+    setNewCategoryName("");
+    setShowNewCategoryInput(false);
     toast({ title: "Categoria criada!", description: "Agora adicione itens nela para salvar no cardápio." });
   };
 
@@ -650,7 +657,7 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
                   <option key={c} value={c}>{formatCategoryTitle(c)}</option>
                 ))}
               </select>
-              <Button type="button" variant="outline" onClick={handleAddCategory} className="h-10 border-emerald-300 text-emerald-700 hover:bg-emerald-50" title="Nova categoria">
+              <Button type="button" variant="outline" onClick={() => setShowNewCategoryInput(v => !v)} className="h-10 border-emerald-300 text-emerald-700 hover:bg-emerald-50" title="Nova categoria">
                 <Plus className="h-4 w-4" />
               </Button>
               <Input 
@@ -661,6 +668,27 @@ export function LunchManagerTab({ storeId }: LunchManagerTabProps) {
                 onKeyDown={(e) => e.key === "Enter" && handleAddOption()}
               />
             </div>
+            {showNewCategoryInput && (
+              <div className="flex gap-2 mt-2">
+                <Input
+                  autoFocus
+                  value={newCategoryName}
+                  onChange={(e) => setNewCategoryName(e.target.value)}
+                  placeholder="Nome da nova categoria (ex: Bebida, Sobremesa)"
+                  className="flex-1 h-10 border-emerald-200"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") handleAddCategory();
+                    if (e.key === "Escape") { setShowNewCategoryInput(false); setNewCategoryName(""); }
+                  }}
+                />
+                <Button type="button" onClick={() => handleAddCategory()} className="h-10 bg-emerald-600 hover:bg-emerald-700">
+                  Criar
+                </Button>
+                <Button type="button" variant="outline" onClick={() => { setShowNewCategoryInput(false); setNewCategoryName(""); }} className="h-10">
+                  Cancelar
+                </Button>
+              </div>
+            )}
           </div>
           <Button onClick={handleAddOption} disabled={!newName.trim()} className="bg-emerald-600 hover:bg-emerald-700 h-10">
             <Plus className="h-4 w-4 mr-1" /> Adicionar
