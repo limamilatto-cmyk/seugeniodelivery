@@ -19,6 +19,53 @@ const PIZZA_CAT_IMAGES: Record<string, string> = {
   "Pizza Salgada": pizzaSalgadaImg,
   "Pizza Doce": pizzaDoceImg,
 };
+
+const PIZZA_GROUP_NAME = "Pizza";
+
+interface CategoryInfo {
+  name: string;
+  emoji: string | null;
+}
+
+const normalizeCategoryName = (name: string) =>
+  name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase();
+
+const isAcaiCategory = (name: string) => normalizeCategoryName(name) === "acai";
+const isPizzaGroupCategory = (name: string) => normalizeCategoryName(name) === "pizza";
+
+const buildCustomerCategories = (rawCategories: CategoryInfo[], pizzaCategoryNames: Set<string>): CategoryInfo[] => {
+  if (pizzaCategoryNames.size === 0) return rawCategories;
+
+  const withoutPizzaFlavorCategories = rawCategories.filter(
+    (category) => !pizzaCategoryNames.has(category.name) || isPizzaGroupCategory(category.name)
+  );
+
+  if (withoutPizzaFlavorCategories.some((category) => isPizzaGroupCategory(category.name))) {
+    return withoutPizzaFlavorCategories;
+  }
+
+  const groupedCategories = [...withoutPizzaFlavorCategories];
+  const pizzaGroup: CategoryInfo = { name: PIZZA_GROUP_NAME, emoji: "🍕" };
+  const acaiIndex = groupedCategories.findIndex((category) => isAcaiCategory(category.name));
+
+  if (acaiIndex >= 0) {
+    groupedCategories.splice(acaiIndex + 1, 0, pizzaGroup);
+    return groupedCategories;
+  }
+
+  const firstPizzaIndex = rawCategories.findIndex((category) => pizzaCategoryNames.has(category.name));
+  const insertIndex = firstPizzaIndex >= 0
+    ? rawCategories.slice(0, firstPizzaIndex).filter((category) => !pizzaCategoryNames.has(category.name)).length
+    : groupedCategories.length;
+
+  groupedCategories.splice(insertIndex, 0, pizzaGroup);
+  return groupedCategories;
+};
+
 interface StoreData {
   id: string;
   name: string;
@@ -100,7 +147,7 @@ export default function StorePage() {
   const [storeData, setStoreData] = useState<StoreData | null>(null);
   const [products, setProducts] = useState<ProductData[]>([]);
   const [lunchProducts, setLunchProducts] = useState<ProductData[]>([]);
-   const [categories, setCategories] = useState<{ name: string; emoji: string | null }[]>([]);
+   const [categories, setCategories] = useState<CategoryInfo[]>([]);
   const [pizzaCategoryNames, setPizzaCategoryNames] = useState<Set<string>>(new Set());
   const [selectedCategory, setSelectedCategory] = useState("Todos");
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -256,8 +303,10 @@ export default function StorePage() {
  
        // Show ALL active categories created in admin, even if they have no
        // products yet. Order follows the admin-defined sort_order.
-       const categoriesWithEmoji = (cats || [])
-         .map((c: any) => ({ name: c.name, emoji: c.emoji || "🍽️" }));
+       const categoriesWithEmoji = buildCustomerCategories(
+          (cats || []).map((c: any) => ({ name: c.name, emoji: c.emoji || "🍽️" })),
+          pizzaNames
+        );
        const productCatNames = new Set(
          categoriesWithEmoji.map(c => c.name)
        );
@@ -287,7 +336,10 @@ export default function StorePage() {
       const pizzaNames = new Set<string>();
       (cats || []).forEach((c: any) => { if (c.allow_half) pizzaNames.add(c.name); });
       setPizzaCategoryNames(pizzaNames);
-      const list = (cats || []).map((c: any) => ({ name: c.name, emoji: c.emoji || "🍽️" }));
+      const list = buildCustomerCategories(
+        (cats || []).map((c: any) => ({ name: c.name, emoji: c.emoji || "🍽️" })),
+        pizzaNames
+      );
       const lunchVisible = localStorage.getItem(`lunch_visible_${storeData.id}`) !== "false";
       if (lunchVisible && lunchProducts.length > 0 && !list.some(c => c.name === "Almoço")) {
         const raw = localStorage.getItem(`lunch_sort_order_${storeData.id}`);
@@ -314,6 +366,9 @@ export default function StorePage() {
       return list.filter(p => !p.allow_half);
     }
     return list.filter(p => {
+      if (selectedCategory === PIZZA_GROUP_NAME) {
+        return p.allow_half;
+      }
       if (selectedCategory === "Almoço") {
         return p.category_name === "Almoço" || p.is_lunch_product;
       }
@@ -404,6 +459,43 @@ export default function StorePage() {
   const cartTotal = cart.reduce((sum, i) => sum + (i.price + i.addonsTotal) * i.qty, 0);
   const cartCount = cart.reduce((sum, i) => sum + i.qty, 0);
   const bgImageUrl = (storeData as any)?.menu_bg_image;
+  const pizzaCategoryCards = (
+    <div className="grid gap-3 sm:grid-cols-2">
+      {Array.from(pizzaCategoryNames).map((catName) => {
+        const catProducts = products.filter((product) => product.category_name === catName);
+        const minPrice = catProducts.reduce((min, product) => {
+          const price = product.minSizePrice || product.price;
+          return price > 0 && (min === 0 || price < min) ? price : min;
+        }, 0);
+
+        return (
+          <button
+            key={catName}
+            onClick={() => setSelectedCategory(catName)}
+            className="relative flex items-center gap-4 overflow-hidden rounded-xl border bg-card text-left transition-all hover:border-primary/30 hover:shadow-md"
+          >
+            <div className="relative h-24 w-24 shrink-0">
+              <img
+                src={PIZZA_CAT_IMAGES[catName] || pizzaSalgadaImg}
+                alt={catName}
+                className="h-full w-full object-cover"
+                loading="lazy"
+              />
+            </div>
+            <div className="min-w-0 flex-1 py-3 pr-4">
+              <h3 className="text-base font-bold text-foreground">{catName}</h3>
+              <p className="text-xs text-muted-foreground">{catProducts.length} sabores</p>
+              {minPrice > 0 && (
+                <p className="mt-0.5 text-sm font-semibold text-primary">
+                  A partir de R$ {minPrice.toFixed(2)}
+                </p>
+              )}
+            </div>
+          </button>
+        );
+      })}
+    </div>
+  );
 
   return <div className="min-h-screen pb-24 relative" style={bgImageUrl ? { backgroundImage: `url(${bgImageUrl})`, backgroundSize: "cover", backgroundPosition: "center", backgroundAttachment: "fixed" } : undefined}>
       {bgImageUrl && <div className="fixed inset-0 bg-white/85 backdrop-blur-sm -z-10" />}
@@ -437,46 +529,12 @@ export default function StorePage() {
 
         {/* Products */}
         <div className="mx-auto max-w-5xl px-4 pt-4">
-        {/* Pizza category cards in "Todos" view */}
-        {selectedCategory === "Todos" && pizzaCategoryNames.size > 0 && (
-          <div className="grid gap-3 sm:grid-cols-2 mb-4">
-            {Array.from(pizzaCategoryNames).map((catName) => (
-              <button
-                key={catName}
-                onClick={() => setSelectedCategory(catName)}
-                className="relative flex items-center gap-4 rounded-xl border bg-white overflow-hidden text-left transition-all hover:shadow-md hover:border-primary/30"
-              >
-                <div className="relative h-24 w-24 shrink-0">
-                  <img
-                    src={PIZZA_CAT_IMAGES[catName] || pizzaSalgadaImg}
-                    alt={catName}
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-                <div className="flex-1 min-w-0 py-3 pr-4">
-                  <h3 className="text-base font-bold text-foreground">{catName}</h3>
-                  <p className="text-xs text-muted-foreground">
-                    {products.filter(p => p.category_name === catName).length} sabores
-                  </p>
-                  {(() => {
-                    const catProducts = products.filter(p => p.category_name === catName);
-                    const minPrice = catProducts.reduce((min, p) => {
-                      const price = p.minSizePrice || p.price;
-                      return price > 0 && (min === 0 || price < min) ? price : min;
-                    }, 0);
-                    return minPrice > 0 ? (
-                      <p className="text-sm font-semibold text-primary mt-0.5">
-                        A partir de R$ {minPrice.toFixed(2)}
-                      </p>
-                    ) : null;
-                  })()}
-                </div>
-              </button>
-            ))}
+        {selectedCategory === PIZZA_GROUP_NAME && pizzaCategoryNames.size > 0 ? (
+          <div className="space-y-4">
+            <h2 className="px-1 text-lg font-bold text-foreground">Pizza</h2>
+            {pizzaCategoryCards}
           </div>
-        )}
-
-        {filtered.length === 0 && selectedCategory === "Todos" && pizzaCategoryNames.size > 0 ? null :
+        ) : filtered.length === 0 && selectedCategory === "Todos" && pizzaCategoryNames.size > 0 ? null :
          filtered.length === 0 ? <div className="py-16 text-center">
             <p className="text-sm text-muted-foreground">Nenhum produto encontrado.</p>
           </div> : isPizzaCategory && storeData?.id ? (
@@ -506,6 +564,14 @@ export default function StorePage() {
             <div className="space-y-8">
               {categories.map(cat => {
                 const catProds = filtered.filter(p => p.category_name === cat.name);
+                if (cat.name === PIZZA_GROUP_NAME && pizzaCategoryNames.size > 0) {
+                  return (
+                    <div key={cat.name} className="space-y-4">
+                      <h2 className="px-1 text-lg font-bold text-foreground">{cat.name}</h2>
+                      {pizzaCategoryCards}
+                    </div>
+                  );
+                }
                 // Pizza categories já são exibidas nos cards do topo — pular aqui.
                 if (pizzaCategoryNames.has(cat.name)) return null;
                 return (
