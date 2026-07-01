@@ -97,6 +97,30 @@ const ORIGIN_LABELS: Record<string, string> = {
   const [dateFrom, setDateFrom] = useState<Date | undefined>(undefined);
   const [dateTo, setDateTo] = useState<Date | undefined>(undefined);
   const [currentPage, setCurrentPage] = useState(1);
+  const [todayStart, setTodayStart] = useState(() => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+  });
+
+  // Auto-reset "active" view at midnight — pedidos do dia anterior
+  // desaparecem da aba Pedidos, mas continuam em "Todos pedidos".
+  useEffect(() => {
+    const scheduleMidnight = () => {
+      const now = new Date();
+      const next = new Date(now);
+      next.setHours(24, 0, 5, 0); // 00:00:05 do próximo dia
+      const delay = next.getTime() - now.getTime();
+      return window.setTimeout(() => {
+        const d = new Date();
+        d.setHours(0, 0, 0, 0);
+        setTodayStart(d.getTime());
+        scheduleMidnight();
+      }, delay);
+    };
+    const id = scheduleMidnight();
+    return () => window.clearTimeout(id);
+  }, []);
   
   const ITEMS_PER_PAGE = 20;
    const printerRef = useRef(printer);
