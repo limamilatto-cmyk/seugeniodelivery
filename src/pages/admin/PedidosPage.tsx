@@ -36,6 +36,7 @@ import { OrderEditDialog } from "@/components/admin/orders/OrderEditDialog";
 import { OrderAddItemsDialog } from "@/components/admin/orders/OrderAddItemsDialog";
 import { AllOrdersDialog } from "@/components/admin/orders/AllOrdersDialog";
 import { parsePrepTimes, encodePrepTimes } from "@/utils/prepTimes";
+import { buildOrderCounterConfig } from "@/utils/orderCounter";
 
 interface StoreMotoboy {
   id: string;
@@ -700,14 +701,27 @@ const ORIGIN_LABELS: Record<string, string> = {
                   className="bg-red-600 hover:bg-red-700 text-white"
                   onClick={async () => {
                     if (!store?.id) return;
+                    const resetAt = new Date().toISOString();
+                    const { data: currentStore, error: fetchError } = await supabase
+                      .from("stores")
+                      .select("fcm_config")
+                      .eq("id", store.id)
+                      .maybeSingle();
+
+                    if (fetchError) {
+                      toast({ title: "Erro ao zerar", description: fetchError.message, variant: "destructive" });
+                      return;
+                    }
+
                     const { error } = await supabase
                       .from("stores")
-                      .update({ order_counter_reset_at: new Date().toISOString() } as any)
+                      .update({ fcm_config: buildOrderCounterConfig(currentStore?.fcm_config, resetAt) })
                       .eq("id", store.id);
                     if (error) {
                       toast({ title: "Erro ao zerar", description: error.message, variant: "destructive" });
                     } else {
                       toast({ title: "Numeração zerada", description: "O próximo pedido será #1." });
+                      await refetch();
                     }
                   }}
                 >
