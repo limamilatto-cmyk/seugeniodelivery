@@ -277,6 +277,7 @@ const ORIGIN_LABELS: Record<string, string> = {
         (payload) => {
           const newOrder = payload.new as StoreOrder;
           playOrderNotificationSound();
+          startAlertLoop();
           toast({ title: "🔔 Novo pedido!", description: `Pedido #${newOrder.order_number} de ${newOrder.customer_name}` });
           fetchOrders();
           // Logic for automatic approval and printing
