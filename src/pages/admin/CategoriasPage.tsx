@@ -512,6 +512,8 @@ export default function CategoriasPage() {
                     onEditChild={openEdit}
                     onDeleteChild={handleDelete}
                     onToggleChild={toggleActive}
+                    groupActive={pizzaChildren.some((c) => c.is_active)}
+                    onToggleGroup={togglePizzaGroup}
                   />
                 ) : (
                   <SortableCategoryItem
