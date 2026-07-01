@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentStore } from "@/hooks/useCurrentStore";
 import { useThermalPrinter, type OrderToPrint } from "@/hooks/useThermalPrinter";
-import { playOrderNotificationSound } from "@/utils/notificationSound";
+import { playOrderNotificationSound, startAlertLoop, stopAlertLoop } from "@/utils/notificationSound";
 import { toast } from "sonner";
 import { enqueuePrintJob, startQueueWorker, processQueue } from "@/utils/printQueue";
 
@@ -151,6 +151,8 @@ export function BackgroundPrintListener() {
       if (!wasSeen(incomingOrder.id)) {
         markSeen(incomingOrder.id);
         playOrderNotificationSound();
+        // Global looping alert until an order is accepted (status leaves "novo").
+        if (incomingOrder.status === "novo") startAlertLoop();
         window.dispatchEvent(new CustomEvent("orders:changed", { detail: { storeId: store.id, source } }));
       }
 
@@ -192,7 +194,29 @@ export function BackgroundPrintListener() {
           await handleIncomingOrder(payload.new as StoreOrderPayload, "realtime");
         }
       )
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "store_orders", filter: `store_id=eq.${store.id}` },
+        async () => {
+          await checkPendingAndSyncLoop();
+        }
+      )
       .subscribe();
+
+    // Whenever an order changes (accepted/finalized/canceled), stop the alert
+    // loop if there are no more pending "novo" orders for this store.
+    const checkPendingAndSyncLoop = async () => {
+      const { count } = await supabase
+        .from("store_orders")
+        .select("id", { count: "exact", head: true })
+        .eq("store_id", store.id)
+        .eq("status", "novo");
+      if ((count ?? 0) === 0) stopAlertLoop();
+      else startAlertLoop();
+    };
+
+    // On mount: if there is already a pending order, start the loop.
+    checkPendingAndSyncLoop().catch(() => {});
 
     const pollOrders = async () => {
       if (!pollingInitialized) {
@@ -255,6 +279,7 @@ export function BackgroundPrintListener() {
     return () => {
       window.clearInterval(pollInterval);
       supabase.removeChannel(channel);
+      stopAlertLoop();
     };
   }, [store?.id, store?.auto_print, (store as any)?.printer_trigger, (store as any)?.auto_approve_orders]);
 
