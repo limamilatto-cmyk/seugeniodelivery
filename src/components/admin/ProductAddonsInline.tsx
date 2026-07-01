@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { createAlwaysLoadedGuard, getAddonGroupStorageKeys, loadPersistedAddonGroups, safePersist } from "@/utils/persistedGroups";
+import { createAlwaysLoadedGuard, getAddonGroupStorageKeys, loadPersistedAddonGroups, loadJSON, safePersist } from "@/utils/persistedGroups";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
@@ -47,6 +47,10 @@ export function ProductAddonsInline({ productId, storeId, productName }: Props) 
   const initialGroups = () => loadPersistedAddonGroups(localStorage, productId);
   const [groupMap, setGroupMap] = useState<Record<string, string>>(() => initialGroups().groupMap);
   const [groupOrder, setGroupOrder] = useState<string[]>(() => initialGroups().groupOrder);
+  const limitsKey = `addon_group_limits_${productId}`;
+  const [groupLimits, setGroupLimits] = useState<Record<string, { min: number; max: number }>>(
+    () => loadJSON<Record<string, { min: number; max: number }>>(localStorage, limitsKey, {})
+  );
   const [newInputs, setNewInputs] = useState<Record<string, { name: string; price: string }>>({});
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
 
@@ -73,6 +77,14 @@ export function ProductAddonsInline({ productId, storeId, productName }: Props) 
   useEffect(() => {
     safePersist(createAlwaysLoadedGuard(), localStorage, orderKey, groupOrder);
   }, [groupOrder, orderKey]);
+  useEffect(() => {
+    safePersist(createAlwaysLoadedGuard(), localStorage, limitsKey, groupLimits);
+  }, [groupLimits, limitsKey]);
+
+  const getLimits = (g: string) => groupLimits[g] || { min: 0, max: 0 };
+  const setLimit = (g: string, field: "min" | "max", value: number) => {
+    setGroupLimits(prev => ({ ...prev, [g]: { ...getLimits(g), [field]: Math.max(0, value || 0) } }));
+  };
 
   const fetchAddons = async () => {
     setLoading(true);
@@ -183,6 +195,7 @@ export function ProductAddonsInline({ productId, storeId, productName }: Props) 
     const items = addons.filter(a => (groupMap[a.id] || "Complementos") === group);
     const input = newInputs[group] || { name: "", price: "" };
     const collapsed = !!collapsedGroups[group];
+    const limits = getLimits(group);
     return (
       <div ref={setNodeRef} style={style} className="border-t border-slate-200 first:border-t-0 bg-white">
         <div className="flex items-center justify-between px-6 py-3 bg-amber-50/60 border-b border-amber-100">
@@ -207,7 +220,7 @@ export function ProductAddonsInline({ productId, storeId, productName }: Props) 
             <div>
               <p className="text-sm font-semibold text-slate-800">{group}</p>
               <p className="text-[11px] text-slate-500">
-                Múltiplo · {items.length} complemento{items.length !== 1 ? "s" : ""}
+                Múltiplo · {items.length} complemento{items.length !== 1 ? "s" : ""} · mín {limits.min} / máx {limits.max || "∞"}
               </p>
             </div>
             <Button variant="ghost" size="sm" onClick={() => renameGroup(group)} className="h-7 w-7 p-0 text-slate-400 hover:text-primary" title="Renomear grupo">
@@ -218,6 +231,24 @@ export function ProductAddonsInline({ productId, storeId, productName }: Props) 
             </Button>
           </div>
           <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 mr-1">
+              <span className="text-[10px] text-slate-500">Mín</span>
+              <Input
+                type="number"
+                min={0}
+                value={limits.min}
+                onChange={(e) => setLimit(group, "min", parseInt(e.target.value, 10))}
+                className="h-8 w-14 bg-white text-sm text-center"
+              />
+              <span className="text-[10px] text-slate-500">Máx</span>
+              <Input
+                type="number"
+                min={0}
+                value={limits.max}
+                onChange={(e) => setLimit(group, "max", parseInt(e.target.value, 10))}
+                className="h-8 w-14 bg-white text-sm text-center"
+              />
+            </div>
             <Input
               value={input.name}
               onChange={(e) => setNewInputs(prev => ({ ...prev, [group]: { ...input, name: e.target.value } }))}
