@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 interface LunchOption {
   id: string;
   name: string;
-  category: "acompanhamento" | "carne" | "salada";
+  category: string;
 }
 
 interface StoreLunchModalProps {
@@ -32,6 +32,23 @@ export function StoreLunchModal({ storeId, product, onClose, onAddToCart }: Stor
   const [loading, setLoading] = useState(true);
   const [visibleOptionIds, setVisibleOptionIds] = useState<string[] | null>(null);
 
+  const normalizeCategory = (value: string) => {
+    const slug = value
+      .trim()
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "");
+    const collapsed = slug.replace(/_/g, "");
+
+    if (["acompanhamento", "acompanhamentos"].includes(collapsed)) return "acompanhamento";
+    if (["carne", "carnes"].includes(collapsed)) return "carne";
+    if (["salada", "saladas"].includes(collapsed)) return "salada";
+
+    return slug;
+  };
+
   useEffect(() => {
     const fetchOptions = async () => {
       const [optRes, setRes, visibilityRes] = await Promise.all([
@@ -51,7 +68,12 @@ export function StoreLunchModal({ storeId, product, onClose, onAddToCart }: Stor
           .eq("product_id", product.id) : Promise.resolve({ data: null })
       ]);
 
-      if (optRes.data) setOptions(optRes.data as LunchOption[]);
+      if (optRes.data) {
+        setOptions((optRes.data as LunchOption[]).map(option => ({
+          ...option,
+          category: normalizeCategory(option.category),
+        })));
+      }
       
       if (setRes.data) {
         const newLimits = { ...limits };
@@ -103,7 +125,7 @@ export function StoreLunchModal({ storeId, product, onClose, onAddToCart }: Stor
 
   const renderSection = (cat: keyof typeof selections, title: string, limit: number) => {
     const catOptions = options.filter(o => {
-      const isInCategory = o.category === cat;
+      const isInCategory = normalizeCategory(o.category) === cat;
       const isVisible = visibleOptionIds === null || visibleOptionIds.includes(o.id);
       return isInCategory && isVisible;
     });
