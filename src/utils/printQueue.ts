@@ -21,8 +21,23 @@ export interface PrintJob {
 
 const KEY = (storeId: string) => `print_queue_${storeId}`;
 const HIST_KEY = (storeId: string) => `print_queue_history_${storeId}`;
+const DAY_KEY = (storeId: string) => `print_queue_day_${storeId}`;
 const MAX_ATTEMPTS = 10;
 const TICK_MS = 15_000;
+
+/** Zera fila e histórico automaticamente a cada novo dia (00:00 local). */
+function resetIfNewDay(storeId: string) {
+  try {
+    const today = new Date().toISOString().slice(0, 10);
+    const last = localStorage.getItem(DAY_KEY(storeId));
+    if (last !== today) {
+      localStorage.setItem(DAY_KEY(storeId), today);
+      localStorage.setItem(KEY(storeId), "[]");
+      localStorage.setItem(HIST_KEY(storeId), "[]");
+      window.dispatchEvent(new CustomEvent("print-queue:changed", { detail: { storeId } }));
+    }
+  } catch {}
+}
 export interface PrintHistoryEntry {
   id: string;
   orderNumber: number;
@@ -35,6 +50,7 @@ export interface PrintHistoryEntry {
 
 function readHistory(storeId: string): PrintHistoryEntry[] {
   try {
+    resetIfNewDay(storeId);
     return JSON.parse(localStorage.getItem(HIST_KEY(storeId)) || "[]");
   } catch {
     return [];
@@ -64,6 +80,7 @@ type Printer = {
 
 function read(storeId: string): PrintJob[] {
   try {
+    resetIfNewDay(storeId);
     return JSON.parse(localStorage.getItem(KEY(storeId)) || "[]");
   } catch {
     return [];
@@ -166,7 +183,10 @@ export async function processQueue(storeId: string, printer: Printer): Promise<v
  * Returns an unsubscribe function.
  */
 export function startQueueWorker(storeId: string, getPrinter: () => Printer): () => void {
-  const tick = () => processQueue(storeId, getPrinter()).catch(() => {});
+  const tick = () => {
+    resetIfNewDay(storeId);
+    processQueue(storeId, getPrinter()).catch(() => {});
+  };
   const interval = setInterval(tick, TICK_MS);
   const onOnline = () => tick();
   const onChange = (e: Event) => {
