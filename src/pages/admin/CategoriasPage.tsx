@@ -129,6 +129,9 @@ export default function CategoriasPage() {
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Category | null>(null);
+  const [lunchVisible, setLunchVisible] = useState<boolean>(
+    () => localStorage.getItem(`lunch_visible_${store?.id}`) !== "false"
+  );
 
    const [formName, setFormName] = useState("");
    const [formEmoji, setFormEmoji] = useState("🍽️");
@@ -157,6 +160,19 @@ export default function CategoriasPage() {
   useEffect(() => {
     fetchCategories();
   }, [store]);
+
+  useEffect(() => {
+    if (!store) return;
+    setLunchVisible(localStorage.getItem(`lunch_visible_${store.id}`) !== "false");
+  }, [store]);
+
+  const toggleLunchVisible = (v: boolean) => {
+    if (!store) return;
+    setLunchVisible(v);
+    localStorage.setItem(`lunch_visible_${store.id}`, String(v));
+    window.dispatchEvent(new StorageEvent("storage", { key: `lunch_visible_${store.id}` }));
+    toast({ title: v ? "Almoço visível no cardápio" : "Almoço oculto do cardápio" });
+  };
 
   const handleDragEnd = async (event: DragEndEvent) => {
     const { active, over } = event;
