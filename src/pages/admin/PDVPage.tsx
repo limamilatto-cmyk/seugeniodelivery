@@ -104,6 +104,7 @@ export default function PDVPage() {
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [pizzaSubcat, setPizzaSubcat] = useState<string | null>(null);
   const [cart, setCart] = useState<PDVCartItem[]>([]);
   const [customer, setCustomer] = useState("");
   const [phone, setPhone] = useState("");
@@ -402,7 +403,8 @@ export default function PDVPage() {
           if (price <= 0) return false;
           const matchCategory =
             !selectedCategory ||
-            selectedCategory === "Pizza" ||
+            (selectedCategory === "Pizza" && !pizzaSubcat) ||
+            (selectedCategory === "Pizza" && pizzaSubcat && p.category_name === pizzaSubcat) ||
             p.category_name === selectedCategory;
           if (!matchCategory) return false;
           if (search) return p.name.toLowerCase().includes(search.toLowerCase());
@@ -418,7 +420,7 @@ export default function PDVPage() {
       const matchSearch = p.name.toLowerCase().includes(search.toLowerCase());
       return matchCategory && matchSearch;
     });
-  }, [products, pizzaProducts, priceMap, search, selectedCategory, showPizzas, selectedPizzaSize]);
+  }, [products, pizzaProducts, priceMap, search, selectedCategory, showPizzas, selectedPizzaSize, pizzaSubcat]);
 
   const currentSize = pizzaSizes.find((s) => s.id === selectedPizzaSize);
   const canHalfHalf = currentSize && currentSize.max_flavors >= 2;
@@ -677,13 +679,22 @@ export default function PDVPage() {
                     variant="outline"
                     size="sm"
                     className="rounded-full"
-                    onClick={() => { setSelectedCategory(null); setShowPizzas(false); setHalfHalf(null); }}
+                    onClick={() => {
+                      if (selectedCategory === "Pizza" && pizzaSubcat) {
+                        setPizzaSubcat(null);
+                      } else {
+                        setSelectedCategory(null);
+                        setShowPizzas(false);
+                        setHalfHalf(null);
+                        setPizzaSubcat(null);
+                      }
+                    }}
                   >
                     ← Categorias
                   </Button>
                   <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
                     <span className="text-xl">{getCategoryEmoji(selectedCategory, categoriesList.find(c => c.name === selectedCategory)?.emoji)}</span>
-                    {selectedCategory}
+                    {selectedCategory}{pizzaSubcat ? ` › ${pizzaSubcat}` : ""}
                   </div>
                 </div>
               )}
@@ -793,6 +804,7 @@ export default function PDVPage() {
                           setSelectedCategory(cat.name);
                           setHalfHalf(null);
                           setShowPizzas(cat.kind === "pizza");
+                          setPizzaSubcat(null);
                         }}
                         className="group aspect-square rounded-2xl border border-border bg-gradient-to-br from-card to-muted hover:border-primary/50 hover:shadow-md transition-all flex flex-col items-center justify-center gap-2 p-3"
                       >
@@ -810,6 +822,23 @@ export default function PDVPage() {
                         <p className="mt-4 text-lg font-medium text-muted-foreground">Nenhuma categoria cadastrada</p>
                       </div>
                     )}
+                  </div>
+                ) : selectedCategory === "Pizza" && !pizzaSubcat && !search && categoriesList.filter(c => c.allow_half).length > 1 ? (
+                  <div className={`grid gap-3 ${isFullscreen ? "grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6" : "grid-cols-2 sm:grid-cols-3 xl:grid-cols-4"}`}>
+                    {categoriesList.filter(c => c.allow_half).map((sub) => (
+                      <button
+                        key={sub.id}
+                        onClick={() => setPizzaSubcat(sub.name)}
+                        className="group aspect-square rounded-2xl border border-border bg-gradient-to-br from-card to-muted hover:border-primary/50 hover:shadow-md transition-all flex flex-col items-center justify-center gap-2 p-3"
+                      >
+                        <span className="text-5xl drop-shadow-sm group-hover:scale-110 transition-transform">
+                          {getCategoryEmoji(sub.name, sub.emoji)}
+                        </span>
+                        <span className="text-sm font-semibold text-center text-foreground line-clamp-2">
+                          {sub.name}
+                        </span>
+                      </button>
+                    ))}
                   </div>
                 ) : filtered.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-12 text-center">
