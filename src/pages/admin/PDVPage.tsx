@@ -786,10 +786,14 @@ export default function PDVPage() {
                   <div className="flex items-center justify-center py-12"><div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" /></div>
                 ) : !selectedCategory && !search ? (
                   <div className={`grid gap-3 ${isFullscreen ? "grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6" : "grid-cols-2 sm:grid-cols-3 xl:grid-cols-4"}`}>
-                    {categoriesList.map((cat) => (
+                    {displayCategories.map((cat) => (
                       <button
                         key={cat.id}
-                        onClick={() => { setSelectedCategory(cat.name); setHalfHalf(null); setShowPizzas(cat.allow_half); }}
+                        onClick={() => {
+                          setSelectedCategory(cat.name);
+                          setHalfHalf(null);
+                          setShowPizzas(cat.kind === "pizza");
+                        }}
                         className="group aspect-square rounded-2xl border border-border bg-gradient-to-br from-card to-muted hover:border-primary/50 hover:shadow-md transition-all flex flex-col items-center justify-center gap-2 p-3"
                       >
                         <span className="text-5xl drop-shadow-sm group-hover:scale-110 transition-transform">
@@ -800,7 +804,7 @@ export default function PDVPage() {
                         </span>
                       </button>
                     ))}
-                    {categoriesList.length === 0 && (
+                    {displayCategories.length === 0 && (
                       <div className="col-span-full flex flex-col items-center justify-center py-12 text-center">
                         <PackageOpen className="h-12 w-12 text-muted-foreground/30" />
                         <p className="mt-4 text-lg font-medium text-muted-foreground">Nenhuma categoria cadastrada</p>
