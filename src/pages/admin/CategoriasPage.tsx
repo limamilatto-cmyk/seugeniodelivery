@@ -422,12 +422,21 @@ export default function CategoriasPage() {
   const pizzaChildren = categories.filter((c) => c.allow_half);
   const nonPizza = categories.filter((c) => !c.allow_half);
 
+  // Position of the pizza group = how many non-pizza cats appear before the first pizza child
+  const firstPizzaIdx = categories.findIndex((c) => c.allow_half);
+  const pizzaGroupIndex =
+    firstPizzaIdx === -1
+      ? nonPizza.length
+      : categories.slice(0, firstPizzaIdx).filter((c) => !c.allow_half).length;
+
   const mergedItems: Array<Category | { id: "__lunch__" } | { id: "__pizza__" }> = (() => {
     if (activeTab === "pizza") {
       return pizzaChildren;
     }
     const arr: Array<Category | { id: "__lunch__" } | { id: "__pizza__" }> = [...nonPizza];
-    if (pizzaChildren.length > 0) arr.push({ id: "__pizza__" });
+    if (pizzaChildren.length > 0) {
+      arr.splice(Math.min(pizzaGroupIndex, arr.length), 0, { id: "__pizza__" });
+    }
     const idx = Math.min(Math.max(lunchOrder, 0), arr.length);
     arr.splice(idx, 0, { id: "__lunch__" });
     return arr;
