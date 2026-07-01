@@ -49,9 +49,9 @@ export function StoreLunchModal({ storeId, product, onClose, onAddToCart }: Stor
   const prettyLabel = (raw: string) => {
     const key = normalizeCategory(raw);
     const defaults: Record<string, string> = {
-      carne: "Escolha a Carne",
+      carne: "Proteínas",
       acompanhamento: "Acompanhamentos",
-      salada: "Saladas",
+      salada: "Legumes",
     };
     if (defaults[key]) return defaults[key];
     const spaced = raw.replace(/_/g, " ").trim();
