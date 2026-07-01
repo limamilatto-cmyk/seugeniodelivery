@@ -114,7 +114,25 @@ export function StoreLunchModal({ storeId, product, onClose, onAddToCart }: Stor
       setLoading(false);
     };
     fetchOptions();
-  }, [storeId]);
+
+    const channel = supabase
+      .channel(`lunch-labels-${storeId}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "store_lunch_options", filter: `store_id=eq.${storeId}` },
+        () => fetchOptions()
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "store_lunch_settings", filter: `store_id=eq.${storeId}` },
+        () => fetchOptions()
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [storeId, product.id]);
 
   const toggleOption = (cat: string, name: string) => {
     setSelections(prev => {
