@@ -121,6 +121,44 @@ function SortableCategoryItem({ category, onEdit, onDelete, onToggle }: Sortable
   );
 }
 
+function SortableLunchItem({ visible, onToggle }: { visible: boolean; onToggle: (v: boolean) => void }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: "__lunch__" });
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    zIndex: isDragging ? 10 : undefined,
+    opacity: isDragging ? 0.8 : undefined,
+  };
+  return (
+    <div ref={setNodeRef} style={style}>
+      <Card className={`${!visible ? "opacity-50" : ""} ${isDragging ? "shadow-lg ring-2 ring-primary/20" : ""}`}>
+        <CardContent className="flex items-center gap-4 p-4">
+          <button
+            {...attributes}
+            {...listeners}
+            className="cursor-grab active:cursor-grabbing touch-none"
+            aria-label="Arrastar para reordenar"
+          >
+            <GripVertical className="h-5 w-5 text-muted-foreground/40 shrink-0" />
+          </button>
+          <div className="flex-1 min-w-0 flex items-center gap-3">
+            <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center text-xl shrink-0">
+              🍱
+            </div>
+            <div>
+              <div className="font-medium">Almoço</div>
+              <p className="text-xs text-muted-foreground">
+                Categoria automática — gerenciada em Cardápio → Almoço
+              </p>
+            </div>
+          </div>
+          <Switch checked={visible} onCheckedChange={onToggle} aria-label="Mostrar Almoço no cardápio" />
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
 export default function CategoriasPage() {
   const { store } = useOutletContext<{ store: CurrentStore }>();
   const { toast } = useToast();
