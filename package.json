@@ -52,7 +52,15 @@
       "deleteAppDataOnUninstall": false,
       "runAfterFinish": true,
       "verifyUpdateCodeSignature": false
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "SEU_USUARIO_GITHUB",
+        "repo": "SEU_REPOSITORIO",
+        "releaseType": "release"
+      }
+    ]
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

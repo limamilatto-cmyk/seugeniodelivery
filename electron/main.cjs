@@ -3,6 +3,40 @@ const path = require('path');
 const net = require('net');
 const fs = require('fs');
 const os = require('os');
+const { autoUpdater } = require('electron-updater');
+const log = require('electron-log');
+
+// ---------- Auto-updater setup ----------
+log.transports.file.level = 'info';
+autoUpdater.logger = log;
+autoUpdater.autoDownload = true;
+autoUpdater.autoInstallOnAppQuit = true;
+
+function sendUpdateStatus(status, data = {}) {
+  try {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('update-status', { status, ...data });
+    }
+  } catch (_) {}
+}
+
+autoUpdater.on('checking-for-update', () => sendUpdateStatus('checking'));
+autoUpdater.on('update-available', (info) => sendUpdateStatus('available', { version: info?.version }));
+autoUpdater.on('update-not-available', () => sendUpdateStatus('not-available'));
+autoUpdater.on('error', (err) => sendUpdateStatus('error', { error: err?.message || String(err) }));
+autoUpdater.on('download-progress', (p) => sendUpdateStatus('downloading', {
+  percent: Math.round(p?.percent || 0),
+  bytesPerSecond: p?.bytesPerSecond,
+  transferred: p?.transferred,
+  total: p?.total,
+}));
+autoUpdater.on('update-downloaded', (info) => {
+  sendUpdateStatus('downloaded', { version: info?.version });
+  // Instala automaticamente na próxima abertura; força reinício aqui após 3s
+  setTimeout(() => {
+    try { autoUpdater.quitAndInstall(false, true); } catch (e) { log.error(e); }
+  }, 3000);
+});
 
 let mainWindow = null;
 
@@ -259,10 +293,33 @@ function createWindow() {
 
 app.whenReady().then(() => {
   createWindow();
+  // Checa por atualizações ao abrir (apenas em produção empacotada) e a cada 30 min
+  if (app.isPackaged) {
+    autoUpdater.checkForUpdatesAndNotify().catch((e) => log.error('update check failed', e));
+    setInterval(() => {
+      autoUpdater.checkForUpdatesAndNotify().catch((e) => log.error('update check failed', e));
+    }, 30 * 60 * 1000);
+  }
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
 });
+
+// IPC manual: renderer pode pedir checagem/instalação
+ipcMain.handle('check-for-updates', async () => {
+  if (!app.isPackaged) return { success: false, error: 'Somente em app empacotado' };
+  try {
+    const r = await autoUpdater.checkForUpdates();
+    return { success: true, version: r?.updateInfo?.version };
+  } catch (e) {
+    return { success: false, error: e?.message || String(e) };
+  }
+});
+ipcMain.handle('install-update-now', async () => {
+  try { autoUpdater.quitAndInstall(false, true); return { success: true }; }
+  catch (e) { return { success: false, error: e?.message || String(e) }; }
+});
+ipcMain.handle('get-app-version', async () => app.getVersion());
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
