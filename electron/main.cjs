@@ -286,7 +286,13 @@ function createWindow() {
   });
 
   Menu.setApplicationMenu(null);
-  win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
+  // Carrega direto o site em produção — assim o app sempre mostra a versão mais recente
+  // sem precisar reinstalar o .exe a cada atualização.
+  const REMOTE_URL = 'https://seugeniodelivery.vercel.app/auth';
+  win.loadURL(REMOTE_URL).catch((err) => {
+    log.error('Falha ao carregar URL remota, caindo para build local:', err);
+    win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
+  });
   mainWindow = win;
   win.on('closed', () => { mainWindow = null; });
 }
