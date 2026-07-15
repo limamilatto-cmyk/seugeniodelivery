@@ -6,6 +6,7 @@ import { PrinterStatus } from "./PrinterStatus";
 import { PageTransition } from "./PageTransition";
 import { BackgroundPrintListener } from "./BackgroundPrintListener";
 import { AudioUnlockBanner } from "./AudioUnlockBanner";
+import { AppVersionBadge } from "./AppVersionBadge";
 import { useCurrentStore } from "@/hooks/useCurrentStore";
 import { Button } from "@/components/ui/button";
 import { Shield, X, Bell, CreditCard, LogOut } from "lucide-react";
@@ -116,6 +117,7 @@ export function AdminLayout() {
             <div className="ml-auto flex items-center gap-3 sm:gap-6">
               <div className="hidden items-center gap-4 lg:flex">
                 <PrinterStatus />
+                <AppVersionBadge />
                 {store && (
                   <div className="flex items-center gap-2 rounded-full bg-white/5 px-3 py-1 ring-1 ring-slate-800 shadow-sm">
                     <span className={`text-[11px] font-bold uppercase tracking-wider ${store.is_active ? "text-emerald-500" : "text-slate-500"}`}>
