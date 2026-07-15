@@ -25,7 +25,7 @@ export function AppVersionBadge() {
     if (!isElectron) return;
     window.electronAPI?.getAppVersion?.().then((v) => setVersion(v || ""));
     const off = window.electronAPI?.onUpdateStatus?.((payload) => {
-      setStatus(payload.status);
+      setStatus(payload.status as UpdateStatus);
       if (payload.version) setNewVersion(payload.version);
       if (typeof payload.percent === "number") setPercent(payload.percent);
       if (payload.status === "available") {
