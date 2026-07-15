@@ -12,18 +12,6 @@ type UpdateStatus =
   | "downloaded"
   | "error";
 
-declare global {
-  interface Window {
-    electronAPI?: {
-      isElectron?: boolean;
-      getAppVersion?: () => Promise<string>;
-      checkForUpdates?: () => Promise<{ success: boolean; version?: string; error?: string }>;
-      installUpdateNow?: () => Promise<{ success: boolean; error?: string }>;
-      onUpdateStatus?: (cb: (payload: { status: UpdateStatus; version?: string; percent?: number; error?: string }) => void) => () => void;
-    };
-  }
-}
-
 export function AppVersionBadge() {
   const { toast } = useToast();
   const isElectron = typeof window !== "undefined" && !!window.electronAPI?.isElectron;
