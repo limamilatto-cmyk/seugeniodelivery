@@ -35,6 +35,13 @@ declare global {
       printReceipt: (payload: any) => Promise<{ success: boolean; error?: string }>;
       printTest: (payload: any) => Promise<{ success: boolean; error?: string }>;
       printHTML: (payload: any) => Promise<{ success: boolean; error?: string }>;
+      isElectron?: boolean;
+      getAppVersion?: () => Promise<string>;
+      checkForUpdates?: () => Promise<{ success: boolean; version?: string; error?: string }>;
+      installUpdateNow?: () => Promise<{ success: boolean; error?: string }>;
+      onUpdateStatus?: (
+        cb: (payload: { status: string; version?: string; percent?: number; error?: string }) => void
+      ) => () => void;
     };
   }
 }
