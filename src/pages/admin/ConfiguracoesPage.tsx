@@ -15,6 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 import type { CurrentStore } from "@/hooks/useCurrentStore";
 import { Facebook, Instagram } from "lucide-react";
 import { ImageCropDialog } from "@/components/admin/ImageCropDialog";
+import { AppVersionBadge } from "@/components/admin/AppVersionBadge";
 
 interface StoreForm {
   name: string;
@@ -1323,6 +1324,21 @@ export default function ConfiguracoesPage() {
         </TabsContent>
 
         <TabsContent value="notificacoes" className="space-y-6 pt-4 animate-in fade-in duration-300">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <RefreshCw className="h-5 w-5 text-primary" />
+                Atualização do Sistema
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <p className="text-sm text-muted-foreground">
+                Verifique se há uma nova versão do aplicativo disponível para download.
+              </p>
+              <AppVersionBadge />
+            </CardContent>
+          </Card>
+
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
