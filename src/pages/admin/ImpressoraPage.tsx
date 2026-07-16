@@ -25,6 +25,13 @@ import {
   type PrinterLogEntry,
 } from "@/utils/printerDebug";
 import { PrintQueuePanel } from "@/components/admin/PrintQueuePanel";
+import {
+  isReceiptPreviewEnabled,
+  setReceiptPreviewEnabled,
+  requestReceiptPreview,
+  buildSampleOrder,
+} from "@/utils/receiptPreview";
+import { Eye } from "lucide-react";
 
 type Role = "all" | "kitchen" | "bar";
 type ConnType = "system" | "usb" | "network";
@@ -93,6 +100,15 @@ export default function ImpressoraPage() {
   const [printWhen, setPrintWhen] = useState<string>(
     () => localStorage.getItem("printer_when") || "on_receive"
   );
+  const [previewEnabled, setPreviewEnabled] = useState<boolean>(() => isReceiptPreviewEnabled());
+
+  const handleShowSamplePreview = async () => {
+    const width = parseInt(String(store?.printer_paper_width || 80)) || 80;
+    await requestReceiptPreview(buildSampleOrder(store?.name), width, {
+      title: "Modelo de comanda",
+      showActions: false,
+    });
+  };
 
   // Web Serial — dispositivos USB autorizados
   const webSerialSupported =
