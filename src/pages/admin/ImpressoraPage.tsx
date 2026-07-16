@@ -25,6 +25,13 @@ import {
   type PrinterLogEntry,
 } from "@/utils/printerDebug";
 import { PrintQueuePanel } from "@/components/admin/PrintQueuePanel";
+import {
+  isReceiptPreviewEnabled,
+  setReceiptPreviewEnabled,
+  requestReceiptPreview,
+  buildSampleOrder,
+} from "@/utils/receiptPreview";
+import { Eye } from "lucide-react";
 
 type Role = "all" | "kitchen" | "bar";
 type ConnType = "system" | "usb" | "network";
@@ -93,6 +100,15 @@ export default function ImpressoraPage() {
   const [printWhen, setPrintWhen] = useState<string>(
     () => localStorage.getItem("printer_when") || "on_receive"
   );
+  const [previewEnabled, setPreviewEnabled] = useState<boolean>(() => isReceiptPreviewEnabled());
+
+  const handleShowSamplePreview = async () => {
+    const width = parseInt(String(store?.printer_paper_width || 80)) || 80;
+    await requestReceiptPreview(buildSampleOrder(store?.name), width, {
+      title: "Modelo de comanda",
+      showActions: false,
+    });
+  };
 
   // Web Serial — dispositivos USB autorizados
   const webSerialSupported =
@@ -375,6 +391,49 @@ export default function ImpressoraPage() {
                 <SelectItem value="manual">Somente manualmente</SelectItem>
               </SelectContent>
             </Select>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Prévia da comanda */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base font-display flex items-center gap-2">
+            <Eye className="h-4 w-4 text-primary" /> Prévia antes de imprimir
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-4 sm:grid-cols-2">
+          <div className="flex items-center justify-between rounded-xl border p-4 bg-muted/20">
+            <div className="space-y-0.5 pr-3">
+              <Label className="text-sm font-medium">Mostrar prévia</Label>
+              <p className="text-xs text-muted-foreground">
+                Abre uma janela com a comanda antes de enviar para a impressora.
+              </p>
+            </div>
+            <Switch
+              checked={previewEnabled}
+              onCheckedChange={(v) => {
+                setPreviewEnabled(v);
+                setReceiptPreviewEnabled(v);
+                toast({
+                  title: v ? "Prévia ativada" : "Prévia desativada",
+                  description: v
+                    ? "Você poderá conferir cada comanda antes de imprimir."
+                    : "As comandas serão impressas direto.",
+                });
+              }}
+            />
+          </div>
+          <div className="flex items-center justify-between rounded-xl border p-4 bg-muted/20">
+            <div className="space-y-0.5 pr-3">
+              <Label className="text-sm font-medium">Ver modelo de comanda</Label>
+              <p className="text-xs text-muted-foreground">
+                Visualize um exemplo para conferir se ficou igual ao modelo desejado.
+              </p>
+            </div>
+            <Button variant="outline" size="sm" className="gap-2" onClick={handleShowSamplePreview}>
+              <Eye className="h-4 w-4" /> Ver prévia
+            </Button>
           </div>
         </CardContent>
       </Card>

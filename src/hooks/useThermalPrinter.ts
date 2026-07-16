@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { buildOrderReceipt, buildTestReceipt, type ReceiptOrder } from "@/utils/escpos";
 import { printReceiptHTML, buildReceiptHTML } from "@/utils/printSystem";
 import { printerLog } from "@/utils/printerDebug";
+import { isReceiptPreviewEnabled, requestReceiptPreview } from "@/utils/receiptPreview";
 
 export type OrderToPrint = ReceiptOrder;
 
@@ -431,6 +432,17 @@ export function useThermalPrinter() {
       if (!state.connected) {
         toast.error("Impressora não conectada.");
         return false;
+      }
+
+      if (isReceiptPreviewEnabled()) {
+        const widthN = parseInt(paperWidth) || 80;
+        const ok = await requestReceiptPreview(order, widthN, {
+          title: `Prévia · Pedido #${order.orderNumber}`,
+        });
+        if (!ok) {
+          toast.info("Impressão cancelada.");
+          return false;
+        }
       }
 
     const printersToUse = state.printers.length > 0 
