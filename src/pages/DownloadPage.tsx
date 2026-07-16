@@ -44,7 +44,7 @@ export default function DownloadPage() {
         received += value.byteLength;
         setVerifyProgress(Math.min(99, Math.round((received / file.size) * 100)));
       }
-      const blob = new Blob(chunks);
+      const blob = new Blob(chunks as BlobPart[]);
       const buf = await blob.arrayBuffer();
       const digest = await crypto.subtle.digest("SHA-256", buf);
       const hash = Array.from(new Uint8Array(digest))
