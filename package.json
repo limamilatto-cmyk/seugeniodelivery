@@ -28,16 +28,10 @@
       "electron/**/*"
     ],
     "win": {
-      "target": [
-        {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        }
-      ],
+      "target": "nsis",
       "icon": "public/logo-seu-genio.png",
-      "publisherName": "Seu Genio"
+      "signAndEditExecutable": false,
+      "verifyUpdateCodeSignature": false
     },
     "nsis": {
       "oneClick": false,
@@ -45,13 +39,11 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "menuCategory": "Seu Genio",
       "shortcutName": "Seu Gênio",
       "artifactName": "${productName} Setup ${version}.${ext}",
       "uninstallDisplayName": "Desinstalar Seu Gênio",
       "deleteAppDataOnUninstall": false,
-      "runAfterFinish": true,
-      "verifyUpdateCodeSignature": false
+      "runAfterFinish": true
     },
     "publish": [
       {
@@ -139,7 +131,8 @@
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react-swc": "^3.11.0",
     "autoprefixer": "^10.4.21",
-    "electron": "^42.5.0",
+    "electron": "^42.7.0",
+    "electron-builder": "^26.15.3",
     "eslint": "^9.32.0",
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.20",
