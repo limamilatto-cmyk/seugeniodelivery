@@ -594,8 +594,20 @@ function createWindow() {
   });
 }
 
+// O Windows guarda uma cópia do ícone de cada programa. Como o programa é
+// sempre instalado no mesmo endereço, o ícone antigo pode continuar aparecendo
+// na área de trabalho mesmo depois de uma atualização. Este comando pede ao
+// Windows que releia os ícones; se ele não existir, nada acontece.
+function refreshWindowsIconCache() {
+  if (process.platform !== 'win32') return;
+  try {
+    require('node:child_process').execFile('ie4uinit.exe', ['-show'], () => {});
+  } catch (_) {}
+}
+
 app.whenReady().then(() => {
   createWindow();
+  refreshWindowsIconCache();
   // Aquece a janela oculta de impressão para a primeira comanda sair na hora.
   warmPrintWindow();
 
