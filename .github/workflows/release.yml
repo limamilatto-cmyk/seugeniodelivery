@@ -1,0 +1,35 @@
+name: Gerar e publicar versão do programa
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+
+      - name: Preparar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Extrair site embutido
+        run: Expand-Archive -Path uniko-dist.zip -DestinationPath dist -Force
+
+      - name: Instalar dependências
+        run: npm install --no-audit --no-fund
+
+      - name: Gerar instalador Windows
+        run: npx electron-builder --win nsis --x64 --publish never
+
+      - name: Publicar no canal de atualizações
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload v1.0.6 "dist-electron/Uniko Delivery Setup 1.0.6.exe" "dist-electron/latest.yml" --clobber
+          gh release edit v1.0.6 --draft=false --title "Uniko Delivery 1.0.6"

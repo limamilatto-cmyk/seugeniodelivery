@@ -1,7 +1,7 @@
 {
   "name": "vite_react_shadcn_ts",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.0.6",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -18,10 +18,11 @@
   "main": "electron/main.cjs",
   "build": {
     "appId": "com.seugenio.app",
-    "productName": "Seu Gênio - Gestor de Pedidos",
-    "copyright": "Copyright © 2026 Seu Gênio",
+    "productName": "Uniko Delivery",
+    "copyright": "Copyright © 2026 Uniko Delivery",
     "directories": {
-      "output": "dist-electron"
+      "output": "dist-electron",
+      "buildResources": "build"
     },
     "files": [
       "dist/**/*",
@@ -29,7 +30,7 @@
     ],
     "win": {
       "target": "nsis",
-      "icon": "public/logo-seu-genio.png",
+      "icon": "build/icon.ico",
       "signAndEditExecutable": false,
       "verifyUpdateCodeSignature": false
     },
@@ -39,9 +40,9 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Seu Gênio",
+      "shortcutName": "Uniko Delivery",
       "artifactName": "${productName} Setup ${version}.${ext}",
-      "uninstallDisplayName": "Desinstalar Seu Gênio",
+      "uninstallDisplayName": "Desinstalar Uniko Delivery",
       "deleteAppDataOnUninstall": false,
       "runAfterFinish": true
     },
@@ -55,10 +56,12 @@
     ]
   },
   "dependencies": {
+    "@ai-sdk/react": "^4.0.140",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@hookform/resolvers": "^3.10.0",
+    "@lovable.dev/ai-gateway": "^0.1.11",
     "@radix-ui/react-accordion": "^1.2.11",
     "@radix-ui/react-alert-dialog": "^1.1.14",
     "@radix-ui/react-aspect-ratio": "^1.1.7",
@@ -86,9 +89,17 @@
     "@radix-ui/react-toggle": "^1.1.9",
     "@radix-ui/react-toggle-group": "^1.1.10",
     "@radix-ui/react-tooltip": "^1.2.7",
-    "@supabase/supabase-js": "^2.95.3",
+    "@streamdown/cjk": "^1.0.4",
+    "@streamdown/code": "^2.0.0",
+    "@streamdown/math": "^1.0.3",
+    "@streamdown/mermaid": "^1.0.3",
+    "@supabase/supabase-js": "^2.117.2",
     "@tailwindcss/vite": "^4.3.0",
     "@tanstack/react-query": "^5.83.0",
+    "@types/canvas-confetti": "^1.9.0",
+    "@types/leaflet": "^1.9.22",
+    "ai": "^7.0.137",
+    "canvas-confetti": "^1.9.4",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
@@ -98,9 +109,13 @@
     "electron-updater": "^6.8.9",
     "embla-carousel-react": "^8.6.0",
     "framer-motion": "^12.34.0",
+    "html2canvas-pro": "^2.6.0",
     "input-otp": "^1.4.2",
     "jspdf": "^4.1.0",
+    "leaflet": "^1.9.4",
     "lucide-react": "^0.462.0",
+    "motion": "^14.1.0",
+    "nanoid": "^6.0.2",
     "next-themes": "^0.3.0",
     "papaparse": "^5.5.3",
     "qrcode.react": "^4.2.0",
@@ -113,15 +128,20 @@
     "react-router-dom": "^6.30.1",
     "recharts": "^2.15.4",
     "sonner": "^1.7.4",
+    "streamdown": "^2.7.0",
     "tailwind-merge": "^2.6.0",
     "tailwindcss-animate": "^1.0.7",
+    "use-stick-to-bottom": "^1.1.6",
     "vaul": "^0.9.9",
     "vite-plugin-pwa": "^1.2.0",
+    "xlsx": "^0.18.5",
     "zod": "^3.25.76"
   },
   "devDependencies": {
     "@electron/packager": "^20.0.1",
     "@eslint/js": "^9.32.0",
+    "@lovable.dev/vite-plugin-dev-server-bridge": "^1.0.2",
+    "@lovable.dev/vite-plugin-hmr-gate": "^1.8.3",
     "@tailwindcss/typography": "^0.5.16",
     "@testing-library/jest-dom": "^6.6.0",
     "@testing-library/react": "^16.0.0",
