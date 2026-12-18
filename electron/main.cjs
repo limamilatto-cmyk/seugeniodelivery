@@ -39,11 +39,15 @@ if (autoUpdater) {
     total: p?.total,
   }));
   autoUpdater.on('update-downloaded', (info) => {
-    // Não reinicia o app de surpresa: uma comanda pode estar saindo nesse
-    // instante. A versão nova é instalada sozinha quando o cliente fechar o
-    // programa (autoInstallOnAppQuit) ou pelo botão de instalar
-    // (install-update-now).
+    // O dono pediu que a versão nova entre sozinha assim que o download
+    // termina, sem esperar o programa ser fechado. Avisa a tela e instala na
+    // hora, reabrindo o programa em seguida.
     sendUpdateStatus('downloaded', { version: info?.version });
+    try {
+      autoUpdater.quitAndInstall(true, true);
+    } catch (e) {
+      log.error('install after download failed', e);
+    }
   });
 }
 
