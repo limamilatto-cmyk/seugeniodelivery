@@ -31,5 +31,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release upload v1.0.6 "dist-electron/Uniko Delivery Setup 1.0.6.exe" "dist-electron/latest.yml" --clobber
-          gh release edit v1.0.6 --draft=false --title "Uniko Delivery 1.0.6"
+          $version = (Get-Content package.json | ConvertFrom-Json).version
+          $tag = "v$version"
+          $name = (Select-String -Path dist-electron/latest.yml -Pattern '^\s*-\s*url:\s*(\S+)').Matches[0].Groups[1].Value
+          $exe = Get-ChildItem dist-electron/*.exe | Select-Object -First 1
+          Copy-Item $exe.FullName "dist-electron/$name" -Force
+          gh release upload $tag "dist-electron/$name" "dist-electron/latest.yml" --clobber
+          gh release edit $tag --draft=false --title "Uniko Delivery $version"
